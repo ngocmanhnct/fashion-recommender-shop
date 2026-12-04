@@ -42,9 +42,24 @@ def test_category_of_maps_type_and_gender():
 
 def test_category_of_skips_children_unknown_groups_and_wrong_gender():
     assert category_of(row(1, 1, "Sneakers", "Baby/Children")) is None
-    assert category_of(row(1, 1, "Sneakers", group="Garment Upper body")) is None
+    assert category_of(row(1, 1, "Sneakers", group="Unknown")) is None
     assert category_of(row(1, 1, "Earring", group="Accessories")) is None
     assert category_of(row(1, 1, "Heels", "Menswear")) is None
+
+
+def test_category_of_maps_clothing_with_gender_rules():
+    upper = {"group": "Garment Upper body"}
+    assert category_of(row(1, 1, "T-shirt", "Menswear", **upper)) == "Áo thun nam"
+    assert category_of(row(1, 1, "Hoodie", "Divided", **upper)) == "Áo len, áo nỉ nữ"
+    assert category_of(row(1, 1, "Dress", group="Garment Full body")) == "Váy đầm nữ"
+    assert category_of(row(1, 1, "Dress", "Menswear", group="Garment Full body")) is None
+    assert category_of(row(1, 1, "Trousers", "Menswear", group="Garment Lower body")) == (
+        "Quần dài nam"
+    )
+    assert category_of(row(1, 1, "Bra", group="Underwear")) == "Đồ lót nữ"
+    assert category_of(row(1, 1, "T-shirt", "Baby/Children", **upper)) is None
+    assert sizes_of("Áo thun nam") == ("S", "M", "L", "XL")
+    assert sizes_of("Chân váy nữ") == ("S", "M", "L", "XL")
 
 
 def test_category_of_uses_name_keywords_for_bags_and_other_shoes():
@@ -98,19 +113,19 @@ def test_load_articles_and_count_sales_window():
         ]
     )
     assert set(articles) == {11, 12, 21}
-    sales = count_sales(
-        [
-            {"t_dat": "2019-01-01", "article_id": "11", "price": "0.05"},
-            {"t_dat": "2020-09-20", "article_id": "11", "price": "0.05"},
-            {"t_dat": "2020-09-22", "article_id": "12", "price": "0.03"},
-            {"t_dat": "2020-09-22", "article_id": "31", "price": "0.03"},
-            {"t_dat": "2020-09-22", "article_id": "21", "price": "bad"},
-        ],
-        articles,
-        window_days=7,
-    )
+    rows = [
+        {"t_dat": "2019-01-01", "article_id": "11", "price": "0.05"},
+        {"t_dat": "2020-09-20", "article_id": "11", "price": "0.05"},
+        {"t_dat": "2020-09-22", "article_id": "12", "price": "0.03"},
+        {"t_dat": "2020-09-22", "article_id": "31", "price": "0.03"},
+        {"t_dat": "2020-09-22", "article_id": "21", "price": "bad"},
+    ]
+    sales = count_sales(rows, articles, window_days=7)
     assert sales.by_article == {11: 1, 12: 1}
     assert sorted(sales.prices[1]) == [0.03, 0.05]
+    everything = count_sales(rows, articles)
+    assert everything.by_article == {11: 2, 12: 1}
+    assert sorted(everything.prices[1]) == [0.03, 0.05, 0.05]
     assert count_sales([], articles).by_article == {}
 
 

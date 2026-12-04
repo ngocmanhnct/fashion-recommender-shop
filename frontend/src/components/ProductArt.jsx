@@ -429,8 +429,36 @@ function Generic({ s }) {
   );
 }
 
+function Trousers({ s, v }) {
+  const short = v === 1;
+  const leg = short ? 62 : 102;
+  return (
+    <g {...line} stroke={s.ink} strokeWidth="2.5">
+      <path d={`M36 16h48l6 ${leg - 16}H66l-6-50-6 50H30Z`} fill={s.main} />
+      <path d="M36 16h48v10H36Z" fill={s.accent} />
+    </g>
+  );
+}
+
+function Dress({ s, skirt }) {
+  return (
+    <g {...line} stroke={s.ink} strokeWidth="2.5">
+      {skirt ? (
+        <path d="M40 30h40l14 70H26Z" fill={s.main} />
+      ) : (
+        <path d="M46 12h28l-4 26 24 64H26l24-64Z" fill={s.main} />
+      )}
+      <path d={skirt ? 'M40 30h40v8H40Z' : 'M48 38h24'} fill={s.accent} stroke={s.accent} />
+    </g>
+  );
+}
+
 // Danh mục → hình. So theo từ khóa trong tên (chữ thường), thứ tự quan trọng: từ cụ thể trước.
 const RULES = [
+  ['chân váy', (p) => <Dress {...p} skirt />],
+  ['váy', (p) => <Dress {...p} />],
+  ['quần short', (p) => <Trousers {...p} v={1} />],
+  ['quần', (p) => <Trousers {...p} v={0} />],
   ['thể thao', (p) => <Sneaker {...p} />],
   ['boots', (p) => <Boot {...p} />],
   ['cao gót', (p) => <Heel {...p} />],

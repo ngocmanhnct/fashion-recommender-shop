@@ -185,6 +185,37 @@ class SurveyIntegrationTest {
   }
 
   @Test
+  void clothesAnswerLeadsToClothingCategoriesNarrowedByOccasion() throws Exception {
+    long dresses = category("Váy đầm nữ");
+    long shirts = category("Áo sơ mi nữ");
+    long nightwear = category("Đồ ngủ nữ");
+    long menShirts = category("Áo sơ mi nam");
+    String answers =
+        path(
+            "Q1",
+            "SELF_FEMALE",
+            "F1",
+            "CLOTHES",
+            "AF",
+            "ANY",
+            "Q2",
+            "WORK",
+            "Q3",
+            "TREND",
+            "P1",
+            "OVER_1M");
+
+    mockMvc
+        .perform(evaluate(answers))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.profile.categories[?(@.id == " + dresses + ")]").exists())
+        .andExpect(jsonPath("$.profile.categories[?(@.id == " + shirts + ")]").exists())
+        // Đồ ngủ không hợp dịp đi làm; áo nam không bao giờ vào khảo sát của khách nữ.
+        .andExpect(jsonPath("$.profile.categories[?(@.id == " + nightwear + ")]").isEmpty())
+        .andExpect(jsonPath("$.profile.categories[?(@.id == " + menShirts + ")]").isEmpty());
+  }
+
+  @Test
   void saverPathKeepsMenCategoriesStretchesBudgetAndSortsByPrice() throws Exception {
     long cheapShoes = product(menShoes, null, 250_000L);
     long bag = product(bags, null, 300_000L);
