@@ -452,6 +452,7 @@ def model_at(
     sold: Counter = Counter()
     for order in before:
         sold.update(order.products)
+    # Không có lượt xem ở mốc học (H&M chỉ có lượt mua) nên loại hàng quan tâm int(j) = 0 ở đây.
     stats = {item.id: ProductStats(item.price, True, sold.get(item.id, 0), None) for item in items}
     copurchase = build_copurchase(
         ((o.account_id, p) for o in before for p in o.products), vectors.index, len(items)
