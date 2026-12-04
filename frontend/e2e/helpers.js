@@ -46,16 +46,21 @@ export async function createCustomer(request, fullName = 'Khách E2E') {
  * vào giỏ, đặt hàng không phải chọn kích cỡ và chạy lại nhiều lần vẫn còn hàng.
  */
 export async function findSimpleProduct(request) {
-  const page = await callApi(request, 'GET', '/api/products?size=40');
-  for (const card of page.content) {
-    if (!card.inStock) continue;
-    const product = await callApi(request, 'GET', `/api/products/${card.id}`);
-    const [variant] = product.variants;
-    if (!product.variationName1 && product.variants.length === 1 && variant.stock >= 5) {
-      return { id: product.id, name: product.name, variantId: variant.id };
+  // Danh sách "phổ biến" xen kẽ danh mục; quần áo (từ 04/12/2026) luôn có tầng kích cỡ nên sản phẩm
+  // không phân loại có thể nằm sau vài chục sản phẩm đầu: xem tối đa 5 trang.
+  for (let pageNo = 0; pageNo < 5; pageNo++) {
+    const page = await callApi(request, 'GET', `/api/products?size=48&page=${pageNo}`);
+    for (const card of page.content) {
+      if (!card.inStock) continue;
+      const product = await callApi(request, 'GET', `/api/products/${card.id}`);
+      const [variant] = product.variants;
+      if (!product.variationName1 && product.variants.length === 1 && variant.stock >= 5) {
+        return { id: product.id, name: product.name, variantId: variant.id };
+      }
     }
+    if (pageNo + 1 >= page.totalPages) break;
   }
-  throw new Error('Không có sản phẩm không phân loại nào còn hàng trong 40 sản phẩm đầu');
+  throw new Error('Không có sản phẩm không phân loại nào còn hàng trong 240 sản phẩm đầu');
 }
 
 /** Đặt 1 đơn COD qua API cho khách: thêm sản phẩm vào giỏ, thêm địa chỉ rồi đặt cả giỏ. */
