@@ -496,6 +496,8 @@ def test_evaluate_prints_scores(rec_db, capsys):
     assert "| Hybrid, không ưu tiên gần đây | 4 |" in out
     assert "| Xem gần đây (không mô hình) | 4 |" in out
     assert "| β | Bán rã (ngày) |" in out
+    assert "| w_i | Tỷ lệ trúng |" in out
+    assert "| Loại hàng quan tâm | 4 |" in out
 
 
 def test_split_and_scores():
@@ -512,6 +514,8 @@ def test_split_and_scores():
     assert case.signals.last_at == {1: NOW - timedelta(days=9), 5: NOW - timedelta(days=3)}
     assert evaluate._recently_viewed(case) == [5]
     assert dataset.train_sold == {1: 1, 3: 1}
+    # Lượt xem trong phiên mua bị giấu cũng không vào độ phổ biến của "loại hàng quan tâm".
+    assert dataset.train_views == {5: 1}
     assert dataset.cold_start == []
 
     scores = evaluate.score_lists([case], lambda c: [7, 2], catalog_size=4, k=2)

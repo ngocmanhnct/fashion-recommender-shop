@@ -24,6 +24,8 @@ class ProductStats:
     sold: int
     rating: float | None
     rating_count: int = 0
+    views: int = 0
+    """Số lượt xem (mọi khách), cho độ phổ biến trong danh mục của int(j)."""
 
 
 @dataclass(frozen=True)
@@ -158,7 +160,8 @@ def load_catalog(conn: Connection) -> list[CatalogItem]:
 
 
 def load_stats(conn: Connection) -> dict[int, ProductStats]:
-    """Giá, còn hàng, số đã bán (đơn khác CANCELLED) và điểm đánh giá của sản phẩm đang bán."""
+    """Giá, còn hàng, số đã bán (đơn khác CANCELLED), số lượt xem và điểm đánh giá của sản phẩm
+    đang bán."""
     sold = dict(
         conn.execute(
             text(
@@ -176,6 +179,11 @@ def load_stats(conn: Connection) -> dict[int, ProductStats]:
             text("SELECT product_id, AVG(rating), COUNT(*) FROM review GROUP BY product_id")
         )
     }
+    views = dict(
+        conn.execute(
+            text("SELECT product_id, COUNT(*) FROM product_view_log GROUP BY product_id")
+        ).all()
+    )
     rows = conn.execute(
         text(
             "SELECT p.id, MIN(v.price), MAX(v.stock) "
@@ -190,6 +198,7 @@ def load_stats(conn: Connection) -> dict[int, ProductStats]:
             sold=int(sold.get(pid, 0)),
             rating=None if pid not in ratings else round(float(ratings[pid][0]), 1),
             rating_count=int(ratings[pid][1]) if pid in ratings else 0,
+            views=int(views.get(pid, 0)),
         )
         for pid, price, stock in rows
     }

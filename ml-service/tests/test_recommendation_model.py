@@ -12,6 +12,7 @@ from app.recommendation.data import ProductStats, SurveyProfile, UserSignals
 from app.recommendation.features import CatalogItem, ItemVectors, normalize_text
 from app.recommendation.gender import product_gender
 from app.recommendation.model import (
+    INTEREST_REASON,
     SOURCE_BEHAVIOUR,
     SOURCE_SURVEY,
     TRENDING_REASON,
@@ -440,3 +441,43 @@ def test_bought_together_without_copurchase_is_empty(model):
     assert model.bought_together([999]) == []
     assert model.bought_together([3]) == []  # chưa ai mua giày 3
     assert model.bought_together([1], limit=0) == []
+
+
+# ---- loại hàng quan tâm ----
+
+
+def test_interest_prefers_the_category_the_customer_uses_then_popular_then_fitting_price(vectors):
+    stats = dict(STATS)
+    # Túi 4 nhiều lượt xem hơn túi 5 nhưng đắt hơn tầm giá khách hay xem.
+    stats[4] = replace(STATS[4], views=50)
+    stats[5] = replace(STATS[5], views=10)
+    model = Recommender(vectors, ITEMS, stats, build_copurchase([], vectors.index, 8), BRANDS)
+    row = vectors.index
+    # Khách xem 2 lần vớ, 1 lần giày rẻ nhất: vớ (danh mục hay xem) đứng trên giày.
+    value = model.interest(np.array([row[6], row[7], row[1]]), np.array([1.0, 1.0, 1.0]))
+    assert value.max() == pytest.approx(1.0)
+    assert value[row[6]] > value[row[2]] and value[row[7]] > value[row[3]]
+    assert value[row[4]] == pytest.approx(0.0) and value[row[5]] == pytest.approx(0.0)
+    # Vớ 6 bán 60 cái, vớ 7 bán 3 cái: phổ biến hơn thì điểm cao hơn.
+    assert value[row[6]] > value[row[7]]
+    # Chỉ xem túi rẻ (5): túi 5 hợp giá đứng trên túi 4 dù túi 4 nhiều lượt xem hơn.
+    bags = model.interest(np.array([row[5]]), np.array([1.0]))
+    assert bags[row[5]] > bags[row[4]]
+
+
+def test_interest_reason_only_when_nothing_interacted_is_similar(model, vectors):
+    row = vectors.index
+    anchors = np.array([row[6]])
+    weights = {row[6]: (5.0, "PURCHASE")}
+    signals = UserSignals(1, purchased={6})
+
+    def reason(product_id, interest):
+        return model._behaviour_reason(
+            row[product_id], anchors, np.array([5.0]), weights, (0.0, 0.0, 0.0), signals, interest
+        )
+
+    # Túi không giống vớ đã mua: lý do là loại hàng quan tâm (nếu phần đó lớn hơn nội dung).
+    assert reason(4, 1.0) == INTEREST_REASON
+    assert reason(4, 0.0).startswith("Giống ")
+    # Vớ 7 giống vớ 6: lý do cụ thể "Giống …" dù phần loại hàng quan tâm lớn.
+    assert reason(7, 1.0).startswith("Giống Vớ nam cổ ngắn")

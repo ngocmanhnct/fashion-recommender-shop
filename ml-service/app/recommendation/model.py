@@ -7,12 +7,16 @@ Trang chủ (US-13), nguồn chọn theo BR-38:
    ngay trên trang chủ. Điểm của sản phẩm j:
 
        score(j) = w_c · cos(P(u), v(j)) + w_cf · cf(j) + w_p · pop(j) + w_t · trend(j)
-                  + λ · b(j)
+                  + w_i · int(j) + λ · b(j)
 
    cf(j) là tổng có trọng số độ tương đồng "hay mua cùng" giữa j và các sản phẩm đã tương tác,
    chia cho giá trị lớn nhất; pop(j) là số đã bán (thang log) chia cho lớn nhất; trend(j) là số
    đã bán mấy ngày gần đây, lượt bán càng mới càng nặng (trending.py); λ · b(j) là điểm cộng theo
-   kiểu người mua trong khảo sát (công thức (1.4)), bằng 0 nếu chưa làm khảo sát.
+   kiểu người mua trong khảo sát (công thức (1.4)), bằng 0 nếu chưa làm khảo sát. int(j) là
+   "loại hàng khách quan tâm" (`Recommender.interest`): tỷ phần tương tác của khách rơi vào danh mục
+   của j, nhân độ phổ biến của j trong danh mục (lượt xem và lượt bán của mọi khách), nhân độ hợp
+   giá (vị trí giá của j trong danh mục so với vị trí giá trung bình các món khách đã tương tác),
+   chia cho giá trị lớn nhất.
 2. Chưa đủ dữ liệu nhưng đã làm khảo sát: score(j) = cos(s(u), v(j)) + w_s · pop(j) + λ · b(j)
    (công thức (1.4) thêm thành phần bán chạy).
 3. Không có cả hai: không có danh sách riêng, trang chủ hiện sản phẩm bán chạy.
@@ -56,6 +60,21 @@ SURVEY_WEIGHT = 0.5
 RECENT_BOOST = 3.0
 RECENT_HALF_LIFE_DAYS = 1.0
 
+INTEREST_VIEW_WEIGHT = 1.0
+INTEREST_SOLD_WEIGHT = 3.0
+"""Độ phổ biến trong danh mục của int(j): 1 lượt xem + 3 · số đã bán + 1 (để sản phẩm chưa ai xem
+vẫn có điểm), chia cho tổng của danh mục. Lượt xem dày hơn lượt bán nhiều lần nên ước lượng độ ưa
+chuộng ổn định hơn khi shop có hàng nghìn sản phẩm mà mỗi sản phẩm chỉ bán vài cái."""
+
+INTEREST_PRICE_SIGMA = 0.2
+"""Độ hợp giá exp(−(r(j) − r̄(u))² / (2σ²)), r là vị trí giá trong danh mục (0 rẻ nhất, 1 đắt nhất)."""
+
+INTEREST_REASON = "Được nhiều người chọn trong loại hàng bạn hay xem, hợp tầm giá của bạn"
+INTEREST_REASON_MAX_SIMILARITY = 0.3
+"""Lý do "loại hàng bạn hay xem" chỉ dùng khi sản phẩm không giống hẳn món nào khách đã tương tác
+(cosine với từng món dưới mức này) và phần loại hàng quan tâm lớn hơn phần nội dung; còn lại ghi
+"Giống …", cụ thể hơn."""
+
 RECENT_PHRASE_HOURS = 24
 """Tương tác trong chừng này giờ thì lý do gợi ý ghi "vừa xem", "vừa thêm vào giỏ"."""
 
@@ -79,6 +98,10 @@ class Weights:
     content: float = 0.7
     copurchase: float = 0.2
     popular: float = 0.1
+    interest: float = 2.0
+    """w_i: loại hàng khách quan tâm (`Recommender.interest`), chọn trên dữ liệu mô phỏng 04/12/2026
+    (thử 0; 0,5; 1; 2; 4 trên seed 2026): với 4.212 sản phẩm, nội dung và hay mua cùng một mình
+    trải điểm ra quá nhiều sản phẩm gần giống nhau."""
     trending: float = 1.0
     """w_t: đang bán chạy (trending.py)."""
     trending_half_life_days: float = 7.0
@@ -166,6 +189,8 @@ class BehaviourParts:
     score: np.ndarray
     """`base` cộng λ · b(j)."""
     allowed: np.ndarray
+    interest: np.ndarray | None = None
+    """int(j): loại hàng khách quan tâm (`Recommender.interest`)."""
 
 
 def short_name(name: str) -> str:
@@ -209,6 +234,7 @@ class Recommender:
         self.available = np.zeros(size, dtype=bool)
         self.prices = np.array([item.price for item in items], dtype=np.float64)
         sold = np.zeros(size)
+        views = np.zeros(size)
         self.ratings = np.full(size, np.nan)
         rating_sums = np.zeros(size)
         rating_counts = np.zeros(size)
@@ -219,6 +245,7 @@ class Recommender:
             self.available[row] = stat.in_stock
             self.prices[row] = stat.price
             sold[row] = stat.sold
+            views[row] = stat.views
             if stat.rating is not None:
                 self.ratings[row] = stat.rating
                 rating_counts[row] = stat.rating_count
@@ -226,6 +253,7 @@ class Recommender:
         top = np.log1p(sold.max()) if sold.size else 0
         self.popularity = np.log1p(sold) / top if top > 0 else np.zeros(size)
         self.cheapness = self._cheapness_within_category()
+        self.category_popularity = self._popularity_within_category(sold, views)
         self.log_prices = np.log(np.maximum(self.prices, 1.0))
         # Điểm đánh giá đã "co" về trung bình chung (trung bình Bayes): sản phẩm có 1 đánh giá 5
         # sao không vượt sản phẩm có 30 đánh giá trung bình 4,8.
@@ -247,6 +275,27 @@ class Recommender:
             order = rows[np.argsort(self.prices[rows], kind="stable")]
             cheapness[order] = 1.0 - np.arange(len(rows)) / (len(rows) - 1)
         return cheapness
+
+    def _popularity_within_category(self, sold: np.ndarray, views: np.ndarray) -> np.ndarray:
+        """Phần của sản phẩm trong tổng độ phổ biến của danh mục (lượt xem, lượt bán)."""
+        weight = INTEREST_VIEW_WEIGHT * views + INTEREST_SOLD_WEIGHT * sold + 1.0
+        totals = np.bincount(self.category_index, weights=weight, minlength=self.category_count)
+        return weight / totals[self.category_index]
+
+    def interest(self, rows: np.ndarray, weights: np.ndarray) -> np.ndarray:
+        """int(j): khách quan tâm loại hàng của j đến đâu, j được ưa chuộng trong loại đó đến đâu
+        và hợp tầm giá của khách đến đâu; `rows`, `weights` là sản phẩm đã tương tác và trọng số
+        tương tác. Chia cho giá trị lớn nhất (0 đến 1)."""
+        share = np.bincount(
+            self.category_index[rows], weights=weights, minlength=self.category_count
+        )
+        share /= share.sum()
+        price_rank = 1.0 - self.cheapness
+        usual = float(np.average(price_rank[rows], weights=weights))
+        fit = np.exp(-((price_rank - usual) ** 2) / (2 * INTEREST_PRICE_SIGMA**2))
+        value = share[self.category_index] * self.category_popularity * fit
+        top = value.max()
+        return value / top if top > 0 else value
 
     def trending(self, now: datetime | None) -> np.ndarray:
         """trend(j) tại thời điểm gợi ý `now`; 0 nếu không biết thời điểm hoặc không có lượt bán.
@@ -378,11 +427,13 @@ class Recommender:
         copurchase = bought_together / top if top > 0 else bought_together
 
         trend = self.trending(signals.now) if self.weights.trending > 0 else np.zeros(len(content))
+        interest = self.interest(rows, w)
         base = (
             self.weights.content * content
             + self.weights.copurchase * copurchase
             + self.weights.popular * self.popularity
             + self.weights.trending * trend
+            + self.weights.interest * interest
         )
         score = base + self.weights.style * self.style_bonus(survey)
         allowed = self._allowed(signals.purchased | signals.cart, survey)
@@ -398,7 +449,9 @@ class Recommender:
             ]
             if not np.any(self.vectors.genders[chosen] == other):
                 allowed &= self._fits_gender(survey.gender)
-        return BehaviourParts(rows, w, weights, content, copurchase, trend, base, score, allowed)
+        return BehaviourParts(
+            rows, w, weights, content, copurchase, trend, base, score, allowed, interest
+        )
 
     def _behaviour(
         self, signals: UserSignals, weights: dict[int, tuple[float, str]], limit: int
@@ -424,6 +477,7 @@ class Recommender:
                 weights,
                 (parts.content[row], parts.copurchase[row], parts.trend[row]),
                 signals,
+                0.0 if parts.interest is None else float(parts.interest[row]),
             )
             result.append(
                 Suggestion(int(self.vectors.ids[row]), float(value), reason, SOURCE_BEHAVIOUR)
@@ -438,9 +492,11 @@ class Recommender:
         weights: dict[int, tuple[float, str]],
         parts: tuple[float, float, float],
         signals: UserSignals,
+        interest: float = 0.0,
     ) -> str:
-        """Lý do theo phần đóng góp nhiều nhất vào điểm của sản phẩm `row`: đang bán chạy, hoặc
-        sản phẩm đã tương tác gần với nó nhất. `parts` là (nội dung, hay mua cùng, đang bán chạy)."""
+        """Lý do theo phần đóng góp nhiều nhất vào điểm của sản phẩm `row`: đang bán chạy,
+        loại hàng khách quan tâm, hoặc sản phẩm đã tương tác gần với nó nhất. `parts` là (nội dung,
+        hay mua cùng, đang bán chạy), `interest` là int(j)."""
         content, copurchase, trend = parts
         if row in weights:
             # Chính sản phẩm khách đã xem hoặc đã thích (đã mua, trong giỏ thì không gợi ý).
@@ -457,6 +513,11 @@ class Recommender:
             return f"Khách mua {short_name(self.names[anchor])} cũng hay mua sản phẩm này"
         matrix = self.vectors.matrix
         similarity = (matrix[anchors] @ matrix[row].T).toarray().ravel()
+        if (
+            similarity.max() < INTEREST_REASON_MAX_SIMILARITY
+            and self.weights.interest * interest > (self.weights.content * content)
+        ):
+            return INTEREST_REASON
         anchor = int(anchors[int(np.argmax(anchor_weights * similarity))])
         kind = weights[anchor][1]
         phrases = _RECENT_KIND_PHRASES if self._is_recent(signals, anchor) else _KIND_PHRASES

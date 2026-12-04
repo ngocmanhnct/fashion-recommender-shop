@@ -70,6 +70,9 @@ class Dataset:
     train_pairs: Iterable[tuple[int, int]]
     train_sold: Counter
     train_orders: list[Order] = field(default_factory=list)
+    train_views: Counter = field(default_factory=Counter)
+    """Lượt xem theo sản phẩm (cho độ phổ biến trong danh mục), bỏ mọi lượt xem từ đầu phiên mua
+    bị giấu trở đi của khách cần đoán: lượt xem đó lộ sản phẩm cần đoán."""
 
 
 def load_views(conn: Connection) -> dict[int, list[tuple[int, datetime]]]:
@@ -92,6 +95,7 @@ def split(
     for order in orders:
         by_account[order.account_id].append(order)
     held_out: set[int] = set()
+    hidden_from: dict[int, datetime] = {}
     behaviour: list[Case] = []
     cold_start: list[Case] = []
     for account_id, history in by_account.items():
@@ -126,11 +130,18 @@ def split(
             signals.touch(product_id, at)
         behaviour.append(Case(signals, targets))
         held_out.add(last.id)
+        hidden_from[account_id] = until
     train = [o for o in orders if o.id not in held_out]
     sold: Counter = Counter()
     for order in train:
         sold.update(order.products)
-    return Dataset(behaviour, cold_start, PurchasePairs(train), sold, train)
+    seen_views: Counter = Counter(
+        p
+        for account_id, account_views in views.items()
+        for p, at in account_views
+        if account_id not in hidden_from or at < hidden_from[account_id]
+    )
+    return Dataset(behaviour, cold_start, PurchasePairs(train), sold, train, seen_views)
 
 
 def load_dataset(conn: Connection) -> tuple[Dataset, list, dict[int, str]]:
@@ -188,7 +199,13 @@ def build_model(dataset: Dataset, items: list, brands: dict[int, str]) -> Recomm
     """Mô hình dựng từ phần dữ liệu được thấy (không có đơn bị giấu), coi mọi sản phẩm còn hàng."""
     vectors = ItemVectors(items)
     stats = {
-        item.id: ProductStats(item.price, True, dataset.train_sold.get(item.id, 0), None)
+        item.id: ProductStats(
+            item.price,
+            True,
+            dataset.train_sold.get(item.id, 0),
+            None,
+            views=dataset.train_views.get(item.id, 0),
+        )
         for item in items
     }
     copurchase = build_copurchase(dataset.train_pairs, vectors.index, len(items))
@@ -204,17 +221,22 @@ def build_model(dataset: Dataset, items: list, brands: dict[int, str]) -> Recomm
     return Recommender(vectors, items, stats, copurchase, brands, sales=sales)
 
 
-_SINGLE = Weights(content=0, copurchase=0, popular=0, trending=0, style=0, diversity=0)
+_SINGLE = Weights(content=0, copurchase=0, popular=0, trending=0, interest=0, style=0, diversity=0)
 
-PREVIOUS_WEIGHTS = replace(DEFAULT_WEIGHTS, trending=0.0)
+PREVIOUS_WEIGHTS = replace(DEFAULT_WEIGHTS, trending=0.0, interest=0.0)
 """Bộ trọng số trước khi có "đang bán chạy" (chọn trên dữ liệu mô phỏng), giữ để so sánh."""
+
+BEFORE_INTEREST_WEIGHTS = replace(DEFAULT_WEIGHTS, interest=0.0)
+"""Bộ trọng số trước khi có "loại hàng quan tâm" (04/12/2026), giữ để so sánh."""
 
 BEHAVIOUR_METHODS = {
     "Bán chạy": replace(_SINGLE, popular=1),
     "Đang bán chạy": replace(_SINGLE, trending=1),
     "Nội dung (P(u), cosine)": replace(_SINGLE, content=1),
     "Hay mua cùng": replace(_SINGLE, copurchase=1),
+    "Loại hàng quan tâm": replace(_SINGLE, interest=1),
     "Hybrid cũ (chưa có đang bán chạy)": PREVIOUS_WEIGHTS,
+    "Hybrid trước 04/12 (chưa có loại hàng quan tâm)": BEFORE_INTEREST_WEIGHTS,
     "Hybrid, không ưu tiên gần đây": replace(DEFAULT_WEIGHTS, recent_boost=0),
     "Hybrid (mặc định)": DEFAULT_WEIGHTS,
 }
@@ -261,6 +283,7 @@ def run(engine: Engine, grid: bool, out=None) -> dict[str, Scores]:
     print_table(results, dataset, out)
     if grid:
         print_grid(dataset, behaviour, out)
+        print_interest_grid(behaviour, out)
         print_recency_grid(behaviour, out)
     print(f"\nThời gian chạy: {time.perf_counter() - started:.1f} giây", file=out)
     return results
@@ -324,6 +347,15 @@ def print_grid(dataset: Dataset, behaviour: Callable[[Weights], Scores], out) ->
             f"| {s.hit_rate:.3f} | {s.ndcg:.3f} | {s.coverage:.3f} |",
             file=out,
         )
+
+
+def print_interest_grid(behaviour: Callable[[Weights], Scores], out) -> None:
+    """Thử các trọng số w_i của "loại hàng quan tâm" với các trọng số khác mặc định."""
+    print("\n| w_i | Tỷ lệ trúng | NDCG | Độ phủ |", file=out)
+    print("|---:|---:|---:|---:|", file=out)
+    for interest in (0.0, 0.5, 1.0, 2.0, 4.0):
+        s = behaviour(replace(DEFAULT_WEIGHTS, interest=interest))
+        print(f"| {interest:g} | {s.hit_rate:.3f} | {s.ndcg:.3f} | {s.coverage:.3f} |", file=out)
 
 
 def print_recency_grid(behaviour: Callable[[Weights], Scores], out) -> None:
