@@ -42,9 +42,24 @@ def test_category_of_maps_type_and_gender():
 
 def test_category_of_skips_children_unknown_groups_and_wrong_gender():
     assert category_of(row(1, 1, "Sneakers", "Baby/Children")) is None
-    assert category_of(row(1, 1, "Sneakers", group="Garment Upper body")) is None
+    assert category_of(row(1, 1, "Sneakers", group="Unknown")) is None
     assert category_of(row(1, 1, "Earring", group="Accessories")) is None
     assert category_of(row(1, 1, "Heels", "Menswear")) is None
+
+
+def test_category_of_maps_clothing_with_gender_rules():
+    upper = {"group": "Garment Upper body"}
+    assert category_of(row(1, 1, "T-shirt", "Menswear", **upper)) == "Áo thun nam"
+    assert category_of(row(1, 1, "Hoodie", "Divided", **upper)) == "Áo len, áo nỉ nữ"
+    assert category_of(row(1, 1, "Dress", group="Garment Full body")) == "Váy đầm nữ"
+    assert category_of(row(1, 1, "Dress", "Menswear", group="Garment Full body")) is None
+    assert category_of(row(1, 1, "Trousers", "Menswear", group="Garment Lower body")) == (
+        "Quần dài nam"
+    )
+    assert category_of(row(1, 1, "Bra", group="Underwear")) == "Đồ lót nữ"
+    assert category_of(row(1, 1, "T-shirt", "Baby/Children", **upper)) is None
+    assert sizes_of("Áo thun nam") == ("S", "M", "L", "XL")
+    assert sizes_of("Chân váy nữ") == ("S", "M", "L", "XL")
 
 
 def test_category_of_uses_name_keywords_for_bags_and_other_shoes():

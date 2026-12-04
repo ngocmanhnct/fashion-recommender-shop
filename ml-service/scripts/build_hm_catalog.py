@@ -13,9 +13,10 @@ Cách chọn và ánh xạ (cùng ánh xạ sản phẩm với eval_hm.py: 1 pro
   khóa trong prod_name khi 1 loại gồm nhiều kiểu, vd Bag) đổi sang tên danh mục tiếng Việt của
   website (CATEGORY_RULES), nên ảnh minh họa theo danh mục, cây khảo sát và dữ liệu mô phỏng vẫn
   dùng được. Loại hàng không có danh mục tương ứng (trang sức, cà vạt, đồng hồ...) thì bỏ.
-- Lấy mọi sản phẩm có lượt mua trong dữ liệu (Mạnh chọn 04/12/2026: đưa lên hết, không giới hạn
-  mỗi danh mục). `--per-category N` chỉ lấy N sản phẩm mua nhiều nhất mỗi danh mục, `--window-days N`
-  chỉ đếm N ngày cuối (bản đầu 04/12 dùng 25 sản phẩm, 365 ngày: 777 sản phẩm).
+- Quần áo người lớn (CLOTHING_GROUPS) vào các danh mục quần áo (Áo thun, Quần dài, Váy đầm...),
+  có tầng "Kích cỡ" S–XL (Mạnh chọn 04/12/2026).
+- Mỗi danh mục lấy PER_CATEGORY (100) sản phẩm mua nhiều nhất trên toàn bộ dữ liệu (WINDOW_DAYS
+  None). Bản đầu 04/12 chỉ giày, túi, phụ kiện, 25 sản phẩm, 365 ngày: 777 sản phẩm.
 - Tên prod_name (tên viết hoa toàn bộ đổi về hoa chữ đầu) và mô tả detail_desc giữ tiếng Anh
   như H&M; thương hiệu "H&M".
 - Biến thể: mỗi màu (article_id) đã bán trong cửa sổ là 1 giá trị tầng "Màu sắc" (tên màu dịch
@@ -54,7 +55,7 @@ SOURCE = (
     "tên, mô tả, màu, lượt mua lấy từ dữ liệu; giá quy đổi tương đối, cỡ giày và tồn kho sinh thêm."
 )
 BRAND = "H&M"
-PER_CATEGORY: int | None = None  # None: không giới hạn
+PER_CATEGORY: int | None = 100  # None: không giới hạn
 WINDOW_DAYS: int | None = None  # None: toàn bộ dữ liệu
 MAX_COLORS = 6
 MAX_STOCK = 40
@@ -68,6 +69,15 @@ WOMEN_SIZES = ("35", "36", "37", "38", "39")
 
 GENDER_OF_INDEX = {"Ladieswear": "nữ", "Divided": "nữ", "Menswear": "nam"}
 GROUPS = {"Shoes", "Bags", "Accessories", "Socks & Tights"}
+# Quần áo (Mạnh chọn 04/12/2026): thêm danh mục quần áo, mỗi danh mục tối đa PER_CATEGORY món.
+CLOTHING_GROUPS = {
+    "Garment Upper body",
+    "Garment Lower body",
+    "Garment Full body",
+    "Underwear",
+    "Swimwear",
+    "Nightwear",
+}
 
 
 @dataclass(frozen=True)
@@ -141,7 +151,48 @@ CATEGORY_RULES: dict[str, tuple[Rule, ...]] = {
     "Headband": (Rule("Phụ kiện tóc"),),
     "Umbrella": (Rule("Phụ kiện du lịch"),),
     "Socks": (Rule("Vớ {g}"),),
+    # Quần áo
+    "T-shirt": (Rule("Áo thun {g}"),),
+    "Top": (Rule("Áo thun {g}"),),
+    "Vest top": (Rule("Áo thun {g}"),),
+    "Polo shirt": (Rule("Áo thun {g}"),),
+    "Bodysuit": (Rule("Áo thun {g}"),),
+    "Shirt": (Rule("Áo sơ mi {g}"),),
+    "Blouse": (Rule("Áo sơ mi {g}"),),
+    "Sweater": (Rule("Áo len, áo nỉ {g}"),),
+    "Cardigan": (Rule("Áo len, áo nỉ {g}"),),
+    "Hoodie": (Rule("Áo len, áo nỉ {g}"),),
+    "Jacket": (Rule("Áo khoác {g}"),),
+    "Coat": (Rule("Áo khoác {g}"),),
+    "Blazer": (Rule("Áo khoác {g}"),),
+    "Outdoor Waistcoat": (Rule("Áo khoác {g}"),),
+    "Tailored Waistcoat": (Rule("Áo khoác {g}"),),
+    "Trousers": (Rule("Quần dài {g}"),),
+    "Leggings/Tights": (Rule("Quần dài {g}"),),
+    "Dungarees": (Rule("Quần dài {g}"),),
+    "Outdoor trousers": (Rule("Quần dài {g}"),),
+    "Shorts": (Rule("Quần short {g}"),),
+    "Dress": (Rule("Váy đầm nữ", gender="nữ"),),
+    "Jumpsuit/Playsuit": (Rule("Váy đầm nữ", gender="nữ"), Rule("Quần dài nam")),
+    "Skirt": (Rule("Chân váy nữ", gender="nữ"),),
+    "Bra": (Rule("Đồ lót nữ", gender="nữ"),),
+    "Underwear bottom": (Rule("Đồ lót {g}"),),
+    "Underwear body": (Rule("Đồ lót {g}"),),
+    "Underwear set": (Rule("Đồ lót {g}"),),
+    "Long John": (Rule("Đồ lót {g}"),),
+    "Bikini top": (Rule("Đồ bơi nữ", gender="nữ"),),
+    "Swimwear bottom": (Rule("Đồ bơi {g}"),),
+    "Swimsuit": (Rule("Đồ bơi {g}"),),
+    "Swimwear set": (Rule("Đồ bơi {g}"),),
+    "Pyjama set": (Rule("Đồ ngủ {g}"),),
+    "Pyjama bottom": (Rule("Đồ ngủ {g}"),),
+    "Pyjama jumpsuit/playsuit": (Rule("Đồ ngủ {g}"),),
+    "Night gown": (Rule("Đồ ngủ nữ", gender="nữ"),),
+    "Robe": (Rule("Đồ ngủ {g}"),),
 }
+
+CLOTHING_CATEGORIES = ("Áo ", "Quần ", "Váy ", "Chân váy ", "Đồ lót ", "Đồ bơi ", "Đồ ngủ ")
+CLOTHING_SIZES = ("S", "M", "L", "XL")
 
 SHOE_CATEGORIES = (
     "Giày thể thao",
@@ -217,7 +268,8 @@ class Article:
 def category_of(row: dict[str, str]) -> str | None:
     """Tên danh mục website của 1 dòng articles.csv; None nếu không thuộc hàng website bán."""
     gender = GENDER_OF_INDEX.get((row.get("index_group_name") or "").strip())
-    if gender is None or (row.get("product_group_name") or "").strip() not in GROUPS:
+    group = (row.get("product_group_name") or "").strip()
+    if gender is None or group not in GROUPS | CLOTHING_GROUPS:
         return None
     name = " " + (row.get("prod_name") or "").strip().lower()
     for rule in CATEGORY_RULES.get((row.get("product_type_name") or "").strip(), ()):
@@ -329,7 +381,9 @@ def stock_of(article_id: int, size: str | None) -> int:
 
 
 def sizes_of(category: str) -> tuple[str, ...]:
-    """Các cỡ giày của danh mục (rỗng nếu không phải giày)."""
+    """Các cỡ của danh mục: cỡ giày, cỡ quần áo S–XL; rỗng nếu không có cỡ."""
+    if category.startswith(CLOTHING_CATEGORIES):
+        return CLOTHING_SIZES
     if not category.startswith(SHOE_CATEGORIES):
         return ()
     return MEN_SIZES if category.endswith(" nam") else WOMEN_SIZES
