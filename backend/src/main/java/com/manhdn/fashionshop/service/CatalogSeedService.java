@@ -11,6 +11,8 @@ import com.manhdn.fashionshop.exception.InvalidRequestException;
 import com.manhdn.fashionshop.repository.BrandRepository;
 import com.manhdn.fashionshop.repository.CategoryRepository;
 import com.manhdn.fashionshop.repository.ProductRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import java.io.IOException;
@@ -32,9 +34,17 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>Mỗi sản phẩm được kiểm tra như dữ liệu gửi lên API quản trị (Bean Validation) rồi tạo qua
  * {@link ProductService#create}, nên chịu đúng các quy tắc như khi Quản trị viên tự thêm (BR-05,
  * BR-11). Cả lần nạp nằm trong 1 giao dịch: một sản phẩm sai thì không sản phẩm nào được lưu.
+ *
+ * <p>Cứ {@link #CLEAR_EVERY} sản phẩm thì ghi xuống CSDL và bỏ các entity đã nạp khỏi bộ nhớ của
+ * Hibernate: mỗi truy vấn kiểm tra mã SKU tự flush, mà flush phải so lại mọi entity đang giữ, nên
+ * giữ cả hàng nghìn sản phẩm (bộ H&M có quần áo: 4.212 sản phẩm, 42.472 biến thể) làm lần nạp chậm
+ * theo bình phương số sản phẩm (hơn 10 phút thay vì khoảng 1 phút).
  */
 @Service
 public class CatalogSeedService {
+
+  /** Số sản phẩm nạp giữa 2 lần dọn bộ nhớ của Hibernate. */
+  static final int CLEAR_EVERY = 50;
 
   private final ProductRepository productRepository;
   private final CategoryRepository categoryRepository;
@@ -42,6 +52,7 @@ public class CatalogSeedService {
   private final ProductService productService;
   private final Validator validator;
   private final JsonMapper jsonMapper;
+  @PersistenceContext private EntityManager entityManager;
 
   /** Nhận các thành phần cần thiết qua constructor. */
   public CatalogSeedService(
@@ -104,6 +115,7 @@ public class CatalogSeedService {
   public int importCatalog(CatalogSeed seed) {
     Map<String, Long> categoryIds = new HashMap<>();
     Map<String, Long> brandIds = new HashMap<>();
+    int imported = 0;
     for (SeedProduct product : seed.products()) {
       String label = "Sản phẩm mẫu \"" + product.name() + "\": ";
       checkValid(new NameRequest(product.category()), label + "danh mục ");
@@ -131,6 +143,10 @@ public class CatalogSeedService {
         productService.create(request);
       } catch (InvalidRequestException | ConflictException ex) {
         throw new IllegalArgumentException(label + ex.getMessage(), ex);
+      }
+      if (++imported % CLEAR_EVERY == 0) {
+        entityManager.flush();
+        entityManager.clear();
       }
     }
     return seed.products().size();

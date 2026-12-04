@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  * Lúc khởi động, nạp danh mục sản phẩm mẫu (mặc định dữ liệu H&M, từ 04/12/2026) nếu cửa hàng chưa
  * có sản phẩm nào, để máy dev, Docker Compose và máy chủ dùng thử đều có sẵn hàng mà không phải
  * nhập tay. Tắt bằng {@code CATALOG_SEED_ENABLED=false}; đổi tệp bằng {@code CATALOG_SEED_LOCATION}
- * (vd {@code classpath:seed/hm-catalog.json} để quay về bộ Tiki); test tắt sẵn trong cấu hình
+ * (vd {@code classpath:seed/tiki-catalog.json} để quay về bộ Tiki); test tắt sẵn trong cấu hình
  * riêng.
  */
 @Component

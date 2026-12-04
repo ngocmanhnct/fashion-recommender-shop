@@ -90,7 +90,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 40s
+      # Lần chạy đầu nạp 4.212 sản phẩm mẫu H&M (khoảng 1 phút sau dòng "Started").
+      start_period: 120s
 
   frontend:
     build:
