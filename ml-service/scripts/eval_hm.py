@@ -110,14 +110,18 @@ RANKER = "Mô hình xếp hạng (mặc định)"
 FORMULA = "Công thức hybrid (khi chưa đủ dữ liệu học)"
 RECENT_POPULAR = f"Bán chạy {REC_HOLDOUT_DAYS} ngày trước mốc (không mô hình)"
 SINGLE_SOURCES = {
-    "Đang bán chạy": Weights(content=0, copurchase=0, popular=0, trending=1, style=0, diversity=0),
+    "Đang bán chạy": Weights(
+        content=0, copurchase=0, popular=0, trending=1, interest=0, style=0, diversity=0
+    ),
     "Bán chạy (mọi thời điểm)": Weights(
-        content=0, copurchase=0, popular=1, trending=0, style=0, diversity=0
+        content=0, copurchase=0, popular=1, trending=0, interest=0, style=0, diversity=0
     ),
     "Nội dung (P(u), cosine)": Weights(
-        content=1, copurchase=0, popular=0, trending=0, style=0, diversity=0
+        content=1, copurchase=0, popular=0, trending=0, interest=0, style=0, diversity=0
     ),
-    "Hay mua cùng": Weights(content=0, copurchase=1, popular=0, trending=0, style=0, diversity=0),
+    "Hay mua cùng": Weights(
+        content=0, copurchase=1, popular=0, trending=0, interest=0, style=0, diversity=0
+    ),
 }
 """Từng nguồn gợi ý riêng lẻ của công thức hybrid."""
 AGE_BANDS = ((0, 25, "Dưới 25"), (25, 35, "25–34"), (35, 45, "35–44"), (45, 55, "45–54"))

@@ -448,21 +448,31 @@ def test_bought_together_without_copurchase_is_empty(model):
 
 def test_interest_prefers_the_category_the_customer_uses_then_popular_then_fitting_price(vectors):
     stats = dict(STATS)
-    # Túi 4 nhiều lượt xem hơn túi 5 nhưng đắt hơn tầm giá khách hay xem.
+    # Túi 4 nhiều lượt xem hơn túi 5 nhưng đắt hơn tầm giá khách hay xem; vớ 6 nhiều lượt xem
+    # hơn vớ 7.
     stats[4] = replace(STATS[4], views=50)
     stats[5] = replace(STATS[5], views=10)
+    stats[6] = replace(STATS[6], views=30)
+    stats[7] = replace(STATS[7], views=2)
     model = Recommender(vectors, ITEMS, stats, build_copurchase([], vectors.index, 8), BRANDS)
     row = vectors.index
     # Khách xem 2 lần vớ, 1 lần giày rẻ nhất: vớ (danh mục hay xem) đứng trên giày.
     value = model.interest(np.array([row[6], row[7], row[1]]), np.array([1.0, 1.0, 1.0]))
     assert value.max() == pytest.approx(1.0)
-    assert value[row[6]] > value[row[2]] and value[row[7]] > value[row[3]]
+    assert value[row[6]] > max(value[row[2]], value[row[3]], value[row[8]])
     assert value[row[4]] == pytest.approx(0.0) and value[row[5]] == pytest.approx(0.0)
-    # Vớ 6 bán 60 cái, vớ 7 bán 3 cái: phổ biến hơn thì điểm cao hơn.
+    # Vớ 6 được xem nhiều hơn vớ 7: phổ biến hơn thì điểm cao hơn.
     assert value[row[6]] > value[row[7]]
     # Chỉ xem túi rẻ (5): túi 5 hợp giá đứng trên túi 4 dù túi 4 nhiều lượt xem hơn.
     bags = model.interest(np.array([row[5]]), np.array([1.0]))
     assert bags[row[5]] > bags[row[4]]
+
+
+def test_interest_is_zero_without_any_view(model, vectors):
+    # Dữ liệu chỉ có lượt mua (vd H&M): không tính loại hàng quan tâm, công thức như trước.
+    row = vectors.index
+    value = model.interest(np.array([row[6], row[1]]), np.array([5.0, 1.0]))
+    assert not value.any()
 
 
 def test_interest_reason_only_when_nothing_interacted_is_similar(model, vectors):

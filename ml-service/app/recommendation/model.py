@@ -60,16 +60,17 @@ SURVEY_WEIGHT = 0.5
 RECENT_BOOST = 3.0
 RECENT_HALF_LIFE_DAYS = 1.0
 
-INTEREST_VIEW_WEIGHT = 1.0
-INTEREST_SOLD_WEIGHT = 3.0
-"""Độ phổ biến trong danh mục của int(j): 1 lượt xem + 3 · số đã bán + 1 (để sản phẩm chưa ai xem
-vẫn có điểm), chia cho tổng của danh mục. Lượt xem dày hơn lượt bán nhiều lần nên ước lượng độ ưa
-chuộng ổn định hơn khi shop có hàng nghìn sản phẩm mà mỗi sản phẩm chỉ bán vài cái."""
+# Độ phổ biến trong danh mục của int(j) chỉ dựa vào lượt xem của mọi khách (+1 để sản phẩm chưa ai
+# xem vẫn có điểm), chia cho tổng của danh mục: lượt xem dày hơn lượt bán nhiều lần nên ước lượng
+# độ ưa chuộng ổn định khi shop có hàng nghìn sản phẩm mà mỗi sản phẩm chỉ bán vài cái. Không có
+# lượt xem nào (vd dữ liệu H&M chỉ có lượt mua) thì int(j) = 0. Bản dùng số đã bán thay lượt xem
+# đã thử trên H&M ngày 04/12/2026 (mẫu 5%): công thức hybrid giảm từ 10,5% xuống 7,0% (đẩy món bán
+# chạy lâu năm lên, trong khi tuần sau khách hay mua món mới), nên không dùng số đã bán ở đây.
 
 INTEREST_PRICE_SIGMA = 0.2
 """Độ hợp giá exp(−(r(j) − r̄(u))² / (2σ²)), r là vị trí giá trong danh mục (0 rẻ nhất, 1 đắt nhất)."""
 
-INTEREST_REASON = "Được nhiều người chọn trong loại hàng bạn hay xem, hợp tầm giá của bạn"
+INTEREST_REASON = "Được nhiều người xem trong loại hàng bạn quan tâm, hợp tầm giá của bạn"
 INTEREST_REASON_MAX_SIMILARITY = 0.3
 """Lý do "loại hàng bạn hay xem" chỉ dùng khi sản phẩm không giống hẳn món nào khách đã tương tác
 (cosine với từng món dưới mức này) và phần loại hàng quan tâm lớn hơn phần nội dung; còn lại ghi
@@ -253,7 +254,7 @@ class Recommender:
         top = np.log1p(sold.max()) if sold.size else 0
         self.popularity = np.log1p(sold) / top if top > 0 else np.zeros(size)
         self.cheapness = self._cheapness_within_category()
-        self.category_popularity = self._popularity_within_category(sold, views)
+        self.category_popularity = self._popularity_within_category(views)
         self.log_prices = np.log(np.maximum(self.prices, 1.0))
         # Điểm đánh giá đã "co" về trung bình chung (trung bình Bayes): sản phẩm có 1 đánh giá 5
         # sao không vượt sản phẩm có 30 đánh giá trung bình 4,8.
@@ -276,16 +277,20 @@ class Recommender:
             cheapness[order] = 1.0 - np.arange(len(rows)) / (len(rows) - 1)
         return cheapness
 
-    def _popularity_within_category(self, sold: np.ndarray, views: np.ndarray) -> np.ndarray:
-        """Phần của sản phẩm trong tổng độ phổ biến của danh mục (lượt xem, lượt bán)."""
-        weight = INTEREST_VIEW_WEIGHT * views + INTEREST_SOLD_WEIGHT * sold + 1.0
+    def _popularity_within_category(self, views: np.ndarray) -> np.ndarray | None:
+        """Phần lượt xem của sản phẩm trong danh mục; None nếu không có lượt xem nào."""
+        if views.sum() <= 0:
+            return None
+        weight = views + 1.0
         totals = np.bincount(self.category_index, weights=weight, minlength=self.category_count)
         return weight / totals[self.category_index]
 
     def interest(self, rows: np.ndarray, weights: np.ndarray) -> np.ndarray:
         """int(j): khách quan tâm loại hàng của j đến đâu, j được ưa chuộng trong loại đó đến đâu
         và hợp tầm giá của khách đến đâu; `rows`, `weights` là sản phẩm đã tương tác và trọng số
-        tương tác. Chia cho giá trị lớn nhất (0 đến 1)."""
+        tương tác. Chia cho giá trị lớn nhất (0 đến 1); toàn 0 nếu shop chưa có lượt xem nào."""
+        if self.category_popularity is None:
+            return np.zeros(len(self.prices))
         share = np.bincount(
             self.category_index[rows], weights=weights, minlength=self.category_count
         )
