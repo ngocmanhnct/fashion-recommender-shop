@@ -76,7 +76,7 @@ def test_price_stock_and_sizes():
     assert price_vnd([0.0339, 0.0339, 0.05]) == 339_000
     assert price_vnd([0.0001]) == MIN_PRICE_VND
     assert 0 <= stock_of(123, "38") <= 40
-    assert stock_of(123, "38") == stock_of(123, "38")
+    assert len({stock_of(123, "38") for _ in range(3)}) == 1
     assert sizes_of("Giày thể thao nam")[0] == "39"
     assert sizes_of("Sandal nữ")[0] == "35"
     assert sizes_of("Túi xách nữ") == ()
@@ -148,7 +148,7 @@ def test_main_writes_json(tmp_path):
             "transactions_train.csv", "t_dat,customer_id,article_id,price\n2020-09-22,c,11,0.05\n"
         )
     out = tmp_path / "out" / "hm.json"
-    assert main(["--raw", str(raw), "--out", str(out)]) == 0
+    assert main(["--raw", str(raw)], out=out) == 0
     data = json.loads(out.read_text(encoding="utf-8"))
     assert data["products"][0]["name"] == "Kate Sneaker"
     assert data["products"][0]["category"] == "Giày thể thao nam"

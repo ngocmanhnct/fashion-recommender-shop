@@ -416,25 +416,25 @@ def select(
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--raw", type=Path, default=RAW_DIR, help="thư mục tệp H&M đã tải")
-    parser.add_argument("--out", type=Path, default=OUT_FILE, help="tệp JSON ghi ra")
     parser.add_argument("--per-category", type=int, default=PER_CATEGORY)
     return parser.parse_args(argv)
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, out: Path = OUT_FILE) -> int:
+    """Tệp ghi ra cố định trong repo (không nhận từ dòng lệnh); tham số `out` chỉ để kiểm thử."""
     args = parse_args(sys.argv[1:] if argv is None else argv)
     with open_csv(args.raw, "articles") as rows:
         articles = load_articles(rows)
     with open_csv(args.raw, "transactions_train") as rows:
         sales = count_sales(rows, articles)
     products = select(articles, sales, args.per_category)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(
         json.dumps({"source": SOURCE, "products": products}, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     per_category = Counter(p["category"] for p in products)
-    print(f"Đã ghi {len(products)} sản phẩm, {len(per_category)} danh mục vào {args.out}")
+    print(f"Đã ghi {len(products)} sản phẩm, {len(per_category)} danh mục vào {out}")
     for category, count in sorted(per_category.items()):
         print(f"  {count:3d}  {category}")
     return 0
