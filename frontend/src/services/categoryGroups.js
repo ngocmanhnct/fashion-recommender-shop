@@ -3,6 +3,10 @@
 
 /** Nhóm theo thứ tự hiện trên menu; mỗi nhóm khớp danh mục có tên bắt đầu bằng 1 trong các từ. */
 export const CATEGORY_GROUPS = [
+  { key: 'ao', name: 'Áo', prefixes: ['áo'] },
+  { key: 'quan', name: 'Quần', prefixes: ['quần'] },
+  { key: 'vay', name: 'Váy & đầm', prefixes: ['váy', 'chân'] },
+  { key: 'do-lot', name: 'Đồ lót, đồ bơi, đồ ngủ', prefixes: ['đồ'] },
   { key: 'giay', name: 'Giày', prefixes: ['giày'] },
   { key: 'dep', name: 'Dép & sandal', prefixes: ['dép', 'sandal'] },
   { key: 'tui', name: 'Túi & ví', prefixes: ['túi', 'ví', 'cặp'] },

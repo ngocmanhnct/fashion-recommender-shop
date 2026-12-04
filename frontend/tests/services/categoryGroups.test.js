@@ -10,6 +10,10 @@ describe('categoryGroups', () => {
     expect(groupKeyOf('Vali')).toBe('balo');
     expect(groupKeyOf('Phụ kiện, vệ sinh giày')).toBe('phu-kien');
     expect(groupKeyOf(undefined)).toBe('phu-kien');
+    expect(groupKeyOf('Áo len, áo nỉ nữ')).toBe('ao');
+    expect(groupKeyOf('Quần short nam')).toBe('quan');
+    expect(groupKeyOf('Chân váy nữ')).toBe('vay');
+    expect(groupKeyOf('Đồ ngủ nữ'.normalize('NFD'))).toBe('do-lot');
   });
 
   it('giữ thứ tự danh mục, bỏ nhóm rỗng', () => {

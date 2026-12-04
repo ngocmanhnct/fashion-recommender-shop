@@ -428,9 +428,14 @@ def test_parse_args_rejects_negative_customers():
 
 
 def test_occasion_categories_exist_in_the_seed_catalog():
-    """Bản đồ dịp -> danh mục của khách mô phỏng phải khớp tên danh mục trong danh mục mẫu."""
-    seed = Path(__file__).parents[2] / "backend/src/main/resources/seed/tiki-catalog.json"
-    names = {p["category"] for p in json.loads(seed.read_text(encoding="utf-8"))["products"]}
+    """Bản đồ dịp -> danh mục của khách mô phỏng phải khớp tên danh mục trong 1 trong 2 bộ mẫu
+    (Tiki; H&M có thêm quần áo từ 04/12/2026)."""
+    seeds = Path(__file__).parents[2] / "backend/src/main/resources/seed"
+    names = {
+        p["category"]
+        for name in ("tiki-catalog.json", "hm-catalog.json")
+        for p in json.loads((seeds / name).read_text(encoding="utf-8"))["products"]
+    }
     assert set(OCCASION_CATEGORIES) == {"SCHOOL", "WORK", "TRAVEL", "SPORT", "OUTING"}
     assert {n for v in OCCASION_CATEGORIES.values() for n in v} <= names
 
