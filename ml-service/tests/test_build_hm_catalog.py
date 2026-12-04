@@ -98,19 +98,19 @@ def test_load_articles_and_count_sales_window():
         ]
     )
     assert set(articles) == {11, 12, 21}
-    sales = count_sales(
-        [
-            {"t_dat": "2019-01-01", "article_id": "11", "price": "0.05"},
-            {"t_dat": "2020-09-20", "article_id": "11", "price": "0.05"},
-            {"t_dat": "2020-09-22", "article_id": "12", "price": "0.03"},
-            {"t_dat": "2020-09-22", "article_id": "31", "price": "0.03"},
-            {"t_dat": "2020-09-22", "article_id": "21", "price": "bad"},
-        ],
-        articles,
-        window_days=7,
-    )
+    rows = [
+        {"t_dat": "2019-01-01", "article_id": "11", "price": "0.05"},
+        {"t_dat": "2020-09-20", "article_id": "11", "price": "0.05"},
+        {"t_dat": "2020-09-22", "article_id": "12", "price": "0.03"},
+        {"t_dat": "2020-09-22", "article_id": "31", "price": "0.03"},
+        {"t_dat": "2020-09-22", "article_id": "21", "price": "bad"},
+    ]
+    sales = count_sales(rows, articles, window_days=7)
     assert sales.by_article == {11: 1, 12: 1}
     assert sorted(sales.prices[1]) == [0.03, 0.05]
+    everything = count_sales(rows, articles)
+    assert everything.by_article == {11: 2, 12: 1}
+    assert sorted(everything.prices[1]) == [0.03, 0.05, 0.05]
     assert count_sales([], articles).by_article == {}
 
 

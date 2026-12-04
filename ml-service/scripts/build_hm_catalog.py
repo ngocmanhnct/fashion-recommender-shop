@@ -13,7 +13,9 @@ Cách chọn và ánh xạ (cùng ánh xạ sản phẩm với eval_hm.py: 1 pro
   khóa trong prod_name khi 1 loại gồm nhiều kiểu, vd Bag) đổi sang tên danh mục tiếng Việt của
   website (CATEGORY_RULES), nên ảnh minh họa theo danh mục, cây khảo sát và dữ liệu mô phỏng vẫn
   dùng được. Loại hàng không có danh mục tương ứng (trang sức, cà vạt, đồng hồ...) thì bỏ.
-- Mỗi danh mục lấy PER_CATEGORY sản phẩm mua nhiều nhất trong WINDOW_DAYS ngày cuối của dữ liệu.
+- Lấy mọi sản phẩm có lượt mua trong dữ liệu (Mạnh chọn 04/12/2026: đưa lên hết, không giới hạn
+  mỗi danh mục). `--per-category N` chỉ lấy N sản phẩm mua nhiều nhất mỗi danh mục, `--window-days N`
+  chỉ đếm N ngày cuối (bản đầu 04/12 dùng 25 sản phẩm, 365 ngày: 777 sản phẩm).
 - Tên prod_name (tên viết hoa toàn bộ đổi về hoa chữ đầu) và mô tả detail_desc giữ tiếng Anh
   như H&M; thương hiệu "H&M".
 - Biến thể: mỗi màu (article_id) đã bán trong cửa sổ là 1 giá trị tầng "Màu sắc" (tên màu dịch
@@ -52,8 +54,8 @@ SOURCE = (
     "tên, mô tả, màu, lượt mua lấy từ dữ liệu; giá quy đổi tương đối, cỡ giày và tồn kho sinh thêm."
 )
 BRAND = "H&M"
-PER_CATEGORY = 25
-WINDOW_DAYS = 365
+PER_CATEGORY: int | None = None  # None: không giới hạn
+WINDOW_DAYS: int | None = None  # None: toàn bộ dữ liệu
 MAX_COLORS = 6
 MAX_STOCK = 40
 PRICE_VND = 10_000_000
@@ -281,7 +283,7 @@ class Sales:
     prices: dict[int, array]
 
 
-def count_sales(rows, articles: dict[int, Article], window_days: int = WINDOW_DAYS) -> Sales:
+def count_sales(rows, articles: dict[int, Article], window_days: int | None = WINDOW_DAYS) -> Sales:
     """Đếm lượt mua từng màu và gom giá bán từng sản phẩm trong `window_days` ngày cuối.
 
     Dữ liệu sắp theo ngày tăng dần, nhưng không dựa vào đó: lấy ngày cuối sau khi đọc hết, nên
@@ -304,7 +306,7 @@ def count_sales(rows, articles: dict[int, Article], window_days: int = WINDOW_DA
     if not by_day:
         return Sales(Counter(), {})
     last = date.fromisoformat(max(by_day))
-    start = (last - timedelta(days=window_days - 1)).isoformat()
+    start = "" if window_days is None else (last - timedelta(days=window_days - 1)).isoformat()
     sales = Sales(Counter(), defaultdict(lambda: array("d")))
     for day, counts in by_day.items():
         if day >= start:
@@ -385,7 +387,7 @@ def to_product(colors: list[Article], sold: int, price: int) -> dict:
 
 
 def select(
-    articles: dict[int, Article], sales: Sales, per_category: int = PER_CATEGORY
+    articles: dict[int, Article], sales: Sales, per_category: int | None = PER_CATEGORY
 ) -> list[dict]:
     """PER_CATEGORY sản phẩm mua nhiều nhất của mỗi danh mục, theo thứ tự tên danh mục rồi lượt
     mua giảm dần (cùng lượt mua thì mã nhỏ trước)."""
@@ -416,7 +418,8 @@ def select(
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--raw", type=Path, default=RAW_DIR, help="thư mục tệp H&M đã tải")
-    parser.add_argument("--per-category", type=int, default=PER_CATEGORY)
+    parser.add_argument("--per-category", type=int, default=PER_CATEGORY, help="mặc định: hết")
+    parser.add_argument("--window-days", type=int, default=WINDOW_DAYS, help="mặc định: hết")
     return parser.parse_args(argv)
 
 
@@ -426,7 +429,7 @@ def main(argv: list[str] | None = None, out: Path = OUT_FILE) -> int:
     with open_csv(args.raw, "articles") as rows:
         articles = load_articles(rows)
     with open_csv(args.raw, "transactions_train") as rows:
-        sales = count_sales(rows, articles)
+        sales = count_sales(rows, articles, args.window_days)
     products = select(articles, sales, args.per_category)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(
