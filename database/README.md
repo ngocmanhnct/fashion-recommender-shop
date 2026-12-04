@@ -14,7 +14,7 @@ cd backend
 
 Lần chạy đầu:
 - Flyway tạo toàn bộ bảng.
-- Backend nạp 1.050 sản phẩm mẫu từ `backend/src/main/resources/seed/tiki-catalog.json`. Việc này chỉ xảy ra khi bảng `product` đang trống, mất khoảng 15 giây.
+- Backend nạp 777 sản phẩm mẫu H&M từ `backend/src/main/resources/seed/hm-catalog.json` (trước 04/12/2026: 1.050 sản phẩm Tiki, `tiki-catalog.json`, đổi lại bằng `CATALOG_SEED_LOCATION`). Việc này chỉ xảy ra khi bảng `product` đang trống, mất khoảng 15–45 giây.
 - Backend tạo tài khoản admin theo `ADMIN_EMAIL` và `ADMIN_PASSWORD` trong `.env`.
 
 ## Cách 2: nạp từ file dump

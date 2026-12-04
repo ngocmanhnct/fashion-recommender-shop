@@ -1,6 +1,6 @@
 # Ảnh minh họa theo danh mục
 
-Bộ dữ liệu Tiki không có ảnh, và không dùng ảnh của Tiki. Sản phẩm chưa có ảnh riêng hiện ảnh minh
+Danh mục mẫu (H&M, trước đây Tiki) không kèm ảnh, và không dùng ảnh của H&M hay Tiki. Sản phẩm chưa có ảnh riêng hiện ảnh minh
 họa của danh mục: ảnh **CC0 hoặc public domain** lấy qua [Openverse](https://openverse.org), mỗi
 danh mục 1 đến 5 ảnh (tối đa 8). Mỗi sản phẩm luôn hiện cùng 1 ảnh, chọn theo mã sản phẩm. Danh
 mục chưa có ảnh vẫn hiện hình vẽ SVG như trước. Trang chi tiết sản phẩm ghi rõ "Ảnh minh họa theo

@@ -40,7 +40,7 @@ Số liệu tính trên commit `c415b14`, ngày 06/11/2026. Ngày 16/11/2026 b�
 | Tầng | Công cụ | Vị trí mã test | Kiểm tra gì | Số test |
 |---|---|---|---|---|
 | **Unit** | JUnit 5, Mockito | `backend/src/test/.../service`, `security`, `entity`, `dto`, `repository`, `client` | Quy tắc thuần, không cần CSDL, ví dụ: <br>• khóa đăng nhập 5 lần / 15 phút; <br>• JWT; <br>• so khớp biến thể không dấu; <br>• gợi ý ưu đãi theo nhóm khách | 10 lớp |
-| | pytest | `ml-service/tests/test_recommendation_model.py`, `test_segmentation_model.py`, `test_segmentation_features.py`, `test_gender.py`, `test_build_tiki_catalog.py`, `test_simulation.py` | • Vector sản phẩm, điểm gợi ý, ưu tiên tương tác gần đây <br>• K-Means, chọn K, đặt tên nhóm <br>• Dựng danh mục mẫu, dữ liệu mô phỏng | 84 |
+| | pytest | `ml-service/tests/test_recommendation_model.py`, `test_segmentation_model.py`, `test_segmentation_features.py`, `test_gender.py`, `test_build_tiki_catalog.py`, `test_build_hm_catalog.py`, `test_simulation.py` | • Vector sản phẩm, điểm gợi ý, ưu tiên tương tác gần đây <br>• K-Means, chọn K, đặt tên nhóm <br>• Dựng danh mục mẫu, dữ liệu mô phỏng | 84 |
 | | Vitest + React Testing Library + jsdom | `frontend/tests/` (components, hooks, context, services, pages) | Từng trang và component với API giả: <br>• hiển thị, thông báo lỗi <br>• chuyển trang theo quyền <br>• giỏ hàng của khách vãng lai, lưu token | 399 (53 file) |
 | **Integration** | Spring Boot Test + MySQL 8.4 thật (CSDL riêng `fashionshop_test`) | `backend/src/test/.../controller/*IntegrationTest.java` | Đi trọn controller, service, repository và CSDL, kể cả: <br>• khóa dòng (`SELECT … FOR UPDATE`) <br>• giao dịch và thử lại khi deadlock <br>• Flyway migration | 18 lớp |
 | | pytest + MySQL thật (CSDL `fashionshop_mltest`, dựng lại từ các file migration của backend) | `ml-service/tests/test_recommendation_db.py`, `test_segmentation_db.py`, `test_recompute_worker.py`, `test_recompute_queue.py` | Tiến trình lấy việc từ `recompute_request`: <br>• ghi gợi ý và nhóm trong cùng giao dịch <br>• thử lại khi lỗi <br>• khóa 1 tiến trình mỗi CSDL <br>• việc hằng đêm | 45 |
@@ -242,7 +242,7 @@ Phân tích nguyên nhân các lỗi do AI sinh ra nằm ở `AI_LOG.MD` Mục 2
 
 | Mã | Yêu cầu | Nội dung | Loại | Tầng | Test tự động |
 |---|---|---|---|---|---|
-| TC-68 | Danh mục mẫu (BR-05, BR-36) | 1.050 sản phẩm của file mẫu qua đủ quy tắc như admin tự thêm; chữ ở dạng NFC; chỉ nạp khi bảng trống | + / − | U | `CatalogSeedServiceTest.*` (5 ca); `test_build_tiki_catalog.py` (16 ca, gồm tầng Màu sắc) |
+| TC-68 | Danh mục mẫu (BR-05, BR-36) | Cả 2 file mẫu (777 sản phẩm H&M, 1.050 sản phẩm Tiki) qua đủ quy tắc như admin tự thêm; chữ ở dạng NFC; chỉ nạp khi bảng trống | + / − | U | `CatalogSeedServiceTest.*` (5 ca); `test_build_tiki_catalog.py` (16 ca, gồm tầng Màu sắc) |
 | TC-69 | Dữ liệu mô phỏng | Chỉ đụng tài khoản `@mophong.test`; kiểu khách tái tạo được; bản đồ dịp sử dụng cố định (#126) | + | U | `test_simulation.py` (21 ca) |
 | TC-70 | Sức khỏe dịch vụ | `GET /health` của ml-service trả UP mà không chạm CSDL; cấu hình đọc từ biến môi trường | + | U | `test_health.py`, `test_config.py` |
 

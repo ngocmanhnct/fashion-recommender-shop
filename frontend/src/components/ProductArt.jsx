@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-// Ảnh minh họa vẽ bằng SVG cho sản phẩm chưa có ảnh (danh mục mẫu Tiki không kèm ảnh).
+// Ảnh minh họa vẽ bằng SVG cho sản phẩm chưa có ảnh (danh mục mẫu không kèm ảnh).
 // - Hình theo danh mục: mỗi nhóm danh mục (giày thể thao, balo, ví...) có 1 hình vẽ riêng.
 // - Trong cùng danh mục, mỗi sản phẩm khác nhau ở màu, nền, họa tiết, góc nghiêng và chiều
 //   quay, tính từ mã sản phẩm nên cùng sản phẩm luôn ra cùng 1 hình ở mọi trang.
