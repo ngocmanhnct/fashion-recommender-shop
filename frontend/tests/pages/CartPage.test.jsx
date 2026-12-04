@@ -119,9 +119,12 @@ describe('CartPage', () => {
     expect(screen.getByText('Khách mua Balo du lịch cũng hay mua')).toBeInTheDocument();
     // Mỗi sản phẩm 1 lần, tăng dần, dù có 2 dòng cùng sản phẩm.
     expect(getBoughtTogether).toHaveBeenCalledWith([1, 3]);
-    expect(logRecommendationEvent).toHaveBeenCalledWith('SHOWN', 'CART', [
-      { productId: 8, source: 'RELATED', rank: 1 },
-    ]);
+    // Lượt hiện được ghi trong effect sau lần vẽ có khối gợi ý, nên phải chờ.
+    await waitFor(() =>
+      expect(logRecommendationEvent).toHaveBeenCalledWith('SHOWN', 'CART', [
+        { productId: 8, source: 'RELATED', rank: 1 },
+      ])
+    );
   });
 
   it('chưa ai mua cùng hoặc lỗi thì ẩn khối; giỏ trống thì không hỏi', async () => {
