@@ -1,6 +1,10 @@
 # Dữ liệu sản phẩm Tiki
 
-Danh mục sản phẩm của cửa hàng lấy từ bộ **TIKI E-Commerce Fashion Products Dataset** trên Kaggle:
+Từ 04/12/2026 cửa hàng mặc định bán danh mục mẫu H&M (`seed/hm-catalog.json`, xem
+`data/hm/README.md`). Bộ Tiki dưới đây vẫn giữ để quay lại: đặt
+`CATALOG_SEED_LOCATION=classpath:seed/tiki-catalog.json` cho backend rồi nạp vào CSDL chưa có sản phẩm.
+
+Danh mục sản phẩm của cửa hàng trước 04/12/2026 lấy từ bộ **TIKI E-Commerce Fashion Products Dataset** trên Kaggle:
 <https://www.kaggle.com/datasets/michaelminhpham/vietnamese-tiki-e-commerce-dataset>
 
 - Giấy phép ghi trên trang Kaggle: *"Product crawled from open public API from TIKI. Dataset used

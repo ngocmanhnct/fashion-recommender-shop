@@ -1,16 +1,19 @@
 # Dữ liệu mua hàng thật: H&M (Kaggle)
 
 Dùng để kiểm chứng mô hình gợi ý và phân nhóm khách hàng của ml-service trên hành vi mua thật.
-Dữ liệu mô phỏng (`ml-service/app/simulation`) vẫn giữ để demo và để đo ARI (chỉ mô phỏng mới biết
-trước kiểu thật của từng khách). Bộ H&M **không** nạp vào cửa hàng: cửa hàng luôn học từ đơn hàng
-của chính nó, tính lại mỗi đêm.
+Dữ liệu mô phỏng (`ml-service/app/simulation`)
+vẫn giữ để demo và để đo ARI (chỉ mô phỏng mới biết trước kiểu thật của từng khách). Lịch sử mua
+H&M **không** nạp vào cửa hàng: cửa hàng luôn học từ đơn hàng của chính nó, tính lại mỗi đêm. Từ
+04/12/2026 **danh mục sản phẩm** của cửa hàng thì lấy từ H&M (mục "Danh mục sản phẩm của website"
+bên dưới), để hàng trên website và số đo ngoại tuyến cùng một nguồn.
 
 - Nguồn: cuộc thi "H&M Personalized Fashion Recommendations" của H&M Group trên Kaggle (2022),
   <https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations>.
 - Điều kiện dùng (luật cuộc thi, mục 7): 7A chỉ cho dùng phi thương mại, cho nghiên cứu học thuật
   và giáo dục; 7B không được truyền, sao chép, công bố hay chia sẻ lại dữ liệu cho người chưa đồng
-  ý luật. Vì vậy repo **không** chứa tệp gốc hay tệp đã lọc (`data/hm/raw/`, `data/hm/mau/` nằm
-  trong `.gitignore`), chỉ có kết quả tổng hợp: `ket-qua.md` (mẫu 5% khách),
+  ý luật. Vì vậy repo **không** chứa tệp gốc, dữ liệu khách hay giao dịch (`data/hm/raw/`,
+  `data/hm/mau/` nằm trong `.gitignore`); ngoại lệ duy nhất là danh mục sản phẩm của website (cuối
+  tệp này). Kết quả đánh giá chỉ có số tổng hợp: `ket-qua.md` (mẫu 5% khách),
   `ket-qua-toan-bo.md` (toàn bộ khách), `ket-qua-giay-tui-phu-kien.md` (toàn bộ khách, chỉ giày,
   túi, phụ kiện) và `ket-qua-luong-du-lieu.md` (cần bao nhiêu dữ liệu để mô hình xếp hạng hơn công
   thức, mẫu 5% khách).
@@ -91,3 +94,35 @@ của chính nó, tính lại mỗi đêm.
   thật; áp dụng cho cửa hàng thật thì hệ thống tự học lại trên dữ liệu của cửa hàng đó.
 - Mô hình không dùng ảnh sản phẩm (cửa hàng chỉ có ảnh minh họa theo danh mục). Thêm vector ảnh vào
   phần gợi ý theo nội dung là hướng mở rộng khi có ảnh thật của từng sản phẩm.
+
+## Danh mục sản phẩm của website (từ 04/12/2026)
+
+`ml-service/scripts/build_hm_catalog.py` chọn 777 sản phẩm (4.555 biến thể) trong 35 danh mục và ghi
+`backend/src/main/resources/seed/hm-catalog.json`; backend nạp tệp này lúc khởi động khi bảng
+`product` chưa có dòng nào (như bộ Tiki trước đây).
+
+- Mục đích: chỉ để học tập và chấm tiểu luận, không thương mại (luật cuộc thi điều 7A). Điều 7B cấm
+  chia sẻ lại dữ liệu cho người chưa đồng ý luật; Mạnh chọn (04/12/2026) vẫn đưa tập con nhỏ này lên
+  repo và máy chủ dùng thử, nên giữ nó nhỏ nhất đủ demo, tách riêng 1 tệp để gỡ dễ, và chỉ lấy tên,
+  mô tả, màu, loại hàng, giá tương đối của sản phẩm; không có dữ liệu khách hay giao dịch nào.
+- Chọn: hàng người lớn (Ladieswear, Divided = nữ; Menswear = nam) nhóm giày, túi, phụ kiện, vớ;
+  loại hàng H&M đổi sang tên danh mục cũ của website (ảnh minh họa, khảo sát, mô phỏng vẫn dùng
+  được); mỗi danh mục tối đa 25 sản phẩm mua nhiều nhất trong 365 ngày cuối của dữ liệu. Trang sức,
+  cà vạt, đồng hồ không có danh mục tương ứng nên bỏ; 7 danh mục cũ không có hàng H&M (Balo laptop,
+  Balo du lịch, Cặp chống sốc laptop, Vali, Khẩu trang, Ghim cài áo, Phụ kiện vệ sinh giày).
+- Giữ nguyên từ dữ liệu: tên `prod_name` (tên viết hoa toàn bộ đổi về hoa chữ đầu), mô tả
+  `detail_desc` (tiếng Anh, cắt ở 300 ký tự), màu `colour_group_name` (dịch sang tiếng Việt), mỗi
+  màu là 1 biến thể. Sinh thêm: giá = trung vị giá bán × 10.000.000 làm tròn nghìn đồng (giá H&M đã
+  bị quy đổi về thang riêng, nên chỉ là giá tương đối), cỡ giày (nữ 35–39, nam 39–43), tồn kho,
+  mã SKU `HM<article_id>-<cỡ>`. Ảnh vẫn là ảnh minh họa CC0 theo danh mục, không dùng ảnh H&M.
+- Từ khóa khảo sát tiếng Anh cho khớp tên, mô tả H&M: migration V15.
+- Dựng lại (cần 2 tệp `articles.csv`, `transactions_train.csv` trong `data/hm/raw/`, khoảng 1–2 phút):
+
+  ```powershell
+  uv run python -m scripts.build_hm_catalog
+  ```
+
+- Đổi danh mục trên CSDL đã nạp bộ Tiki: việc nạp chỉ chạy khi chưa có sản phẩm, nên phải xóa dữ
+  liệu MySQL (`docker compose down -v` trên máy, xóa volume MySQL trên staging, mất cả tài khoản và
+  đơn), khởi động lại để nạp, rồi chạy lại dữ liệu mô phỏng. Quay về Tiki: đặt
+  `CATALOG_SEED_LOCATION=classpath:seed/tiki-catalog.json` rồi làm như trên.

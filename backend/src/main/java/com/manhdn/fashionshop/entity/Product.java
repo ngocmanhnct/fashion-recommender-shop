@@ -98,7 +98,7 @@ public class Product {
   /**
    * Vị trí của sản phẩm trong danh mục theo thứ tự thêm (0 = sản phẩm đầu tiên), chỉ để phá thế hòa
    * khi sắp xếp "phổ biến": khi số đã bán bằng nhau, danh sách xen kẽ các danh mục và giữ thứ tự
-   * bán chạy của dữ liệu mẫu Tiki trong từng danh mục.
+   * bán chạy của dữ liệu mẫu trong từng danh mục.
    */
   @Formula("(SELECT COUNT(*) FROM product p2 WHERE p2.category_id = category_id AND p2.id < id)")
   private long categoryRank;

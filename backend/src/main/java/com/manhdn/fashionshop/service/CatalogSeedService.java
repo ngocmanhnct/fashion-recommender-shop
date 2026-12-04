@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Nạp danh mục sản phẩm mẫu (dữ liệu Tiki đã chọn lọc) vào cửa hàng.
+ * Nạp danh mục sản phẩm mẫu (dữ liệu H&M hoặc Tiki đã chọn lọc) vào cửa hàng.
  *
  * <p>Mỗi sản phẩm được kiểm tra như dữ liệu gửi lên API quản trị (Bean Validation) rồi tạo qua
  * {@link ProductService#create}, nên chịu đúng các quy tắc như khi Quản trị viên tự thêm (BR-05,

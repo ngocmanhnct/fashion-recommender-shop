@@ -18,6 +18,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ClassPathResource;
@@ -103,17 +105,19 @@ class CatalogSeedServiceTest {
         .isZero();
   }
 
-  @Test
-  void shippedTikiCatalogPassesAllProductRules() {
-    CatalogSeed seed = catalogSeedService.read(new ClassPathResource("seed/tiki-catalog.json"));
+  @ParameterizedTest
+  @ValueSource(strings = {"seed/hm-catalog.json", "seed/tiki-catalog.json"})
+  void shippedCatalogPassesAllProductRules(String file) {
+    CatalogSeed seed = catalogSeedService.read(new ClassPathResource(file));
 
     assertThat(seed.products()).isNotEmpty();
     assertThat(catalogSeedService.importCatalog(seed)).isEqualTo(seed.products().size());
   }
 
-  @Test
-  void shippedTikiCatalogTextIsComposedUnicode() {
-    CatalogSeed seed = catalogSeedService.read(new ClassPathResource("seed/tiki-catalog.json"));
+  @ParameterizedTest
+  @ValueSource(strings = {"seed/hm-catalog.json", "seed/tiki-catalog.json"})
+  void shippedCatalogTextIsComposedUnicode(String file) {
+    CatalogSeed seed = catalogSeedService.read(new ClassPathResource(file));
 
     List<String> texts = new ArrayList<>();
     for (SeedProduct product : seed.products()) {

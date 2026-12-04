@@ -4,8 +4,9 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 
 /**
- * Danh mục sản phẩm mẫu đọc từ file JSON (mặc định {@code resources/seed/tiki-catalog.json}, dựng
- * từ bộ dữ liệu Tiki bằng {@code ml-service/scripts/build_tiki_catalog.py}).
+ * Danh mục sản phẩm mẫu đọc từ file JSON (mặc định {@code resources/seed/hm-catalog.json}, dựng từ
+ * bộ dữ liệu H&M bằng {@code ml-service/scripts/build_hm_catalog.py}; bộ cũ {@code
+ * tiki-catalog.json} dựng bằng {@code build_tiki_catalog.py}).
  *
  * @param source nguồn dữ liệu, chỉ để truy vết
  * @param products các sản phẩm, nạp theo đúng thứ tự trong file
@@ -15,7 +16,7 @@ public record CatalogSeed(String source, List<SeedProduct> products) {
 
   /**
    * Một sản phẩm trong file mẫu. Danh mục và thương hiệu ghi bằng tên; các trường khác của file (mã
-   * sản phẩm, số lượng đã bán, điểm đánh giá trên Tiki) chỉ để truy vết và đánh giá, không nạp vào
+   * sản phẩm, số lượng đã bán, điểm đánh giá ở nguồn) chỉ để truy vết và đánh giá, không nạp vào
    * CSDL.
    *
    * @param category tên danh mục, bắt buộc
