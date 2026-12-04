@@ -433,3 +433,12 @@ def test_occasion_categories_exist_in_the_seed_catalog():
     names = {p["category"] for p in json.loads(seed.read_text(encoding="utf-8"))["products"]}
     assert set(OCCASION_CATEGORIES) == {"SCHOOL", "WORK", "TRAVEL", "SPORT", "OUTING"}
     assert {n for v in OCCASION_CATEGORIES.values() for n in v} <= names
+
+
+def test_every_occasion_still_has_categories_in_the_hm_catalog():
+    """Danh mục mẫu H&M (mặc định từ 04/12/2026) thiếu vài danh mục của bộ Tiki (Balo laptop, Vali,
+    Khẩu trang...): mô phỏng bỏ qua danh mục không có hàng, nhưng dịp nào cũng phải còn hàng để mua."""
+    seed = Path(__file__).parents[2] / "backend/src/main/resources/seed/hm-catalog.json"
+    names = {p["category"] for p in json.loads(seed.read_text(encoding="utf-8"))["products"]}
+    for occasion, categories in OCCASION_CATEGORIES.items():
+        assert len(set(categories) & names) >= 3, occasion

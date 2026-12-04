@@ -4,7 +4,7 @@
 - **Sinh viên:** Đoàn Ngọc Mạnh (23110124)
 - **GVHD:** ThS. Nguyễn Minh Đạo
 
-Website thương mại điện tử (dữ liệu sản phẩm Tiki) tích hợp học máy cho hai bài toán:
+Website thương mại điện tử (danh mục sản phẩm H&M, trước 04/12/2026 là Tiki) tích hợp học máy cho hai bài toán:
 - **Gợi ý mua hàng:** hybrid, kết hợp gợi ý theo nội dung, sản phẩm hay mua cùng, khảo sát sở thích lần đầu và bán chạy; cập nhật gần thời gian thực theo hành vi của khách.
 - **Phân nhóm khách hàng:** K-Means trên R, F, M, chọn K bằng Elbow và Silhouette.
 

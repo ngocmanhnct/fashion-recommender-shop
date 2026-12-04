@@ -1,6 +1,6 @@
 import PHOTOS from '../data/categoryPhotos.json';
 
-// Ảnh minh họa theo danh mục cho sản phẩm chưa có ảnh (danh mục mẫu Tiki không kèm ảnh). Ảnh là
+// Ảnh minh họa theo danh mục cho sản phẩm chưa có ảnh (danh mục mẫu không kèm ảnh). Ảnh là
 // file tĩnh trong public/anh-danh-muc/<thư mục>/1.webp, 2.webp...; danh sách danh mục có ảnh ở
 // data/categoryPhotos.json, cả hai do data/anh-san-pham/build_photos.py sinh ra.
 
