@@ -38,6 +38,7 @@ import json
 import os
 import shutil
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -54,8 +55,8 @@ COMPETITION = "h-and-m-personalized-fashion-recommendations"
 API = "https://api.kaggle.com/v1/competitions.CompetitionApiService/DownloadDataFile"
 SIZE = 480
 QUALITY = 78
-WORKERS = 4
-ATTEMPTS = 8
+WORKERS = 2
+ATTEMPTS = 50
 
 
 def article_ids(product: dict) -> list[str]:
@@ -111,6 +112,7 @@ def fetch(article: str, auth: str) -> bytes | None:
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
                 data = response.read()
+                wait_for_quota.streak = 0
                 if response.headers.get_content_type() == "application/json":
                     return None  # thông báo lỗi dạng JSON thay vì ảnh
                 return data
@@ -122,16 +124,41 @@ def fetch(article: str, auth: str) -> bytes | None:
             if attempt == ATTEMPTS - 1:
                 raise
             if ex.code == 429:
-                # Kaggle giới hạn số lần gọi: chờ theo Retry-After (nếu có), tăng dần tới 2 phút.
-                retry_after = ex.headers.get("Retry-After", "")
-                wait = int(retry_after) if retry_after.isdigit() else min(120, 10 * 2**attempt)
-                time.sleep(wait)
+                wait_for_quota(ex)
                 continue
         except (urllib.error.URLError, TimeoutError):
             if attempt == ATTEMPTS - 1:
                 raise
         time.sleep(2 * (attempt + 1))
     return None
+
+
+_quota_lock = threading.Lock()
+_quota_until = 0.0
+
+
+def wait_for_quota(ex: urllib.error.HTTPError) -> None:
+    """Kaggle chỉ cho khoảng 500 lần tải rồi báo 429 một lúc. Mọi luồng cùng chờ (theo Retry-After
+    nếu có, không thì 5 phút, mỗi lần bị chặn liên tiếp chờ thêm 5 phút, tối đa 30 phút) rồi thử
+    lại, không bỏ qua sản phẩm nào."""
+    global _quota_until
+    with _quota_lock:
+        now = time.monotonic()
+        if _quota_until <= now:
+            retry_after = ex.headers.get("Retry-After", "")
+            wait_for_quota.streak = getattr(wait_for_quota, "streak", 0) + 1
+            wait = (
+                int(retry_after)
+                if retry_after.isdigit()
+                else min(1800, 300 * wait_for_quota.streak)
+            )
+            _quota_until = now + wait
+            print(
+                f"  Kaggle tạm chặn (429), chờ {wait // 60} phút ({time.strftime('%H:%M')})",
+                flush=True,
+            )
+        remaining = _quota_until - now
+    time.sleep(remaining)
 
 
 def check(auth: str, products: list[dict]) -> None:
