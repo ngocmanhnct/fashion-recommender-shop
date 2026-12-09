@@ -54,7 +54,8 @@ COMPETITION = "h-and-m-personalized-fashion-recommendations"
 API = "https://api.kaggle.com/v1/competitions.CompetitionApiService/DownloadDataFile"
 SIZE = 480
 QUALITY = 78
-WORKERS = 8
+WORKERS = 4
+ATTEMPTS = 8
 
 
 def article_ids(product: dict) -> list[str]:
@@ -106,7 +107,7 @@ def fetch(article: str, auth: str) -> bytes | None:
     request.add_unredirected_header("Authorization", auth)
     request.add_unredirected_header("Content-Type", "application/json")
     request.add_header("User-Agent", "kaggle-api/v1.7.0")
-    for attempt in range(3):
+    for attempt in range(ATTEMPTS):
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
                 data = response.read()
@@ -118,10 +119,16 @@ def fetch(article: str, auth: str) -> bytes | None:
                 return None
             if ex.code in (401, 403):
                 sys.exit(f"Kaggle từ chối ({ex.code}): kiểm tra khóa và đã bấm đồng ý luật chưa.")
-            if attempt == 2:
+            if attempt == ATTEMPTS - 1:
                 raise
+            if ex.code == 429:
+                # Kaggle giới hạn số lần gọi: chờ theo Retry-After (nếu có), tăng dần tới 2 phút.
+                retry_after = ex.headers.get("Retry-After", "")
+                wait = int(retry_after) if retry_after.isdigit() else min(120, 10 * 2**attempt)
+                time.sleep(wait)
+                continue
         except (urllib.error.URLError, TimeoutError):
-            if attempt == 2:
+            if attempt == ATTEMPTS - 1:
                 raise
         time.sleep(2 * (attempt + 1))
     return None
@@ -154,7 +161,12 @@ def download(args: argparse.Namespace) -> int:
                 return article, newly_missing
             if article in missing:
                 continue
-            data = fetch(article, auth)
+            try:
+                data = fetch(article, auth)
+            except (urllib.error.URLError, TimeoutError) as ex:
+                # Lỗi tạm thời (mạng, giới hạn gọi): bỏ qua sản phẩm này, chạy lại lệnh sẽ thử lại.
+                print(f"  bỏ qua {article}: {ex}", flush=True)
+                return None, newly_missing
             if data is None:
                 newly_missing.append(article)
                 continue
