@@ -138,20 +138,18 @@ _quota_until = 0.0
 
 
 def wait_for_quota(ex: urllib.error.HTTPError) -> None:
-    """Kaggle chỉ cho khoảng 500 lần tải rồi báo 429 một lúc. Mọi luồng cùng chờ (theo Retry-After
-    nếu có, không thì 5 phút, mỗi lần bị chặn liên tiếp chờ thêm 5 phút, tối đa 30 phút) rồi thử
-    lại, không bỏ qua sản phẩm nào."""
+    """Kaggle chỉ cho khoảng 500 lần tải rồi báo 429 một lúc. Mọi luồng cùng chờ (5 phút, mỗi lần
+    bị chặn liên tiếp chờ thêm 5 phút, tối đa 30 phút) rồi thử lại, không bỏ qua sản phẩm nào."""
     global _quota_until
     with _quota_lock:
         now = time.monotonic()
         if _quota_until <= now:
             retry_after = ex.headers.get("Retry-After", "")
             wait_for_quota.streak = getattr(wait_for_quota, "streak", 0) + 1
-            wait = (
-                int(retry_after)
-                if retry_after.isdigit()
-                else min(1800, 300 * wait_for_quota.streak)
-            )
+            # Retry-After của Kaggle chỉ vài giây nhưng hạn mức không mở lại sớm như vậy, nên chờ ít
+            # nhất 5 phút, tăng dần.
+            backoff = min(1800, 300 * wait_for_quota.streak)
+            wait = max(int(retry_after) if retry_after.isdigit() else 0, backoff)
             _quota_until = now + wait
             print(
                 f"  Kaggle tạm chặn (429), chờ {wait // 60} phút ({time.strftime('%H:%M')})",
