@@ -40,7 +40,6 @@ import shutil
 import sys
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -52,7 +51,7 @@ OUT_DIR = REPO_ROOT / "frontend" / "public" / "anh-hm"
 URL_PREFIX = "/anh-hm/"
 MISSING_FILE = "_khong-co.txt"
 COMPETITION = "h-and-m-personalized-fashion-recommendations"
-API = "https://www.kaggle.com/api/v1/competitions/data/download"
+API = "https://api.kaggle.com/v1/competitions.CompetitionApiService/DownloadDataFile"
 SIZE = 480
 QUALITY = 78
 WORKERS = 8
@@ -95,15 +94,25 @@ def auth_header() -> str:
 
 
 def fetch(article: str, auth: str) -> bytes | None:
-    """Tải 1 ảnh gốc; None nếu Kaggle không có ảnh cho mã này. Lỗi mạng thì thử lại 3 lần."""
-    path = urllib.parse.quote(f"images/{article[:3]}/{article}.jpg", safe="")
-    request = urllib.request.Request(f"{API}/{COMPETITION}/{path}")
-    # Không gửi khóa sang địa chỉ lưu trữ mà Kaggle chuyển hướng tới.
+    """Tải 1 ảnh gốc; None nếu Kaggle không có ảnh cho mã này. Lỗi mạng thì thử lại 3 lần.
+
+    Gọi API mới của Kaggle (như kagglesdk, công cụ `kaggle` từ bản 1.7): POST JSON tới
+    CompetitionApiService/DownloadDataFile, Kaggle chuyển hướng sang địa chỉ tải tạm thời."""
+    body = json.dumps(
+        {"competitionName": COMPETITION, "fileName": f"images/{article[:3]}/{article}.jpg"}
+    ).encode()
+    request = urllib.request.Request(API, data=body, method="POST")
+    # Khóa và kiểu nội dung chỉ gửi cho Kaggle, không gửi sang địa chỉ lưu trữ được chuyển tới.
     request.add_unredirected_header("Authorization", auth)
+    request.add_unredirected_header("Content-Type", "application/json")
+    request.add_header("User-Agent", "kaggle-api/v1.7.0")
     for attempt in range(3):
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
-                return response.read()
+                data = response.read()
+                if response.headers.get_content_type() == "application/json":
+                    return None  # thông báo lỗi dạng JSON thay vì ảnh
+                return data
         except urllib.error.HTTPError as ex:
             if ex.code == 404:
                 return None
@@ -118,6 +127,16 @@ def fetch(article: str, auth: str) -> bytes | None:
     return None
 
 
+def check(auth: str, products: list[dict]) -> None:
+    """Thử tải ảnh đầu tiên trước khi chạy cả loạt: sai địa chỉ API hay khóa thì dừng ngay, không
+    ghi nhầm hàng nghìn mã vào danh sách 'không có ảnh'."""
+    for product in products[:20]:
+        for article in article_ids(product):
+            if fetch(article, auth) is not None:
+                return
+    sys.exit("20 sản phẩm đầu không tải được ảnh nào: kiểm tra địa chỉ API Kaggle, khóa, mạng.")
+
+
 def download(args: argparse.Namespace) -> int:
     auth = auth_header()
     raw_dir = args.raw
@@ -125,6 +144,7 @@ def download(args: argparse.Namespace) -> int:
     missing_path = raw_dir / MISSING_FILE
     missing = set(missing_path.read_text().split()) if missing_path.is_file() else set()
     products = load_catalog(args.catalog)["products"]
+    check(auth, products)
 
     def one(product: dict) -> tuple[str | None, list[str]]:
         newly_missing = []
