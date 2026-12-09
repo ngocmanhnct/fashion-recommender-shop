@@ -7,6 +7,7 @@ from scripts.build_hm_catalog import (
     SIZE_TIER,
     Article,
     Sales,
+    attach_images,
     category_of,
     clean_description,
     clean_name,
@@ -163,7 +164,29 @@ def test_main_writes_json(tmp_path):
             "transactions_train.csv", "t_dat,customer_id,article_id,price\n2020-09-22,c,11,0.05\n"
         )
     out = tmp_path / "out" / "hm.json"
-    assert main(["--raw", str(raw)], out=out) == 0
+    assert main(["--raw", str(raw)], out=out, image_dir=tmp_path / "anh") == 0
     data = json.loads(out.read_text(encoding="utf-8"))
     assert data["products"][0]["name"] == "Kate Sneaker"
     assert data["products"][0]["category"] == "Giày thể thao nam"
+
+
+def test_attach_images_uses_first_color_with_photo(tmp_path):
+    (tmp_path / "0000000012.webp").write_bytes(b"x")
+    products = [
+        {
+            "name": "A",
+            "description": "d",
+            "imageUrls": ["/cu.webp"],
+            "variants": [{"skuCode": "HM11-35"}, {"skuCode": "HM12-35"}, {"skuCode": "HM12-36"}],
+        },
+        {
+            "name": "B",
+            "description": None,
+            "imageUrls": ["/cu.webp"],
+            "variants": [{"skuCode": "HM21"}],
+        },
+    ]
+    assert attach_images(products, tmp_path) == 1
+    assert products[0]["imageUrls"] == ["/anh-hm/0000000012.webp"]
+    assert list(products[0]) == ["name", "description", "imageUrls", "variants"]
+    assert "imageUrls" not in products[1]

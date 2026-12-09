@@ -118,7 +118,21 @@ bên dưới), để hàng trên website và số đo ngoại tuyến cùng mộ
   màu là 1 biến thể. Sinh thêm: giá = trung vị giá bán × 10.000.000 làm tròn nghìn đồng (giá H&M đã
   bị quy đổi về thang riêng, nên chỉ là giá tương đối), cỡ giày (nữ 35–39, nam 39–43), cỡ quần áo
   S–XL, tồn kho,
-  mã SKU `HM<article_id>-<cỡ>`. Ảnh vẫn là ảnh minh họa CC0 theo danh mục, không dùng ảnh H&M.
+  mã SKU `HM<article_id>-<cỡ>`.
+- Ảnh thật (từ 10/12/2026, Mạnh chọn): mỗi sản phẩm 1 ảnh của màu bán nhiều nhất, lấy từ thư
+  mục `images/` của cuộc thi (cùng luật 7A/7B), thu vào khung vuông 480 px WebP ở
+  `frontend/public/anh-hm/<article_id>.webp`, đường dẫn ghi vào `imageUrls` của
+  `hm-catalog.json`. Sản phẩm không màu nào có ảnh thì vẫn hiện ảnh minh họa CC0 theo danh mục.
+  Dựng lại (ở gốc repo, cần khóa API Kaggle, xem đầu script):
+
+  ```powershell
+  uv run data/hm/anh_hm.py download   # tải từng ảnh cần dùng vào data/hm/raw/images/
+  uv run data/hm/anh_hm.py build      # thu nhỏ, ghi imageUrls
+  ```
+
+  `build_hm_catalog` tự ghi lại `imageUrls` theo ảnh có trong `anh-hm`. CSDL đã nạp bộ H&M không
+  cần xóa: lúc khởi động backend gắn ảnh cho sản phẩm mẫu chưa có ảnh, nhận ra qua mã SKU
+  (`CatalogSeedService.attachMissingImages`).
 - Từ khóa khảo sát tiếng Anh cho khớp tên, mô tả H&M: migration V15.
 - Dựng lại (cần 2 tệp `articles.csv`, `transactions_train.csv` trong `data/hm/raw/`, khoảng 3 phút):
 
