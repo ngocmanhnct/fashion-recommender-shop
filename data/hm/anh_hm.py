@@ -298,6 +298,87 @@ def attach(catalog: dict, out_dir: Path) -> int:
     return count
 
 
+NOTEBOOK_SLUG = "anh-san-pham-hm"
+NOTEBOOK_SCRIPT = """# Sinh bằng data/hm/anh_hm.py notebook (repo fashion-recommender-shop). Chạy trên Kaggle:
+# đọc ảnh cuộc thi đã gắn sẵn ở /kaggle/input, không tải qua API nên không bị giới hạn 429.
+import json
+import shutil
+from pathlib import Path
+
+from PIL import Image, ImageOps
+
+SIZE = {size}
+QUALITY = {quality}
+PRODUCTS = json.loads({products!r})
+# Kaggle gắn dữ liệu cuộc thi ở 1 trong 2 chỗ tùy phiên bản môi trường.
+SRC = next(
+    p / "images"
+    for p in (Path("/kaggle/input/{competition}"), Path("/kaggle/input/competitions/{competition}"))
+    if (p / "images").is_dir()
+)
+OUT = Path("/kaggle/working/anh-hm")
+OUT.mkdir(parents=True, exist_ok=True)
+
+{to_square}
+
+found = 0
+for articles in PRODUCTS:
+    for article in articles:
+        source = SRC / article[:3] / f"{{article}}.jpg"
+        if source.is_file():
+            with Image.open(source) as opened:
+                image = ImageOps.exif_transpose(opened).convert("RGB")
+            to_square(image, SIZE).save(OUT / f"{{article}}.webp", "WEBP", quality=QUALITY, method=6)
+            found += 1
+            break
+print(f"{{found}}/{{len(PRODUCTS)}} sản phẩm có ảnh")
+shutil.make_archive("/kaggle/working/anh-hm", "zip", OUT)
+shutil.rmtree(OUT)
+"""
+
+
+def notebook(args: argparse.Namespace) -> int:
+    """Ghi 1 thư mục để đẩy lên Kaggle thành notebook riêng tư (kaggle kernels push): notebook đọc
+    thẳng ảnh cuộc thi trên Kaggle, thu nhỏ như `build` và trả về 1 tệp anh-hm.zip. Dùng khi API
+    tải từng ảnh bị giới hạn (429); đầu ra giải nén vào --out rồi chạy `attach`."""
+    import inspect
+
+    kaggle_dir = Path(os.environ.get("KAGGLE_CONFIG_DIR", Path.home() / ".kaggle"))
+    legacy = kaggle_dir / "kaggle.json"
+    username = args.user or (
+        json.loads(legacy.read_text(encoding="utf-8"))["username"] if legacy.is_file() else None
+    )
+    if not username:
+        sys.exit("Cần --user <tên tài khoản Kaggle> (hoặc tệp ~/.kaggle/kaggle.json).")
+    products = [article_ids(p) for p in load_catalog(args.catalog)["products"]]
+    folder = args.notebook_dir
+    folder.mkdir(parents=True, exist_ok=True)
+    script = NOTEBOOK_SCRIPT.format(
+        size=SIZE,
+        quality=QUALITY,
+        products=json.dumps(products, separators=(",", ":")),
+        competition=COMPETITION,
+        to_square=inspect.getsource(to_square),
+    )
+    (folder / "anh_hm_kaggle.py").write_text(script, encoding="utf-8")
+    metadata = {
+        "id": f"{username}/{NOTEBOOK_SLUG}",
+        "title": NOTEBOOK_SLUG,
+        "code_file": "anh_hm_kaggle.py",
+        "language": "python",
+        "kernel_type": "script",
+        "is_private": True,
+        "enable_gpu": False,
+        "enable_internet": False,
+        "competition_sources": [COMPETITION],
+        "dataset_sources": [],
+        "kernel_sources": [],
+    }
+    (folder / "kernel-metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    print(f"Đã ghi notebook {username}/{NOTEBOOK_SLUG} vào {folder}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--catalog", type=Path, default=CATALOG, help="tệp hm-catalog.json")
@@ -307,6 +388,10 @@ def main() -> int:
     sub.add_parser("download", help="tải ảnh gốc từ Kaggle").set_defaults(run=download)
     sub.add_parser("build", help="thu nhỏ ảnh và ghi imageUrls").set_defaults(run=build)
     sub.add_parser("attach", help="chỉ ghi imageUrls").set_defaults(run=attach_command)
+    nb = sub.add_parser("notebook", help="ghi notebook Kaggle thu nhỏ ảnh ngay trên Kaggle")
+    nb.add_argument("--user", help="tên tài khoản Kaggle, mặc định đọc từ kaggle.json")
+    nb.add_argument("--notebook-dir", type=Path, default=RAW_DIR.parent / "kaggle-notebook")
+    nb.set_defaults(run=notebook)
     args = parser.parse_args()
     return args.run(args)
 
