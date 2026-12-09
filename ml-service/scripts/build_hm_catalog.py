@@ -49,6 +49,9 @@ from scripts.eval_hm import open_csv
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = REPO_ROOT / "data" / "hm" / "raw"
 OUT_FILE = REPO_ROOT / "backend" / "src" / "main" / "resources" / "seed" / "hm-catalog.json"
+# Ảnh thật do data/hm/anh_hm.py dựng (1 ảnh mỗi sản phẩm, tên = article_id 10 chữ số).
+IMAGE_DIR = REPO_ROOT / "frontend" / "public" / "anh-hm"
+IMAGE_URL_PREFIX = "/anh-hm/"
 SOURCE = (
     "H&M Personalized Fashion Recommendations (Kaggle, H&M Group 2022). Luật cuộc thi: chỉ dùng "
     "phi thương mại cho học thuật, giáo dục (7A). Tập con nhỏ chỉ dùng để học tập, chấm tiểu luận; "
@@ -469,6 +472,29 @@ def select(
     return products
 
 
+def attach_images(products: list[dict], image_dir: Path = IMAGE_DIR) -> int:
+    """Ghi imageUrls (sau description) cho sản phẩm có ảnh trong image_dir: ảnh của màu đầu tiên
+    (bán nhiều nhất) có ảnh. Cùng quy tắc với data/hm/anh_hm.py, để dựng lại danh mục không làm
+    mất ảnh. Trả về số sản phẩm có ảnh."""
+    count = 0
+    for i, product in enumerate(products):
+        url = None
+        for variant in product["variants"]:
+            article = variant["skuCode"].removeprefix("HM").split("-")[0].zfill(10)
+            if (image_dir / f"{article}.webp").is_file():
+                url = f"{IMAGE_URL_PREFIX}{article}.webp"
+                break
+        rebuilt = {}
+        for key, value in product.items():
+            if key != "imageUrls":
+                rebuilt[key] = value
+            if key == "description" and url:
+                rebuilt["imageUrls"] = [url]
+        products[i] = rebuilt
+        count += url is not None
+    return count
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--raw", type=Path, default=RAW_DIR, help="thư mục tệp H&M đã tải")
@@ -477,21 +503,26 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def main(argv: list[str] | None = None, out: Path = OUT_FILE) -> int:
-    """Tệp ghi ra cố định trong repo (không nhận từ dòng lệnh); tham số `out` chỉ để kiểm thử."""
+def main(argv: list[str] | None = None, out: Path = OUT_FILE, image_dir: Path = IMAGE_DIR) -> int:
+    """Tệp ghi ra cố định trong repo (không nhận từ dòng lệnh); `out`, `image_dir` chỉ để kiểm
+    thử."""
     args = parse_args(sys.argv[1:] if argv is None else argv)
     with open_csv(args.raw, "articles") as rows:
         articles = load_articles(rows)
     with open_csv(args.raw, "transactions_train") as rows:
         sales = count_sales(rows, articles, args.window_days)
     products = select(articles, sales, args.per_category)
+    with_images = attach_images(products, image_dir)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(
         json.dumps({"source": SOURCE, "products": products}, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     per_category = Counter(p["category"] for p in products)
-    print(f"Đã ghi {len(products)} sản phẩm, {len(per_category)} danh mục vào {out}")
+    print(
+        f"Đã ghi {len(products)} sản phẩm ({with_images} có ảnh thật), "
+        f"{len(per_category)} danh mục vào {out}"
+    )
     for category, count in sorted(per_category.items()):
         print(f"  {count:3d}  {category}")
     return 0

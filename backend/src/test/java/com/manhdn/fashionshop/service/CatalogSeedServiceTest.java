@@ -8,10 +8,13 @@ import com.manhdn.fashionshop.dto.CatalogSeed.SeedProduct;
 import com.manhdn.fashionshop.dto.VariantRequest;
 import com.manhdn.fashionshop.entity.Category;
 import com.manhdn.fashionshop.entity.Product;
+import com.manhdn.fashionshop.entity.ProductImage;
 import com.manhdn.fashionshop.entity.ProductVariant;
 import com.manhdn.fashionshop.repository.BrandRepository;
 import com.manhdn.fashionshop.repository.CategoryRepository;
 import com.manhdn.fashionshop.repository.ProductRepository;
+import jakarta.persistence.EntityManager;
+import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,6 +25,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +40,7 @@ class CatalogSeedServiceTest {
   @Autowired private ProductRepository productRepository;
   @Autowired private CategoryRepository categoryRepository;
   @Autowired private BrandRepository brandRepository;
+  @Autowired private EntityManager entityManager;
 
   @Test
   void importsProductsAndReusesCategoriesAndBrandsByName() {
@@ -143,9 +148,90 @@ class CatalogSeedServiceTest {
         .isEmpty();
   }
 
+  @Test
+  void importsImageUrlsFromSeed() {
+    SeedProduct withImage =
+        new SeedProduct(
+            "Túi mẫu nữ",
+            null,
+            "Túi có ảnh",
+            null,
+            null,
+            null,
+            List.of(variant(null, 120000, "MAU-ANH-1")),
+            List.of("/anh-hm/0000000001.webp"));
+
+    catalogSeedService.importCatalog(new CatalogSeed("test", List.of(withImage)));
+    entityManager.flush();
+    entityManager.clear();
+
+    assertThat(productNamed("Túi có ảnh").getImages())
+        .extracting(ProductImage::getImageUrl)
+        .containsExactly("/anh-hm/0000000001.webp");
+  }
+
+  @Test
+  void attachesSeedImagesToExistingProductsWithoutImagesBySku() {
+    catalogSeedService.importCatalog(
+        new CatalogSeed(
+            "test",
+            List.of(
+                product(
+                    "Giày mẫu nữ",
+                    null,
+                    "Giày chưa ảnh",
+                    "Màu sắc",
+                    variant("Đen", 300000, "MAU-HM-1"),
+                    variant("Trắng", 300000, "MAU-HM-2")),
+                new SeedProduct(
+                    "Giày mẫu nữ",
+                    null,
+                    "Giày có ảnh",
+                    null,
+                    null,
+                    null,
+                    List.of(variant(null, 300000, "MAU-HM-3")),
+                    List.of("/cu.webp")),
+                product("Giày mẫu nữ", null, "Giày khác", null, variant(null, 1000, "KHAC-1")))));
+    entityManager.flush();
+    entityManager.clear();
+    String json =
+        """
+        {"source": "test", "products": [
+          {"category": "Giày mẫu nữ", "name": "Giày chưa ảnh", "imageUrls": ["/anh-hm/2.webp"],
+           "variants": [{"price": 1, "stock": 1, "skuCode": "MAU-HM-2"}]},
+          {"category": "Giày mẫu nữ", "name": "Giày có ảnh", "imageUrls": ["/anh-hm/3.webp"],
+           "variants": [{"price": 1, "stock": 1, "skuCode": "MAU-HM-3"}]},
+          {"category": "Giày mẫu nữ", "name": "Không có trong CSDL", "imageUrls": ["/x.webp"],
+           "variants": [{"price": 1, "stock": 1, "skuCode": "MAU-HM-9"}]}
+        ]}
+        """;
+    ByteArrayResource resource = new ByteArrayResource(json.getBytes(StandardCharsets.UTF_8));
+
+    assertThat(catalogSeedService.attachMissingImages(resource)).isEqualTo(1);
+    entityManager.flush();
+    entityManager.clear();
+
+    assertThat(productNamed("Giày chưa ảnh").getImages())
+        .extracting(ProductImage::getImageUrl)
+        .containsExactly("/anh-hm/2.webp");
+    assertThat(productNamed("Giày có ảnh").getImages())
+        .extracting(ProductImage::getImageUrl)
+        .containsExactly("/cu.webp");
+    assertThat(productNamed("Giày khác").getImages()).isEmpty();
+    assertThat(catalogSeedService.attachMissingImages(resource)).isZero();
+  }
+
+  private Product productNamed(String name) {
+    return productRepository.findAll().stream()
+        .filter(p -> p.getName().equals(name))
+        .findAny()
+        .orElseThrow();
+  }
+
   private static SeedProduct product(
       String category, String brand, String name, String tier, VariantRequest... variants) {
-    return new SeedProduct(category, brand, name, null, tier, null, List.of(variants));
+    return new SeedProduct(category, brand, name, null, tier, null, List.of(variants), null);
   }
 
   private static VariantRequest variant(String option, long price, String sku) {

@@ -1,0 +1,246 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow>=11"]
+# ///
+"""Gắn ảnh thật của H&M cho các sản phẩm trong danh mục mẫu (hm-catalog.json).
+
+Ảnh lấy từ thư mục `images/` của cuộc thi H&M trên Kaggle (cùng luật 7A/7B với phần còn lại của
+bộ dữ liệu, xem README.md cùng thư mục). Mỗi sản phẩm chỉ lấy 1 ảnh: ảnh của màu bán nhiều nhất
+(biến thể đầu tiên trong tệp JSON); màu đó không có ảnh thì thử màu kế tiếp.
+
+Chạy ở gốc repo (uv tự cài Pillow vào môi trường tạm, không đụng ml-service):
+
+    uv run data/hm/anh_hm.py download   # tải ảnh gốc từ Kaggle vào data/hm/raw/images/
+    uv run data/hm/anh_hm.py build      # thu nhỏ vào frontend/public/anh-hm/, ghi imageUrls
+    uv run data/hm/anh_hm.py attach     # chỉ ghi lại imageUrls theo ảnh đang có trong anh-hm
+
+Các tùy chọn --catalog, --raw, --out (đặt trước tên lệnh) đổi tệp danh mục, thư mục ảnh gốc, thư
+mục ảnh thu nhỏ, vd để tải và thu nhỏ trên 1 máy rồi chép kết quả sang repo.
+
+`download` cần khóa API Kaggle của tài khoản đã đồng ý luật cuộc thi: tệp ~/.kaggle/kaggle.json
+(Kaggle → Settings → API → Create Legacy API Key), hoặc biến môi trường KAGGLE_API_TOKEN /
+tệp ~/.kaggle/access_token (khóa kiểu mới). Chỉ tải từng ảnh cần dùng (khoảng 4.200 ảnh, vài trăm
+MB), không tải cả thư mục images (khoảng 30 GB). Ảnh đã tải thì bỏ qua, nên chạy lại được khi
+đứt mạng; mã không có ảnh ghi vào data/hm/raw/images/_khong-co.txt để lần sau không hỏi lại.
+
+`build` thu mỗi ảnh vào khung vuông 480 × 480 (giữ nguyên tỷ lệ, phần thừa tô màu nền lấy ở 4 góc
+ảnh, vì thẻ sản phẩm trên web là ô vuông), lưu WebP không kèm EXIF vào
+frontend/public/anh-hm/<article_id>.webp, rồi ghi `imageUrls` (vd ["/anh-hm/0682238003.webp"])
+vào hm-catalog.json. Thư mục anh-hm được dựng lại toàn bộ mỗi lần chạy: đừng sửa tay ở đó.
+build_hm_catalog.py (ml-service) cũng tự ghi lại `imageUrls` theo ảnh có trong anh-hm, nên dựng
+lại danh mục không làm mất ảnh. Backend gắn ảnh vào sản phẩm đã nạp từ trước lúc khởi động
+(CatalogSeedService.attachMissingImages), không cần xóa CSDL.
+"""
+
+import argparse
+import base64
+import json
+import os
+import shutil
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+CATALOG = REPO_ROOT / "backend" / "src" / "main" / "resources" / "seed" / "hm-catalog.json"
+RAW_DIR = REPO_ROOT / "data" / "hm" / "raw" / "images"
+OUT_DIR = REPO_ROOT / "frontend" / "public" / "anh-hm"
+URL_PREFIX = "/anh-hm/"
+MISSING_FILE = "_khong-co.txt"
+COMPETITION = "h-and-m-personalized-fashion-recommendations"
+API = "https://www.kaggle.com/api/v1/competitions/data/download"
+SIZE = 480
+QUALITY = 78
+WORKERS = 8
+
+
+def article_ids(product: dict) -> list[str]:
+    """Mã article (10 chữ số, có số 0 đầu như tên ảnh Kaggle) của các màu, theo thứ tự biến thể."""
+    ids: list[str] = []
+    for variant in product["variants"]:
+        sku = variant["skuCode"] or ""
+        digits = sku.removeprefix("HM").split("-")[0]
+        if digits.isdigit():
+            article = digits.zfill(10)
+            if article not in ids:
+                ids.append(article)
+    return ids
+
+
+def load_catalog(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def save_catalog(path: Path, catalog: dict) -> None:
+    path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def auth_header() -> str:
+    token = os.environ.get("KAGGLE_API_TOKEN")
+    kaggle_dir = Path(os.environ.get("KAGGLE_CONFIG_DIR", Path.home() / ".kaggle"))
+    if not token and (kaggle_dir / "access_token").is_file():
+        token = (kaggle_dir / "access_token").read_text(encoding="utf-8").strip()
+    if token:
+        return f"Bearer {token}"
+    legacy = kaggle_dir / "kaggle.json"
+    if legacy.is_file():
+        cred = json.loads(legacy.read_text(encoding="utf-8"))
+        raw = f"{cred['username']}:{cred['key']}".encode()
+        return "Basic " + base64.b64encode(raw).decode()
+    sys.exit(f"Không thấy khóa Kaggle: cần {legacy} hoặc biến KAGGLE_API_TOKEN (xem đầu tệp).")
+
+
+def fetch(article: str, auth: str) -> bytes | None:
+    """Tải 1 ảnh gốc; None nếu Kaggle không có ảnh cho mã này. Lỗi mạng thì thử lại 3 lần."""
+    path = urllib.parse.quote(f"images/{article[:3]}/{article}.jpg", safe="")
+    request = urllib.request.Request(f"{API}/{COMPETITION}/{path}")
+    # Không gửi khóa sang địa chỉ lưu trữ mà Kaggle chuyển hướng tới.
+    request.add_unredirected_header("Authorization", auth)
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return response.read()
+        except urllib.error.HTTPError as ex:
+            if ex.code == 404:
+                return None
+            if ex.code in (401, 403):
+                sys.exit(f"Kaggle từ chối ({ex.code}): kiểm tra khóa và đã bấm đồng ý luật chưa.")
+            if attempt == 2:
+                raise
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == 2:
+                raise
+        time.sleep(2 * (attempt + 1))
+    return None
+
+
+def download(args: argparse.Namespace) -> int:
+    auth = auth_header()
+    raw_dir = args.raw
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    missing_path = raw_dir / MISSING_FILE
+    missing = set(missing_path.read_text().split()) if missing_path.is_file() else set()
+    products = load_catalog(args.catalog)["products"]
+
+    def one(product: dict) -> tuple[str | None, list[str]]:
+        newly_missing = []
+        for article in article_ids(product):
+            target = raw_dir / f"{article}.jpg"
+            if target.is_file():
+                return article, newly_missing
+            if article in missing:
+                continue
+            data = fetch(article, auth)
+            if data is None:
+                newly_missing.append(article)
+                continue
+            target.with_suffix(".tmp").write_bytes(data)
+            target.with_suffix(".tmp").replace(target)
+            return article, newly_missing
+        return None, newly_missing
+
+    found = 0
+    without = []
+    with ThreadPoolExecutor(WORKERS) as pool:
+        for done, (product, (article, newly)) in enumerate(
+            zip(products, pool.map(one, products), strict=True), start=1
+        ):
+            missing.update(newly)
+            if article:
+                found += 1
+            else:
+                without.append(product["name"])
+            if done % 200 == 0 or done == len(products):
+                missing_path.write_text("\n".join(sorted(missing)) + "\n")
+                print(f"  {done}/{len(products)} sản phẩm, {found} có ảnh", flush=True)
+    print(f"Xong: {found}/{len(products)} sản phẩm có ảnh trong {raw_dir}")
+    if without:
+        print(f"{len(without)} sản phẩm không màu nào có ảnh (web hiện ảnh minh họa theo danh mục)")
+    return 0
+
+
+def background(image) -> tuple[int, int, int]:
+    """Màu nền: trung vị từng kênh của 4 góc ảnh (ảnh H&M chụp trên nền trơn)."""
+    w, h = image.size
+    corners = [image.getpixel(p) for p in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))]
+    return tuple(sorted(c[i] for c in corners)[1] for i in range(3))
+
+
+def build(args: argparse.Namespace) -> int:
+    from PIL import Image, ImageOps
+
+    catalog = load_catalog(args.catalog)
+    out_dir = args.out
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True)
+    total_bytes = 0
+    for product in catalog["products"]:
+        for article in article_ids(product):
+            source = args.raw / f"{article}.jpg"
+            if not source.is_file():
+                continue
+            with Image.open(source) as opened:
+                image = ImageOps.exif_transpose(opened).convert("RGB")
+            image.thumbnail((SIZE, SIZE), Image.Resampling.LANCZOS)
+            canvas = Image.new("RGB", (SIZE, SIZE), background(image))
+            canvas.paste(image, ((SIZE - image.width) // 2, (SIZE - image.height) // 2))
+            target = out_dir / f"{article}.webp"
+            canvas.save(target, "WEBP", quality=QUALITY, method=6)
+            total_bytes += target.stat().st_size
+            break
+    print(f"{total_bytes / 1_000_000:.1f} MB ảnh trong {out_dir}")
+    return attach_command(args)
+
+
+def attach_command(args: argparse.Namespace) -> int:
+    catalog = load_catalog(args.catalog)
+    count = attach(catalog, args.out)
+    save_catalog(args.catalog, catalog)
+    print(
+        f"{count}/{len(catalog['products'])} sản phẩm có ảnh, đã ghi imageUrls vào {args.catalog}"
+    )
+    return 0
+
+
+def attach(catalog: dict, out_dir: Path) -> int:
+    """Ghi imageUrls (đứng sau description) cho sản phẩm có ảnh trong out_dir, bỏ nếu không có.
+    Cùng quy tắc với attach_images của ml-service/scripts/build_hm_catalog.py."""
+    count = 0
+    for i, product in enumerate(catalog["products"]):
+        urls = [
+            f"{URL_PREFIX}{a}.webp"
+            for a in article_ids(product)
+            if (out_dir / f"{a}.webp").is_file()
+        ][:1]
+        rebuilt = {}
+        for key, value in product.items():
+            if key == "imageUrls":
+                continue
+            rebuilt[key] = value
+            if key == "description" and urls:
+                rebuilt["imageUrls"] = urls
+        catalog["products"][i] = rebuilt
+        count += bool(urls)
+    return count
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--catalog", type=Path, default=CATALOG, help="tệp hm-catalog.json")
+    parser.add_argument("--raw", type=Path, default=RAW_DIR, help="thư mục ảnh gốc")
+    parser.add_argument("--out", type=Path, default=OUT_DIR, help="thư mục ảnh thu nhỏ")
+    sub = parser.add_subparsers(required=True)
+    sub.add_parser("download", help="tải ảnh gốc từ Kaggle").set_defaults(run=download)
+    sub.add_parser("build", help="thu nhỏ ảnh và ghi imageUrls").set_defaults(run=build)
+    sub.add_parser("attach", help="chỉ ghi imageUrls").set_defaults(run=attach_command)
+    args = parser.parse_args()
+    return args.run(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

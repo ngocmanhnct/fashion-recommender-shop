@@ -18,6 +18,17 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
   boolean existsBySkuCodeAndIdNot(String skuCode, Long id);
 
   /**
+   * Mã sản phẩm và mã SKU của các biến thể thuộc sản phẩm chưa xóa, chưa có ảnh nào; mỗi dòng là
+   * {@code [productId, skuCode]}, theo mã sản phẩm rồi mã biến thể. Dùng để gắn ảnh thật của danh
+   * mục mẫu cho sản phẩm đã nạp trước khi file mẫu có ảnh.
+   */
+  @Query(
+      "SELECT v.product.id, v.skuCode FROM ProductVariant v WHERE v.skuCode IS NOT NULL"
+          + " AND v.product.deletedAt IS NULL AND v.product.images IS EMPTY"
+          + " ORDER BY v.product.id, v.id")
+  List<Object[]> findSkusOfProductsWithoutImages();
+
+  /**
    * Đọc và khóa các biến thể (SELECT ... FOR UPDATE) đến hết giao dịch, theo thứ tự mã tăng dần để
    * các giao dịch đặt hàng, hủy đơn khóa cùng thứ tự, không chờ vòng lẫn nhau. Hai đơn cùng mua một
    * biến thể vì vậy chạy lần lượt, đơn sau thấy tồn kho đã trừ (BR-08).

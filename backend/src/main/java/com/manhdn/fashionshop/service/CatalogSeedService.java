@@ -4,6 +4,7 @@ import com.manhdn.fashionshop.dto.CatalogSeed;
 import com.manhdn.fashionshop.dto.CatalogSeed.SeedProduct;
 import com.manhdn.fashionshop.dto.NameRequest;
 import com.manhdn.fashionshop.dto.ProductCreateRequest;
+import com.manhdn.fashionshop.dto.VariantRequest;
 import com.manhdn.fashionshop.entity.Brand;
 import com.manhdn.fashionshop.entity.Category;
 import com.manhdn.fashionshop.exception.ConflictException;
@@ -11,6 +12,7 @@ import com.manhdn.fashionshop.exception.InvalidRequestException;
 import com.manhdn.fashionshop.repository.BrandRepository;
 import com.manhdn.fashionshop.repository.CategoryRepository;
 import com.manhdn.fashionshop.repository.ProductRepository;
+import com.manhdn.fashionshop.repository.ProductVariantRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.validation.ConstraintViolation;
@@ -19,6 +21,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -47,6 +50,7 @@ public class CatalogSeedService {
   static final int CLEAR_EVERY = 50;
 
   private final ProductRepository productRepository;
+  private final ProductVariantRepository productVariantRepository;
   private final CategoryRepository categoryRepository;
   private final BrandRepository brandRepository;
   private final ProductService productService;
@@ -57,12 +61,14 @@ public class CatalogSeedService {
   /** Nhận các thành phần cần thiết qua constructor. */
   public CatalogSeedService(
       ProductRepository productRepository,
+      ProductVariantRepository productVariantRepository,
       CategoryRepository categoryRepository,
       BrandRepository brandRepository,
       ProductService productService,
       Validator validator,
       JsonMapper jsonMapper) {
     this.productRepository = productRepository;
+    this.productVariantRepository = productVariantRepository;
     this.categoryRepository = categoryRepository;
     this.brandRepository = brandRepository;
     this.productService = productService;
@@ -85,6 +91,53 @@ public class CatalogSeedService {
       return 0;
     }
     return importCatalog(read(resource));
+  }
+
+  /**
+   * Gắn ảnh thật của file mẫu cho các sản phẩm đã nạp từ trước mà chưa có ảnh nào (CSDL nạp bộ H&M
+   * trước khi file có {@code imageUrls}), để không phải xóa CSDL nạp lại. Sản phẩm được nhận ra qua
+   * mã SKU của biến thể (bộ H&M: {@code HM<article_id>}), nên sản phẩm Quản trị viên tự thêm với mã
+   * khác hoặc sản phẩm đã có ảnh không bị đụng tới. Sản phẩm đã xóa mềm bị bỏ qua.
+   *
+   * @param resource file JSON danh mục mẫu
+   * @return số sản phẩm vừa được gắn ảnh, 0 nếu cửa hàng chưa có sản phẩm hoặc không còn gì để gắn
+   * @throws UncheckedIOException nếu không đọc được file
+   */
+  @Transactional
+  public int attachMissingImages(Resource resource) {
+    if (productRepository.count() == 0) {
+      return 0;
+    }
+    Map<String, List<String>> imagesBySku = new HashMap<>();
+    for (SeedProduct product : read(resource).products()) {
+      if (product.images().isEmpty()) {
+        continue;
+      }
+      for (VariantRequest variant : product.variants()) {
+        if (variant.skuCode() != null) {
+          imagesBySku.put(variant.skuCode(), product.images());
+        }
+      }
+    }
+    if (imagesBySku.isEmpty()) {
+      return 0;
+    }
+    Map<Long, List<String>> imagesByProduct = new LinkedHashMap<>();
+    for (Object[] row : productVariantRepository.findSkusOfProductsWithoutImages()) {
+      List<String> images = imagesBySku.get((String) row[1]);
+      if (images != null) {
+        imagesByProduct.putIfAbsent((Long) row[0], images);
+      }
+    }
+    int attached = 0;
+    for (Map.Entry<Long, List<String>> entry : imagesByProduct.entrySet()) {
+      productRepository.findById(entry.getKey()).ifPresent(p -> p.replaceImages(entry.getValue()));
+      if (++attached % CLEAR_EVERY == 0) {
+        entityManager.flush();
+        entityManager.clear();
+      }
+    }
+    return attached;
   }
 
   /**
@@ -136,7 +189,7 @@ public class CatalogSeedService {
               product.variationName2(),
               categoryId,
               brandId,
-              List.of(),
+              product.images(),
               product.variants());
       checkValid(request, label);
       try {

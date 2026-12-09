@@ -26,6 +26,9 @@ public record CatalogSeed(String source, List<SeedProduct> products) {
    * @param variationName1 tên tầng phân loại 1, null = không có phân loại
    * @param variationName2 tên tầng phân loại 2, null = chỉ có 1 tầng
    * @param variants các biến thể
+   * @param imageUrls đường dẫn ảnh thật theo thứ tự hiển thị (bộ H&M: {@code /anh-hm/<mã>.webp},
+   *     dựng bằng {@code data/hm/anh_hm.py}), null hoặc rỗng = chưa có ảnh (web hiện ảnh minh họa
+   *     theo danh mục)
    */
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record SeedProduct(
@@ -35,5 +38,12 @@ public record CatalogSeed(String source, List<SeedProduct> products) {
       String description,
       String variationName1,
       String variationName2,
-      List<VariantRequest> variants) {}
+      List<VariantRequest> variants,
+      List<String> imageUrls) {
+
+    /** Ảnh của sản phẩm, rỗng khi file không ghi. */
+    public List<String> images() {
+      return imageUrls == null ? List.of() : imageUrls;
+    }
+  }
 }

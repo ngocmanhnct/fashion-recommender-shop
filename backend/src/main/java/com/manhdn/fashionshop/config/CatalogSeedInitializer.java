@@ -1,6 +1,7 @@
 package com.manhdn.fashionshop.config;
 
 import com.manhdn.fashionshop.service.CatalogSeedService;
+import java.io.UncheckedIOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,10 +12,10 @@ import org.springframework.stereotype.Component;
 
 /**
  * Lúc khởi động, nạp danh mục sản phẩm mẫu (mặc định dữ liệu H&M, từ 04/12/2026) nếu cửa hàng chưa
- * có sản phẩm nào, để máy dev, Docker Compose và máy chủ dùng thử đều có sẵn hàng mà không phải
- * nhập tay. Tắt bằng {@code CATALOG_SEED_ENABLED=false}; đổi tệp bằng {@code CATALOG_SEED_LOCATION}
- * (vd {@code classpath:seed/tiki-catalog.json} để quay về bộ Tiki); test tắt sẵn trong cấu hình
- * riêng.
+ * có sản phẩm nào (đã có thì chỉ gắn ảnh thật cho sản phẩm mẫu chưa có ảnh), để máy dev, Docker
+ * Compose và máy chủ dùng thử đều có sẵn hàng mà không phải nhập tay. Tắt bằng {@code
+ * CATALOG_SEED_ENABLED=false}; đổi tệp bằng {@code CATALOG_SEED_LOCATION} (vd {@code
+ * classpath:seed/tiki-catalog.json} để quay về bộ Tiki); test tắt sẵn trong cấu hình riêng.
  */
 @Component
 public class CatalogSeedInitializer implements ApplicationRunner {
@@ -43,6 +44,16 @@ public class CatalogSeedInitializer implements ApplicationRunner {
     int count = catalogSeedService.seedIfEmpty(location);
     if (count > 0) {
       log.info("Đã nạp {} sản phẩm mẫu từ {}", count, location.getDescription());
+      return;
+    }
+    try {
+      int attached = catalogSeedService.attachMissingImages(location);
+      if (attached > 0) {
+        log.info("Đã gắn ảnh thật cho {} sản phẩm mẫu từ {}", attached, location.getDescription());
+      }
+    } catch (UncheckedIOException ex) {
+      // Cửa hàng đã có hàng: thiếu file mẫu chỉ làm thiếu ảnh, không chặn khởi động.
+      log.warn("Không gắn được ảnh cho sản phẩm mẫu: {}", ex.getMessage());
     }
   }
 }
