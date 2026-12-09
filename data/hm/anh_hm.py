@@ -23,8 +23,8 @@ tệp ~/.kaggle/access_token (khóa kiểu mới). Chỉ tải từng ảnh cầ
 MB), không tải cả thư mục images (khoảng 30 GB). Ảnh đã tải thì bỏ qua, nên chạy lại được khi
 đứt mạng; mã không có ảnh ghi vào data/hm/raw/images/_khong-co.txt để lần sau không hỏi lại.
 
-`build` thu mỗi ảnh vào khung vuông 480 × 480 (giữ nguyên tỷ lệ, phần thừa tô màu nền lấy ở 4 góc
-ảnh, vì thẻ sản phẩm trên web là ô vuông), lưu WebP không kèm EXIF vào
+`build` thu mỗi ảnh vào khung vuông 480 × 480 (giữ nguyên tỷ lệ, phần thừa kéo dài từ mép ảnh cho
+liền nền, vì thẻ sản phẩm trên web là ô vuông), lưu WebP không kèm EXIF vào
 frontend/public/anh-hm/<article_id>.webp, rồi ghi `imageUrls` (vd ["/anh-hm/0682238003.webp"])
 vào hm-catalog.json. Thư mục anh-hm được dựng lại toàn bộ mỗi lần chạy: đừng sửa tay ở đó.
 build_hm_catalog.py (ml-service) cũng tự ghi lại `imageUrls` theo ảnh có trong anh-hm, nên dựng
@@ -195,11 +195,25 @@ def download(args: argparse.Namespace) -> int:
     return 0
 
 
-def background(image) -> tuple[int, int, int]:
-    """Màu nền: trung vị từng kênh của 4 góc ảnh (ảnh H&M chụp trên nền trơn)."""
+def to_square(image, size: int):
+    """Thu ảnh vào khung vuông size × size, giữ tỷ lệ. Phần thừa hai bên (hoặc trên dưới) kéo dài
+    từ cột (hàng) mép ảnh, nên nền ảnh H&M (nền trơn, hơi loang) liền mạch, không thấy đường nối."""
+    from PIL import Image
+
+    image.thumbnail((size, size), Image.Resampling.LANCZOS)
     w, h = image.size
-    corners = [image.getpixel(p) for p in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))]
-    return tuple(sorted(c[i] for c in corners)[1] for i in range(3))
+    canvas = Image.new("RGB", (size, size))
+    x, y = (size - w) // 2, (size - h) // 2
+    canvas.paste(image, (x, y))
+    if x > 0:
+        canvas.paste(image.crop((0, 0, 1, h)).resize((x, h)), (0, y))
+        right = size - x - w
+        canvas.paste(image.crop((w - 1, 0, w, h)).resize((right, h)), (x + w, y))
+    if y > 0:
+        canvas.paste(canvas.crop((0, y, size, y + 1)).resize((size, y)), (0, 0))
+        bottom = size - y - h
+        canvas.paste(canvas.crop((0, y + h - 1, size, y + h)).resize((size, bottom)), (0, y + h))
+    return canvas
 
 
 def build(args: argparse.Namespace) -> int:
@@ -218,9 +232,7 @@ def build(args: argparse.Namespace) -> int:
                 continue
             with Image.open(source) as opened:
                 image = ImageOps.exif_transpose(opened).convert("RGB")
-            image.thumbnail((SIZE, SIZE), Image.Resampling.LANCZOS)
-            canvas = Image.new("RGB", (SIZE, SIZE), background(image))
-            canvas.paste(image, ((SIZE - image.width) // 2, (SIZE - image.height) // 2))
+            canvas = to_square(image, SIZE)
             target = out_dir / f"{article}.webp"
             canvas.save(target, "WEBP", quality=QUALITY, method=6)
             total_bytes += target.stat().st_size
