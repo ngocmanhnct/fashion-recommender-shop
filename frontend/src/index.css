@@ -2468,69 +2468,150 @@ legend {
   margin-top: 16px;
 }
 
-/* Lời mời làm khảo sát: thông báo nổi ở góc dưới bên phải, trượt lên sau khi trang vừa hiện. */
-.survey-notice {
+/* Thông báo mời làm khảo sát (SurveyNotice): khung lớn giữa màn hình trên nền tối. */
+.survey-notice-backdrop {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 60;
-  display: flex;
-  gap: 14px;
-  width: min(400px, calc(100vw - 32px));
-  padding: 20px 20px 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: 0 28px 60px -20px rgb(30 27 75 / 38%);
-  animation: notice-in 0.5s var(--ease-out) 0.8s both;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(30 27 75 / 55%);
+  backdrop-filter: blur(3px);
+  animation: notice-fade 0.3s ease-out both;
 }
 
-.survey-notice-icon {
+.survey-notice {
+  position: relative;
   display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-sm);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  width: min(860px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 40px 90px -30px rgb(30 27 75 / 60%);
+  animation: notice-in 0.45s var(--ease-out) 0.1s both;
+}
+
+.survey-notice-photos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 6px;
+  padding: 12px;
   background: var(--primary-soft);
-  color: var(--primary);
+}
+
+.survey-notice-photos img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: #ededed;
+}
+
+.survey-notice-photos img:first-child {
+  grid-row: span 2;
 }
 
 .survey-notice-body {
-  min-width: 0;
+  padding: 40px 40px 32px;
 }
 
-.survey-notice .eyebrow {
-  margin: 0 0 2px;
+.survey-notice-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .survey-notice h2 {
-  margin: 0 32px 4px 0;
-  font-size: 1.25rem;
+  margin: 0 0 10px;
+  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+  line-height: 1.15;
 }
 
-.survey-notice p {
+.survey-notice-body > p {
   margin: 0;
 }
 
-.survey-notice .survey-actions {
-  margin-top: 14px;
+.survey-notice-benefits {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.survey-notice-benefits li {
+  position: relative;
+  padding-left: 28px;
+}
+
+.survey-notice-benefits li::before {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  content: '✓';
+}
+
+.survey-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.survey-notice-start {
+  gap: 8px;
+  padding-inline: 26px;
+  font-size: 1.05rem;
 }
 
 .survey-notice-never {
+  margin-top: 14px;
   font-size: 0.85rem;
 }
 
 .survey-notice-close {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 14px;
+  right: 14px;
+  background: var(--surface);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 720px) {
   .survey-notice {
-    right: 16px;
-    bottom: 16px;
+    grid-template-columns: 1fr;
+  }
+
+  .survey-notice-photos {
+    grid-template-rows: 150px;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .survey-notice-photos img:first-child {
+    grid-row: auto;
+  }
+
+  .survey-notice-body {
+    padding: 24px 22px 22px;
   }
 }
 
@@ -3007,6 +3088,16 @@ legend {
 /* Nội dung trang mới hiện dần và trượt nhẹ lên mỗi lần chuyển trang */
 .page-transition {
   animation: page-in 0.38s var(--ease-out) both;
+}
+
+@keyframes notice-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes notice-in {

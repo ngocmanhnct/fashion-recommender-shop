@@ -5,6 +5,7 @@ import {
   fillLoginForm,
   findSimpleProduct,
   getOrder,
+  hideSurveyNotice,
   placeCodOrder,
 } from './helpers';
 
@@ -14,6 +15,7 @@ test.describe('Quản trị đơn hàng', () => {
     !process.env.CI && (!ADMIN.email || !ADMIN.password),
     'Cần E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD (hoặc ADMIN_EMAIL, ADMIN_PASSWORD) như .env'
   );
+  test.beforeEach(({ page }) => hideSurveyNotice(page));
 
   test('admin tìm đơn của khách và chuyển sang trạng thái kế tiếp', async ({ page, request }) => {
     const product = await findSimpleProduct(request);

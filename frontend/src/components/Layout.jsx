@@ -11,6 +11,11 @@ import { productsPath } from '../services/productQuery';
 import CategoryMenu from './CategoryMenu';
 import Icon from './Icon';
 import SearchBox from './SearchBox';
+import SurveyNotice from './SurveyNotice';
+
+// Trang hiện thông báo mời làm khảo sát: nơi khách bắt đầu xem hàng. Không hiện ở trang có nút
+// thao tác chính (chi tiết, giỏ, thanh toán) để thông báo không đè lên nút.
+const SURVEY_NOTICE_PATHS = new Set(['/', '/products']);
 
 /** Đơn từ mức này được miễn phí vận chuyển (BR-35, OrderService.shippingFeeFor). */
 const FREE_SHIPPING_FROM = 500000;
@@ -105,6 +110,7 @@ function Layout() {
       </main>
 
       <SiteFooter />
+      {SURVEY_NOTICE_PATHS.has(pathname) && <SurveyNotice />}
     </div>
   );
 }

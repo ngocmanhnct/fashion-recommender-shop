@@ -39,6 +39,18 @@ describe('Layout', () => {
     );
   });
 
+  it('thông báo mời khảo sát chỉ hiện ở trang chủ và trang sản phẩm, không ở giỏ hàng', () => {
+    const notice = () => screen.queryByRole('dialog', { name: 'Cho chúng mình biết gu của bạn' });
+    const cart = renderLayout();
+    expect(notice()).not.toBeInTheDocument();
+    cart.unmount();
+    const home = renderLayout({ path: '/' });
+    expect(notice()).toBeInTheDocument();
+    home.unmount();
+    renderLayout({ path: '/products' });
+    expect(notice()).toBeInTheDocument();
+  });
+
   it('giỏ hơn 99 sản phẩm hiện 99+', () => {
     renderLayout({ cart: cartValue({ count: 120 }) });
     expect(screen.getByLabelText('120 sản phẩm')).toHaveTextContent('99+');

@@ -10,6 +10,11 @@ test.describe('Đăng ký và đăng nhập', () => {
     };
 
     await page.goto('/');
+    // Khách lần đầu vào trang chủ thấy thông báo mời làm khảo sát; "Để sau" ẩn nó trong phiên này.
+    const notice = page.getByRole('dialog', { name: 'Cho chúng mình biết gu của bạn' });
+    await expect(notice).toBeVisible();
+    await notice.getByRole('button', { name: 'Để sau' }).click();
+    await expect(notice).toHaveCount(0);
     await page.getByRole('link', { name: 'Đăng ký' }).click();
     await page.getByLabel('Họ và tên').fill(account.fullName);
     await page.getByLabel('Email').fill(account.email);
