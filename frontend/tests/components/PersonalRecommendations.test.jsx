@@ -76,6 +76,22 @@ describe('PersonalRecommendations', () => {
     await waitFor(() => expect(JSON.parse(localStorage.getItem(SEEN_KEY))).toEqual([1, 2]));
   });
 
+  it('mời "Làm khảo sát" khi chưa làm, "Làm lại khảo sát" khi đã làm', async () => {
+    getMyRecommendations.mockResolvedValue(response());
+    const { unmount } = renderHome();
+    expect(await screen.findByRole('link', { name: 'Làm khảo sát ›' })).toBeInTheDocument();
+    unmount();
+
+    useSurveyState.mockReturnValue({
+      status: 'COMPLETED',
+      answers: [],
+      loading: false,
+      skip: vi.fn(),
+    });
+    renderHome();
+    expect(await screen.findByRole('link', { name: 'Làm lại khảo sát ›' })).toBeInTheDocument();
+  });
+
   it('đánh dấu "Mới" sản phẩm chưa có ở lần trước', async () => {
     localStorage.setItem(SEEN_KEY, JSON.stringify([1, 3]));
     getMyRecommendations.mockResolvedValue(response());

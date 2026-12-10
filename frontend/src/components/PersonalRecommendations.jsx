@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useApiData } from '../hooks/useApiData';
 import { useAuth } from '../hooks/useAuth';
+import { useSurveyState } from '../hooks/useSurveyState';
 import { formatSecondsAgo } from '../services/format';
 import { getMyRecommendations } from '../services/recommendationApi';
 import { loadSeenProducts, saveSeenProducts } from '../services/recommendationSeen';
@@ -31,6 +32,7 @@ const MAX_POLLS = 6;
  */
 function PersonalRecommendations() {
   const { user } = useAuth();
+  const { status: surveyStatus } = useSurveyState();
   const accountId = user?.role === 'CUSTOMER' ? user.id : null;
   const { data, lastData, loading, reload } = useApiData(
     accountId === null ? null : String(accountId),
@@ -83,7 +85,9 @@ function PersonalRecommendations() {
         <section className="product-section personal-block">
           <div className="section-header">
             <h2>Gợi ý cho bạn</h2>
-            <Link to="/survey">Làm lại khảo sát ›</Link>
+            <Link to="/survey">
+              {surveyStatus === 'COMPLETED' ? 'Làm lại khảo sát' : 'Làm khảo sát'} ›
+            </Link>
           </div>
           <p className="muted small recommendation-status">
             <span>{SUBTITLES[shown.source]}</span>
