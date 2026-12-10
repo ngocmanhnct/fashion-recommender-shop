@@ -5,7 +5,7 @@ import { useSurveyState } from '../hooks/useSurveyState';
 import { groupPhotoUrls } from '../services/groupPhotos';
 import Icon from './Icon';
 
-// "Để sau", nút đóng, phím Esc và bấm ra ngoài chỉ ẩn thông báo trong phiên này (đóng trình duyệt mở
+// "Để sau", nút đóng và phím Esc chỉ ẩn thông báo trong phiên này (đóng trình duyệt mở
 // lại là nhắc lại); "Không hỏi lại" ghi nhận bỏ qua khảo sát (SKIPPED), không bao giờ nhắc nữa.
 const LATER_KEY = 'fashionshop.survey-later';
 
@@ -88,12 +88,7 @@ function NoticeDialog({ onLater, onNever }) {
   }, [onLater]);
 
   return (
-    <div
-      className="survey-notice-backdrop"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onLater();
-      }}
-    >
+    <div className="survey-notice-backdrop">
       <div
         className="survey-notice"
         role="dialog"

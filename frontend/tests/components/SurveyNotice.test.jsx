@@ -51,21 +51,15 @@ describe('SurveyNotice: thông báo mời làm khảo sát', () => {
     expect(dialog()).not.toBeInTheDocument();
   });
 
-  it('Esc, nút đóng và bấm ra ngoài khung đều ẩn trong phiên này', async () => {
+  it('Esc và nút đóng đều ẩn trong phiên này', async () => {
     const { unmount } = renderWithContext(<SurveyNotice />);
     await userEvent.keyboard('{Escape}');
     expect(dialog()).not.toBeInTheDocument();
     unmount();
 
     sessionStorage.clear();
-    const second = renderWithContext(<SurveyNotice />);
-    await userEvent.click(screen.getByRole('button', { name: 'Đóng thông báo' }));
-    expect(dialog()).not.toBeInTheDocument();
-    second.unmount();
-
-    sessionStorage.clear();
     renderWithContext(<SurveyNotice />);
-    await userEvent.click(document.querySelector('.survey-notice-backdrop'));
+    await userEvent.click(screen.getByRole('button', { name: 'Đóng thông báo' }));
     expect(dialog()).not.toBeInTheDocument();
     expect(sessionStorage.getItem('fashionshop.survey-later')).toBe('1');
   });
