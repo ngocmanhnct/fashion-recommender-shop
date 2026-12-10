@@ -80,7 +80,7 @@ function PersonalRecommendations() {
     <>
       {shown.recent && <RecentActivity recent={shown.recent} />}
       {personal ? (
-        <section className="product-section">
+        <section className="product-section personal-block">
           <div className="section-header">
             <h2>Gợi ý cho bạn</h2>
             <Link to="/survey">Làm lại khảo sát ›</Link>
@@ -122,7 +122,7 @@ function RecentActivity({ recent }) {
   const href = `/products/${product.id}`;
   const meta = [product.categoryName, product.brandName].filter(Boolean).join(' · ');
   return (
-    <section className="product-section recent-activity">
+    <section className="product-section personal-block recent-activity">
       <div className="recent-anchor">
         <Link to={href} className="recent-anchor-image" tabIndex={-1} aria-hidden="true">
           <ProductImage
