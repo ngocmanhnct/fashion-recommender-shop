@@ -327,7 +327,6 @@ public class SurveyService {
     if (answers.isEmpty() || walk.next != null) {
       throw new InvalidRequestException("Bạn chưa trả lời hết khảo sát");
     }
-    List<Category> categories = categoriesOf(walk);
     Brand brand =
         walk.brandId == null
             ? null
@@ -339,6 +338,7 @@ public class SurveyService {
     if (priceMax != null && Boolean.TRUE.equals(walk.priceFlexible)) {
       priceMax = priceMax * 13 / 10;
     }
+    List<Category> categories = profileCategories(walk, priceMin, priceMax);
     ShoppingStyle style = walk.purpose == SurveyPurpose.GIFT ? ShoppingStyle.GIFT : walk.style;
     return new Profile(
         walk.purpose,
@@ -436,6 +436,49 @@ public class SurveyService {
       group.stream().filter(walk::fitsGender).forEach(names::add);
     }
     return names.isEmpty() ? List.of() : categoryRepository.findByNameInOrderByIdAsc(names);
+  }
+
+  /**
+   * Danh mục của hồ sơ khảo sát. Nhóm loại đồ đã thu hẹp theo dịp mà còn ít hơn {@link
+   * #RECOMMENDATION_LIMIT} sản phẩm đang bán, còn hàng, trong tầm giá thì dùng lại cả nhóm loại đồ
+   * (nếu cả nhóm có nhiều sản phẩm như vậy hơn), để gợi ý không phải lấp bằng món khác loại. Ví dụ
+   * phụ kiện cho dịp đi làm chỉ còn danh mục "Gọng kính" với 2 sản phẩm.
+   */
+  private List<Category> profileCategories(Walk walk, long priceMin, Long priceMax) {
+    Set<String> names = new LinkedHashSet<>();
+    for (int i = 0; i < walk.groups.size(); i++) {
+      Set<String> narrowed = walk.groups.get(i);
+      Set<String> whole = walk.wholeGroups.get(i);
+      Set<String> chosen = narrowed;
+      if (!narrowed.equals(whole)) {
+        long narrowedCount = matchingProducts(walk, narrowed, priceMin, priceMax);
+        if (narrowedCount < RECOMMENDATION_LIMIT
+            && matchingProducts(walk, whole, priceMin, priceMax) > narrowedCount) {
+          chosen = whole;
+        }
+      }
+      chosen.stream().filter(walk::fitsGender).forEach(names::add);
+    }
+    return names.isEmpty() ? List.of() : categoryRepository.findByNameInOrderByIdAsc(names);
+  }
+
+  /** Số sản phẩm đang bán, còn hàng, có biến thể trong tầm giá thuộc các danh mục hợp giới tính. */
+  private long matchingProducts(Walk walk, Set<String> names, long priceMin, Long priceMax) {
+    List<String> fitting = names.stream().filter(walk::fitsGender).toList();
+    List<Long> ids =
+        fitting.isEmpty()
+            ? List.of()
+            : categoryRepository.findByNameInOrderByIdAsc(fitting).stream()
+                .map(Category::getId)
+                .toList();
+    if (ids.isEmpty()) {
+      return 0;
+    }
+    return productRepository.count(
+        forSale()
+            .and(inStock())
+            .and(inCategories(ids))
+            .and(hasVariantPriceBetween(priceMin, priceMax)));
   }
 
   private List<Long> categoryIds(Walk walk) {
@@ -671,6 +714,9 @@ public class SurveyService {
     /** Các nhóm danh mục: mỗi loại đồ đã chọn 1 nhóm, hoặc 1 nhóm theo dịp nếu chưa chọn loại. */
     private final List<Set<String>> groups = new ArrayList<>();
 
+    /** Các nhóm như lúc khách chọn loại đồ, trước khi thu hẹp theo dịp; cùng thứ tự với groups. */
+    private final List<Set<String>> wholeGroups = new ArrayList<>();
+
     private final Set<String> keywords = new LinkedHashSet<>();
     private Long priceMin;
     private Long priceMax;
@@ -712,6 +758,7 @@ public class SurveyService {
     void addGroup(Set<String> names) {
       if (!names.isEmpty()) {
         groups.add(new LinkedHashSet<>(names.stream().sorted().toList()));
+        wholeGroups.add(new LinkedHashSet<>(names.stream().sorted().toList()));
       }
     }
 

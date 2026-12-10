@@ -1,6 +1,8 @@
 package com.manhdn.fashionshop.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.oneOf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -182,6 +184,42 @@ class SurveyIntegrationTest {
         .andExpect(jsonPath("$.profile.categories[?(@.id == " + handbags + ")]").exists())
         .andExpect(jsonPath("$.profile.categories[?(@.id == " + totes + ")]").isEmpty())
         .andExpect(jsonPath("$.profile.categories[?(@.id == " + menShoes + ")]").isEmpty());
+  }
+
+  @Test
+  void occasionWithTooFewProductsFallsBackToTheWholeItemType() throws Exception {
+    // Phụ kiện cho dịp đi làm chỉ còn "Gọng kính"; danh mục này có 1 sản phẩm, ít hơn 8 món cần gợi
+    // ý, nên dùng lại cả nhóm phụ kiện thay vì lấp bằng món khác loại.
+    long frames = category("Gọng kính");
+    long sunglasses = category("Kính mát");
+    product(frames, null, 300_000L);
+    for (int i = 0; i < 8; i++) {
+      product(sunglasses, null, 300_000L);
+    }
+    String answers =
+        path(
+            "Q1",
+            "SELF_FEMALE",
+            "F1",
+            "ACCESSORY",
+            "AF",
+            "ANY",
+            "Q2",
+            "WORK",
+            "Q3",
+            "TREND",
+            "P1",
+            "200K_500K");
+
+    mockMvc
+        .perform(evaluate(answers))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.profile.categories[?(@.id == " + frames + ")]").exists())
+        .andExpect(jsonPath("$.profile.categories[?(@.id == " + sunglasses + ")]").exists())
+        .andExpect(jsonPath("$.products.length()").value(8))
+        .andExpect(
+            jsonPath(
+                "$.products[*].product.categoryName", everyItem(oneOf("Gọng kính", "Kính mát"))));
   }
 
   @Test
