@@ -1,9 +1,9 @@
 import { Link } from 'react-router';
+import GroupCover from '../components/GroupCover';
 import Icon from '../components/Icon';
 import OffersBanner from '../components/OffersBanner';
 import ReviewReminder from '../components/ReviewReminder';
 import PersonalRecommendations from '../components/PersonalRecommendations';
-import ProductArt from '../components/ProductArt';
 import ProductImage from '../components/ProductImage';
 import ProductSection from '../components/ProductSection';
 import Reveal from '../components/Reveal';
@@ -132,7 +132,11 @@ function CategoryGroups() {
           const more = group.categories.length - shown.length;
           return (
             <li key={group.key} className="group-card">
-              <ProductArt productId={index * 7 + 3} categoryName={group.categories[0].name} />
+              <GroupCover
+                groupKey={group.key}
+                categoryName={group.categories[0].name}
+                artId={index * 7 + 3}
+              />
               <div className="group-card-body">
                 <h3>{group.name}</h3>
                 <ul className="group-card-links">

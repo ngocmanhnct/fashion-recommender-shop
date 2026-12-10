@@ -1226,13 +1226,44 @@ legend {
   box-shadow: var(--shadow-card);
 }
 
-.group-card .product-image {
+/* Ảnh đại diện nhóm: 3 ảnh sản phẩm thật, 1 lớn bên trái + 2 nhỏ chồng bên phải (GroupCover). */
+.group-cover {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 6px;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: calc(var(--radius) - 8px);
+}
+
+.group-cover .product-image {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #ededed;
+  transition: transform 0.6s var(--ease-out);
+}
+
+.group-cover .product-image:first-child {
+  grid-row: span 2;
+}
+
+.group-card:hover .group-cover .product-image {
+  transform: scale(1.06);
+}
+
+/* Nhóm chưa có ảnh thật: hình vẽ SVG như trước. */
+.group-card > .product-image {
   aspect-ratio: 4 / 3;
   border-radius: calc(var(--radius) - 8px);
   transition: transform 0.6s var(--ease-out);
 }
 
-.group-card:hover .product-image {
+.group-card:hover > .product-image {
   transform: scale(1.05);
 }
 
@@ -2437,29 +2468,70 @@ legend {
   margin-top: 16px;
 }
 
-.survey-invite {
+/* Lời mời làm khảo sát: thông báo nổi ở góc dưới bên phải, trượt lên sau khi trang vừa hiện. */
+.survey-notice {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 60;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 16px;
-  padding: 28px 32px;
-  border: 0;
-  border-radius: var(--radius-lg);
+  gap: 14px;
+  width: min(400px, calc(100vw - 32px));
+  padding: 20px 20px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 28px 60px -20px rgb(30 27 75 / 38%);
+  animation: notice-in 0.5s var(--ease-out) 0.8s both;
+}
+
+.survey-notice-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
   background: var(--primary-soft);
+  color: var(--primary);
 }
 
-.survey-invite h2 {
-  margin: 0 0 4px;
+.survey-notice-body {
+  min-width: 0;
 }
 
-.survey-invite p {
+.survey-notice .eyebrow {
+  margin: 0 0 2px;
+}
+
+.survey-notice h2 {
+  margin: 0 32px 4px 0;
+  font-size: 1.25rem;
+}
+
+.survey-notice p {
   margin: 0;
 }
 
-.survey-invite .survey-actions {
-  margin-top: 0;
+.survey-notice .survey-actions {
+  margin-top: 14px;
+}
+
+.survey-notice-never {
+  font-size: 0.85rem;
+}
+
+.survey-notice-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+@media (max-width: 600px) {
+  .survey-notice {
+    right: 16px;
+    bottom: 16px;
+  }
 }
 
 .survey-profile h3 {
@@ -2935,6 +3007,18 @@ legend {
 /* Nội dung trang mới hiện dần và trượt nhẹ lên mỗi lần chuyển trang */
 .page-transition {
   animation: page-in 0.38s var(--ease-out) both;
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @keyframes page-in {
