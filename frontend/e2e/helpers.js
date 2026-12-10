@@ -12,6 +12,15 @@ export const ADMIN = {
   password: process.env.E2E_ADMIN_PASSWORD ?? process.env.ADMIN_PASSWORD,
 };
 
+/**
+ * Ẩn thông báo mời làm khảo sát (khung giữa màn hình ở trang chủ, trang sản phẩm) cho cả lần chạy:
+ * khách mới tạo luôn chưa làm khảo sát, khung có nền che sẽ chặn thao tác ở luồng đang kiểm tra.
+ * Riêng auth.spec kiểm tra chính thông báo nên không gọi hàm này.
+ */
+export function hideSurveyNotice(page) {
+  return page.addInitScript(() => sessionStorage.setItem('fashionshop.survey-later', '1'));
+}
+
 /** Email chưa dùng: mỗi lần chạy tạo tài khoản mới nên test không phụ thuộc lần chạy trước. */
 export function uniqueEmail(prefix) {
   return `${prefix}-${crypto.randomUUID().slice(0, 8)}@e2e.test`;

@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { createCustomer, findSimpleProduct, getOrder, login } from './helpers';
+import { createCustomer, findSimpleProduct, getOrder, login, hideSurveyNotice } from './helpers';
 
 test.describe('Đặt hàng', () => {
+  test.beforeEach(({ page }) => hideSurveyNotice(page));
+
   test('khách thêm vào giỏ, nhập địa chỉ và đặt đơn COD', async ({ page, request }) => {
     const product = await findSimpleProduct(request);
     const customer = await createCustomer(request);

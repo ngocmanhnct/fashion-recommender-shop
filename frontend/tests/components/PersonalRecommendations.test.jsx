@@ -119,7 +119,7 @@ describe('PersonalRecommendations', () => {
     expect(screen.getByText(/Cập nhật \d|Cập nhật vừa/)).toBeInTheDocument();
   });
 
-  it('chưa có danh sách riêng thì hiện hàng vừa thêm giỏ và lời mời khảo sát', async () => {
+  it('chưa có danh sách riêng thì chỉ hiện hàng vừa thêm giỏ (lời mời khảo sát là thông báo riêng)', async () => {
     getMyRecommendations.mockResolvedValue(
       response({
         source: 'POPULAR',
@@ -137,7 +137,6 @@ describe('PersonalRecommendations', () => {
     expect(
       await screen.findByRole('heading', { name: /Vì bạn vừa thêm vào giỏ Balo trong giỏ/ })
     ).toBeInTheDocument();
-    expect(screen.getByText('Bạn đang tìm gì?')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Gợi ý cho bạn' })).not.toBeInTheDocument();
     expect(localStorage.getItem(SEEN_KEY)).toBeNull();
   });
@@ -161,9 +160,9 @@ describe('PersonalRecommendations', () => {
     expect(within(card('Sản phẩm 2')).getByText('Mới')).toBeInTheDocument();
   });
 
-  it('khách chưa đăng nhập không gọi API, chỉ hiện phần khảo sát', () => {
-    renderWithContext(<PersonalRecommendations />);
+  it('khách chưa đăng nhập không gọi API, chưa làm khảo sát thì khối này trống', () => {
+    const { container } = renderWithContext(<PersonalRecommendations />);
     expect(getMyRecommendations).not.toHaveBeenCalled();
-    expect(screen.getByText('Bạn đang tìm gì?')).toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
   });
 });

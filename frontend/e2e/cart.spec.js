@@ -1,7 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { createCustomer, fillLoginForm, findSimpleProduct, getCart } from './helpers';
+import {
+  createCustomer,
+  fillLoginForm,
+  findSimpleProduct,
+  getCart,
+  hideSurveyNotice,
+} from './helpers';
 
 test.describe('Giỏ hàng', () => {
+  test.beforeEach(({ page }) => hideSurveyNotice(page));
+
   test('khách chưa đăng nhập thêm vào giỏ, đăng nhập lúc mua thì giỏ được gộp vào tài khoản', async ({
     page,
     request,
