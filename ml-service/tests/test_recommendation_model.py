@@ -491,3 +491,16 @@ def test_interest_reason_only_when_nothing_interacted_is_similar(model, vectors)
     assert reason(4, 0.0).startswith("Giống ")
     # Vớ 7 giống vớ 6: lý do cụ thể "Giống …" dù phần loại hàng quan tâm lớn.
     assert reason(7, 1.0).startswith("Giống Vớ nam cổ ngắn")
+
+
+def test_reason_names_the_similar_product_even_when_another_weighs_more(model, vectors):
+    # Vừa xem túi 4, vừa thêm vớ 6 vào giỏ (trọng số lớn hơn nhiều): túi 5 giống túi 4 chứ không
+    # giống vớ, lý do phải nhắc túi đã xem.
+    row = vectors.index
+    anchors = np.array([row[4], row[6]])
+    weights = {row[4]: (1.0, "VIEW"), row[6]: (30.0, "CART")}
+    signals = UserSignals(1, viewed={4}, cart={6})
+    reason = model._behaviour_reason(
+        row[5], anchors, np.array([1.0, 30.0]), weights, (0.5, 0.0, 0.0), signals
+    )
+    assert reason == "Giống Túi xách nữ da công sở bạn đã xem"

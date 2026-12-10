@@ -76,6 +76,10 @@ INTEREST_REASON_MAX_SIMILARITY = 0.3
 (cosine với từng món dưới mức này) và phần loại hàng quan tâm lớn hơn phần nội dung; còn lại ghi
 "Giống …", cụ thể hơn."""
 
+ANCHOR_SIMILARITY_SHARE = 0.8
+"""Lý do "Giống …" chọn món đã tương tác trong số các món có độ giống từ mức này nhân độ giống cao
+nhất, ưu tiên món trọng số lớn (giỏ, đã mua) trong nhóm đó."""
+
 RECENT_PHRASE_HOURS = 24
 """Tương tác trong chừng này giờ thì lý do gợi ý ghi "vừa xem", "vừa thêm vào giỏ"."""
 
@@ -523,7 +527,11 @@ class Recommender:
             and self.weights.interest * interest > (self.weights.content * content)
         ):
             return INTEREST_REASON
-        anchor = int(anchors[int(np.argmax(anchor_weights * similarity))])
+        # Chỉ xét các món gần bằng món giống nhất, rồi mới ưu tiên món có trọng số lớn (giỏ, đã mua):
+        # nhân thẳng trọng số thì món trong giỏ (3) khác hẳn loại hàng vẫn thắng món vừa xem (1)
+        # giống thật, ra lý do kiểu "váy giống túi bạn vừa thêm vào giỏ".
+        close = similarity >= ANCHOR_SIMILARITY_SHARE * similarity.max()
+        anchor = int(anchors[int(np.argmax(np.where(close, anchor_weights * similarity, -1.0)))])
         kind = weights[anchor][1]
         phrases = _RECENT_KIND_PHRASES if self._is_recent(signals, anchor) else _KIND_PHRASES
         return f"Giống {short_name(self.names[anchor])} {phrases[kind]}"
