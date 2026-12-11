@@ -14,8 +14,6 @@
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/dto/ReviewResponse.java">
 </file>
-<file name="backend/src/main/java/com/manhdn/fashionshop/dto/AbTestResultResponse.java">
-</file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/dto/CatalogSeed.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/dto/DashboardResponse.java">
@@ -73,8 +71,6 @@
 <file name="backend/src/main/java/com/manhdn/fashionshop/dto/AddressResponse.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/dto/CartNotice.java">
-</file>
-<file name="backend/src/main/java/com/manhdn/fashionshop/dto/AbTestRequest.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/dto/ProductSort.java">
 </file>
@@ -138,8 +134,6 @@
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/dto/RefundResponse.java">
 </file>
-<file name="backend/src/main/java/com/manhdn/fashionshop/dto/AbTestResponse.java">
-</file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/dto/SurveyAnswer.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/dto/CartQuantityRequest.java">
@@ -181,8 +175,6 @@
 <file name="backend/src/main/java/com/manhdn/fashionshop/repository/RefundRepository.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/repository/ProductViewLogRepository.java">
-</file>
-<file name="backend/src/main/java/com/manhdn/fashionshop/repository/AbAssignmentRepository.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/repository/CategoryRepository.java">
 </file>
@@ -227,8 +219,6 @@
 <file name="backend/src/main/java/com/manhdn/fashionshop/repository/ProductEventLogRepository.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/repository/VoucherRecipientRepository.java">
-</file>
-<file name="backend/src/main/java/com/manhdn/fashionshop/repository/AbExperimentRepository.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/repository/ReviewRepository.java">
 </file>
@@ -282,8 +272,6 @@
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/service/WishlistService.java">
 </file>
-<file name="backend/src/main/java/com/manhdn/fashionshop/service/TwoProportionTest.java">
-</file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/service/ProductService.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/service/SurveyService.java">
@@ -315,8 +303,6 @@
 <file name="backend/src/main/java/com/manhdn/fashionshop/service/OrderService.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/service/DashboardService.java">
-</file>
-<file name="backend/src/main/java/com/manhdn/fashionshop/service/AbTestService.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/service/CampaignJobs.java">
 </file>
@@ -392,8 +378,6 @@
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/entity/Review.java">
 </file>
-<file name="backend/src/main/java/com/manhdn/fashionshop/entity/AbExperiment.java">
-</file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/entity/Address.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/entity/BrandLoyalty.java">
@@ -411,8 +395,6 @@
 <file name="backend/src/main/java/com/manhdn/fashionshop/entity/UserPreference.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/entity/DiscountType.java">
-</file>
-<file name="backend/src/main/java/com/manhdn/fashionshop/entity/AbVariant.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/entity/ProductVariant.java">
 </file>
@@ -435,8 +417,6 @@
 <file name="backend/src/main/java/com/manhdn/fashionshop/controller/CartController.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/controller/OrderAdminController.java">
-</file>
-<file name="backend/src/main/java/com/manhdn/fashionshop/controller/AbTestAdminController.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/controller/DashboardAdminController.java">
 </file>

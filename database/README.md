@@ -4,7 +4,7 @@ Có 2 cách dựng lại cơ sở dữ liệu.
 
 ## Cách 1 (khuyên dùng): để backend tự dựng
 
-Cấu trúc bảng được quản lý bằng Flyway, trong `backend/src/main/resources/db/migration/` (V1 đến V6, 26 bảng nghiệp vụ cộng bảng `flyway_schema_history`). Từ điển dữ liệu nằm trong `docs/dac-ta-yeu-cau.md`, Mục 3.
+Cấu trúc bảng được quản lý bằng Flyway, trong `backend/src/main/resources/db/migration/` (V1 đến V16, 30 bảng nghiệp vụ cộng bảng `flyway_schema_history`). Từ điển dữ liệu nằm trong `docs/dac-ta-yeu-cau.md`, Mục 3.
 
 ```powershell
 docker compose up -d mysql
@@ -14,13 +14,13 @@ cd backend
 
 Lần chạy đầu:
 - Flyway tạo toàn bộ bảng.
-- Backend nạp 777 sản phẩm mẫu H&M từ `backend/src/main/resources/seed/hm-catalog.json` (trước 04/12/2026: 1.050 sản phẩm Tiki, `tiki-catalog.json`, đổi lại bằng `CATALOG_SEED_LOCATION`). Việc này chỉ xảy ra khi bảng `product` đang trống, mất khoảng 15–45 giây.
+- Backend nạp 4.212 sản phẩm mẫu H&M (55 danh mục, 42.472 biến thể) từ `backend/src/main/resources/seed/hm-catalog.json` (trước 04/12/2026: 1.050 sản phẩm Tiki, `tiki-catalog.json`, đổi lại bằng `CATALOG_SEED_LOCATION`). Việc này chỉ xảy ra khi bảng `product` đang trống, mất khoảng 1–2 phút sau dòng "Started".
 - Backend tạo tài khoản admin theo `ADMIN_EMAIL` và `ADMIN_PASSWORD` trong `.env`.
 
 ## Cách 2: nạp từ file dump
 
 - `schema.sql`: cấu trúc của toàn bộ bảng, không có dữ liệu.
-- `seed-data.sql`: dữ liệu mẫu, gồm danh mục, thương hiệu, sản phẩm, biến thể, ảnh, câu hỏi khảo sát và lịch sử Flyway. **Không** chứa tài khoản, địa chỉ, đơn hàng hay dữ liệu cá nhân nào.
+- `seed-data.sql` (dump ngày 11/12/2026, sau Flyway V16, danh mục H&M 4.212 sản phẩm, 4.191 ảnh): dữ liệu mẫu, gồm danh mục, thương hiệu, sản phẩm, biến thể, ảnh, câu hỏi khảo sát và lịch sử Flyway. **Không** chứa tài khoản, địa chỉ, đơn hàng hay dữ liệu cá nhân nào.
 
 ```powershell
 docker compose up -d mysql

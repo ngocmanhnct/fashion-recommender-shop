@@ -1,12 +1,12 @@
 # Lịch sử dự án (project_history)
 
-Xuất ngày 06/11/2026 (sau khi merge PR #138, lần chạy CI cuối lúc 07:59 UTC) từ GitHub REST API của repo `ngocmanhnct/fashion-recommender-shop`.
+Xuất lại ngày 11/12/2026 (sau khi merge PR #206; bản đầu xuất 06/11/2026) từ GitHub REST API của repo `ngocmanhnct/fashion-recommender-shop`.
 
 | File | Nội dung | Số dòng |
 |---|---|---|
-| `pr_history.json` | Mọi pull request: số, tiêu đề, trạng thái, người tạo, nhánh, lúc tạo, lúc merge, lúc đóng | 81 PR: 79 đã merge, 2 đóng không merge (#1 và #116 của Dependabot) |
-| `cicd_runs.json` | Mọi lần chạy GitHub Actions: workflow, sự kiện, nhánh, commit, kết quả | 195 lần: 184 lần workflow CI (166 thành công, 9 thất bại, 9 bị hủy) và 11 lần Dependabot |
-| `bug_tracker.json` | Mọi issue có nhãn `bug`, kèm nội dung theo mẫu báo lỗi (mức độ, thành phần, cách tái hiện, nguyên nhân) | 57 issue, đã đóng 57 |
+| `pr_history.json` | Mọi pull request: số, tiêu đề, trạng thái, người tạo, nhánh, lúc tạo, lúc merge, lúc đóng | 142 PR: 125 đã merge, 10 đóng không merge (#1 của sinh viên, còn lại là PR Dependabot được thay bằng bản mới hơn hoặc không hợp: #116, #148, #156–#159, #173, #174, #194), 7 PR Dependabot đang mở (#191–#193, #195–#197, #200) |
+| `cicd_runs.json` | Mọi lần chạy GitHub Actions: workflow, sự kiện, nhánh, commit, kết quả | 362 lần: 316 lần workflow CI (282 thành công, 17 thất bại, 17 bị hủy) và 46 lần Dependabot |
+| `bug_tracker.json` | Mọi issue có nhãn `bug`, kèm nội dung theo mẫu báo lỗi (mức độ, thành phần, cách tái hiện, nguyên nhân) | 64 issue, đã đóng 64, không còn issue lỗi nào mở |
 
 GitHub chỉ còn giữ các lần chạy từ 11/10/2026; các lần chạy CI sớm hơn (Tuần 4) không còn trên GitHub nên không có trong file.
 
@@ -26,7 +26,7 @@ Workflow `.github/workflows/ci.yml` chạy trên mỗi PR vào `main` và mỗi 
 
 Workflow `rollback.yml` chạy tay để đưa staging về image của một commit cũ. Mọi thay đổi vào `main` đi qua PR và phải xanh các job bắt buộc.
 
-Số lần deploy staging thành công từ 22/10 đến 06/11/2026: 50 (đếm job Deploy staging có kết quả success; chi tiết theo tuần ở `PROGRESS_LOG.MD`).
+Số lần deploy staging thành công từ 22/10 đến 11/12/2026: 90 (50 đến 06/11, thêm 40 từ 06/11 đến 11/12) (đếm job Deploy staging có kết quả success; chi tiết theo tuần ở `PROGRESS_LOG.MD`).
 
 ## Lỗi theo mức độ
 
@@ -35,11 +35,11 @@ Mức độ lấy từ trường "Mức độ" của mẫu báo lỗi. Một s�
 | Mức độ | Số issue |
 |---|---:|
 | Critical | 1 (#94, đã sửa, có test hồi quy) |
-| Major hoặc Cao | 17 |
+| Major hoặc Cao | 19 |
 | Trung bình | 3 |
-| Minor hoặc Thấp | 33 |
+| Minor hoặc Thấp | 38 (gồm #205, issue không có trường mức độ, chỉ sai câu chữ lý do gợi ý) |
 | Trivial | 3 |
-| **Tổng** | **57** |
+| **Tổng** | **64** |
 
 Mỗi PR sửa lỗi ghi `Fixes #<số>` để issue tự đóng khi merge; vài PR thiếu dòng này nên issue được đóng tay (ghi trong `AI_LOG.MD`).
 

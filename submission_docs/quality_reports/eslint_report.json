@@ -165,6 +165,17 @@
   "usedDeprecatedRules": []
  },
  {
+  "filePath": "frontend/src/components/GroupCover.jsx",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
   "filePath": "frontend/src/components/Icon.jsx",
   "messages": [],
   "suppressedMessages": [],
@@ -551,6 +562,17 @@
  },
  {
   "filePath": "frontend/src/components/SurveyHome.jsx",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
+  "filePath": "frontend/src/components/SurveyNotice.jsx",
   "messages": [],
   "suppressedMessages": [],
   "errorCount": 0,
@@ -1100,17 +1122,6 @@
   "usedDeprecatedRules": []
  },
  {
-  "filePath": "frontend/src/services/abTestApi.js",
-  "messages": [],
-  "suppressedMessages": [],
-  "errorCount": 0,
-  "fatalErrorCount": 0,
-  "warningCount": 0,
-  "fixableErrorCount": 0,
-  "fixableWarningCount": 0,
-  "usedDeprecatedRules": []
- },
- {
   "filePath": "frontend/src/services/addressApi.js",
   "messages": [],
   "suppressedMessages": [],
@@ -1254,6 +1265,17 @@
   "usedDeprecatedRules": []
  },
  {
+  "filePath": "frontend/src/services/groupPhotos.js",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
   "filePath": "frontend/src/services/guestCart.js",
   "messages": [],
   "suppressedMessages": [],
@@ -1343,6 +1365,17 @@
  },
  {
   "filePath": "frontend/src/services/productQuery.js",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
+  "filePath": "frontend/src/services/recommendationAdminApi.js",
   "messages": [],
   "suppressedMessages": [],
   "errorCount": 0,
@@ -1551,6 +1584,17 @@
   "usedDeprecatedRules": []
  },
  {
+  "filePath": "frontend/tests/components/GroupCover.test.jsx",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
   "filePath": "frontend/tests/components/Layout.test.jsx",
   "messages": [],
   "suppressedMessages": [],
@@ -1574,6 +1618,17 @@
  },
  {
   "filePath": "frontend/tests/components/PersonalRecommendations.test.jsx",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
+  "filePath": "frontend/tests/components/ProductArt.test.jsx",
   "messages": [],
   "suppressedMessages": [],
   "errorCount": 0,
@@ -1651,6 +1706,17 @@
  },
  {
   "filePath": "frontend/tests/components/Reveal.test.jsx",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
+  "filePath": "frontend/tests/components/SurveyNotice.test.jsx",
   "messages": [],
   "suppressedMessages": [],
   "errorCount": 0,

@@ -12,7 +12,7 @@
 | # | Quy tắc | Cách thực hiện trong dự án |
 |---|---|---|
 | P1 | Không đưa secret vào prompt: mật khẩu MySQL, `JWT_SECRET`, `VNPAY_HASH_SECRET`, khóa SSH staging, token GitHub/SonarQube | Secret chỉ nằm trong `.env` (đã gitignore), GitHub Secrets và `~/fashionshop/.env` trên máy ảo staging. Khi cần AI hỗ trợ cấu hình, chỉ đưa file mẫu `.env.example` |
-| P2 | Không đưa dữ liệu cá nhân thật | Dữ liệu khảo sát đưa vào dự án đã bỏ cột email (`survey_data/khao-sat-phieu-tra-loi.csv`). Dữ liệu sản phẩm lấy từ bộ Tiki công khai |
+| P2 | Không đưa dữ liệu cá nhân thật | Dữ liệu khảo sát đưa vào dự án đã bỏ cột email (`survey_data/khao-sat-phieu-tra-loi.csv`). Dữ liệu sản phẩm lấy từ bộ Tiki công khai, từ 04/12/2026 là danh mục sản phẩm H&M (Kaggle); không có dữ liệu khách hay giao dịch nào của H&M trong repository |
 | P3 | Chỉ đưa đúng phần mã cần thiết | Mỗi phiên làm một bước nhỏ, gắn với một nhánh và một PR |
 | P4 | Nếu lỡ đưa secret vào prompt hoặc commit | Thu hồi và tạo secret mới ngay, sau đó ghi vào AI_LOG |
 
@@ -46,7 +46,7 @@ Nếu AI dùng hàm không tồn tại hoặc cú pháp của phiên bản cũ, 
 |---|---|---|
 | L1 | Thư viện bên thứ ba | Chỉ cài qua trình quản lý gói chính thức (Maven, npm, uv), có khóa phiên bản (`package-lock.json`, `uv.lock`), giấy phép mã nguồn mở |
 | L2 | Đoạn mã AI có thể chép nguyên văn từ nguồn khác | Không nhận khối mã dài không rõ nguồn; ưu tiên viết theo tài liệu chính thức |
-| L3 | Dữ liệu | Bộ dữ liệu Tiki trên Kaggle chỉ dùng cho mục đích học tập, giấy phép ghi tại `data/tiki/README.md`; dữ liệu gốc không đưa vào git |
+| L3 | Dữ liệu | Bộ dữ liệu Tiki và H&M trên Kaggle chỉ dùng cho mục đích học tập, điều kiện dùng ghi tại `data/tiki/README.md` và `data/hm/README.md`; dữ liệu gốc không đưa vào git. Riêng danh mục sản phẩm H&M (`hm-catalog.json`, ảnh sản phẩm) được commit để website chạy được, sinh viên chấp nhận rủi ro với điều 7B của luật cuộc thi (cấm chia sẻ lại) |
 
 ## 5. Ví dụ checklist đã bắt được lỗi của AI
 

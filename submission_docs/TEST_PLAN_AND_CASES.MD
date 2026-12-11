@@ -2,7 +2,7 @@
 
 > Phục vụ TC2.5 (rubric G5).
 >
-> **Cập nhật:** 06/11/2026, đối chiếu với nhánh `main` tại commit `c415b14` (merge PR #135).
+> **Cập nhật:** 06/11/2026, đối chiếu với nhánh `main` tại commit `c415b14` (merge PR #135); số test, số lần deploy (Mục 2, 8.1) cập nhật 11/12/2026 theo commit `02766b1` (merge PR #206).
 >
 > **Nguồn:**
 > - mã test trong repository;
@@ -49,10 +49,12 @@ Số liệu tính trên commit `c415b14`, ngày 06/11/2026. Ngày 16/11/2026 b�
 | | pytest + TestClient | `ml-service/tests/test_health.py`, `test_recommendation_db.py::test_*_api` | API nội bộ của ml-service | (tính ở trên) |
 | **E2E** | Playwright (Chromium thật) trên cả cụm Docker Compose 4 container | `frontend/e2e/*.spec.js` | 4 luồng chính qua giao diện thật: <br>• đăng ký, đăng nhập <br>• gộp giỏ khi đăng nhập <br>• đặt đơn COD <br>• admin chuyển trạng thái đơn | 6 |
 
-**Tổng số test:**
-- Backend: 192 phương thức test (3 phương thức dạng tham số), tổng 212 lần chạy.
-- ml-service: 159 test.
-- Frontend: 399 test Vitest và 6 test E2E.
+**Tổng số test** (CI trên `main`, commit `02766b1`, 11/12/2026):
+- Backend: 225 lần chạy JUnit.
+- ml-service: 226 test.
+- Frontend: 413 test Vitest (56 file) và 6 test E2E.
+
+Bảng trên mô tả cách chia tầng; số trong cột "Số test" là số đếm ngày 06/11/2026 (sau khi trừ test A/B), từ đó mỗi PR thêm test cho phần mình sửa.
 
 **Kiểm thử phi chức năng:**
 
@@ -119,7 +121,7 @@ Theo mức độ ghi trong issue:
 - CI: test đỏ, test E2E bắt được issue #63;
 - tự test và dùng thử;
 - buổi tổng duyệt 01–03/11: issue #93–#106;
-- trợ giảng khi xem demo: issue #65.
+- GVHD khi xem demo: issue #65.
 
 Phân tích nguyên nhân các lỗi do AI sinh ra nằm ở `AI_LOG.MD` Mục 2.
 
@@ -242,7 +244,7 @@ Phân tích nguyên nhân các lỗi do AI sinh ra nằm ở `AI_LOG.MD` Mục 2
 
 | Mã | Yêu cầu | Nội dung | Loại | Tầng | Test tự động |
 |---|---|---|---|---|---|
-| TC-68 | Danh mục mẫu (BR-05, BR-36) | Cả 2 file mẫu (777 sản phẩm H&M, 1.050 sản phẩm Tiki) qua đủ quy tắc như admin tự thêm; chữ ở dạng NFC; chỉ nạp khi bảng trống | + / − | U | `CatalogSeedServiceTest.*` (5 ca); `test_build_tiki_catalog.py` (16 ca, gồm tầng Màu sắc) |
+| TC-68 | Danh mục mẫu (BR-05, BR-36) | Cả 2 file mẫu (4.212 sản phẩm H&M, 1.050 sản phẩm Tiki) qua đủ quy tắc như admin tự thêm; chữ ở dạng NFC; chỉ nạp khi bảng trống | + / − | U | `CatalogSeedServiceTest.*` (5 ca); `test_build_tiki_catalog.py` (16 ca, gồm tầng Màu sắc) |
 | TC-69 | Dữ liệu mô phỏng | Chỉ đụng tài khoản `@mophong.test`; kiểu khách tái tạo được; bản đồ dịp sử dụng cố định (#126) | + | U | `test_simulation.py` (21 ca) |
 | TC-70 | Sức khỏe dịch vụ | `GET /health` của ml-service trả UP mà không chạm CSDL; cấu hình đọc từ biến môi trường | + | U | `test_health.py`, `test_config.py` |
 
@@ -263,17 +265,18 @@ Các ca này cần dịch vụ bên ngoài, tài khoản thật hoặc mắt ng�
 
 ## 8. Kết quả kiểm thử
 
-### 8.1 Test tự động trên `main` (commit `c415b14`, 06/11/2026)
+### 8.1 Test tự động trên `main` (commit `02766b1`, 11/12/2026)
 
 | Bộ test | Số test | Kết quả | Độ phủ dòng |
 |---|---:|---|---|
-| Backend (JUnit, JaCoCo) | 220 lần chạy | 220 pass, 0 lỗi | 93,4% (nhánh 84,0%) |
-| ml-service (pytest, pytest-cov) | 159 | 159 pass | 97,3% (nhánh 90,6%) |
-| Frontend (Vitest) | 409 (53 file) | 409 pass | 86,7% (nhánh 82,4%) |
+| Backend (JUnit, JaCoCo) | 225 lần chạy | 225 pass, 0 lỗi | 93,1% (nhánh 83,6%) |
+| ml-service (pytest, pytest-cov) | 226 | 226 pass | 98,1% (nhánh 92,8%) |
+| Frontend (Vitest) | 413 (56 file) | 413 pass | 86,8% (nhánh 82,5%) |
 | E2E (Playwright, Chromium) | 6 | 6 pass | — |
 
 - **CI:** các job Backend, Frontend, ML service, Docker images, SonarQube Cloud, gitleaks và Deploy staging đều xanh.
-- **Từ 22/10 đến 06/11/2026:** 50 lần deploy staging thành công.
+- **Từ 22/10 đến 11/12/2026:** 90 lần deploy staging thành công (50 lần đến 06/11).
+- Báo cáo độ phủ, linter và quét secret của commit này ở `quality_reports/`.
 
 ### 8.2 Chỉ tiêu phi chức năng
 
