@@ -40,7 +40,7 @@ copy .env.example .env
 docker compose up -d mysql
 
 # 3. Backend (cổng 8080). Lần chạy đầu, Flyway tạo toàn bộ bảng, hệ thống tự nạp
-#    1.050 sản phẩm mẫu và tạo tài khoản admin theo ADMIN_EMAIL/ADMIN_PASSWORD
+#    4.212 sản phẩm mẫu H&M (khoảng 1 phút) và tạo tài khoản admin theo ADMIN_EMAIL/ADMIN_PASSWORD
 cd backend
 .\mvnw.cmd spring-boot:run
 
