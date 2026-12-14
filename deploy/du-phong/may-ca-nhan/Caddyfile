@@ -1,0 +1,32 @@
+# Cổng vào của bản chạy trên máy (phương án dự phòng A). Chỉ HTTP ở cổng 80 trong container
+# (máy mở ra cổng 8088); HTTPS do Cloudflare lo ở đầu tunnel.
+{
+	# Tin header X-Forwarded-* do cloudflared (cùng mạng Docker, IP nội bộ) gửi, để backend thấy
+	# IP thật của khách và biết khách vào bằng https.
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	encode zstd gzip
+
+	header {
+		X-Frame-Options "DENY"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	handle /actuator/health {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		reverse_proxy frontend:80
+	}
+}

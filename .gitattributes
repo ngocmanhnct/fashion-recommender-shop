@@ -1,0 +1,2 @@
+# File .bat phải có CRLF: cmd đọc nhãn (goto) và khối if sai khi chỉ có LF.
+*.bat text eol=crlf
