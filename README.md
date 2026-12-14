@@ -3,15 +3,17 @@
 - **Môn học:** Tiểu luận chuyên ngành, HCMUTE, ngành Công nghệ phần mềm
 - **Sinh viên:** Đoàn Ngọc Mạnh (23110124)
 - **GVHD:** ThS. Nguyễn Minh Đạo
+- **Báo cáo tiểu luận:** [23110124_TLCN.pdf](23110124_TLCN.pdf) (bản PDF tiểu luận); hồ sơ nộp Khoa ở [submission_docs/](submission_docs/)
+- **Mã nguồn:** GitHub https://github.com/ngocmanhnct/fashion-recommender-shop (nơi làm việc chính, CI/CD), bản sao trên GitLab của Khoa https://gitlab.com/kltl-ute/271k/tl-04 (nhánh `main`)
 
 Website thương mại điện tử (danh mục sản phẩm H&M, trước 04/12/2026 là Tiki) tích hợp học máy cho hai bài toán:
-- **Gợi ý mua hàng:** hybrid, kết hợp gợi ý theo nội dung, sản phẩm hay mua cùng, khảo sát sở thích lần đầu và bán chạy; cập nhật gần thời gian thực theo hành vi của khách.
+- **Gợi ý mua hàng:** hybrid, kết hợp gợi ý theo nội dung, sản phẩm hay mua cùng, khảo sát sở thích lần đầu, loại hàng quan tâm và bán chạy/đang bán chạy; cập nhật gần thời gian thực theo hành vi của khách (trang chủ có hàng "Vì bạn vừa xem"). Khi đủ dữ liệu (từ 5.000 lượt mua trúng ứng viên trong 5 tuần), mô hình xếp hạng học máy (gradient boosting) thay công thức.
 - **Phân nhóm khách hàng:** K-Means trên R, F, M, chọn K bằng Elbow và Silhouette.
 
 | Thành phần | Công nghệ | Thư mục |
 |---|---|---|
 | Backend API | Spring Boot (Java 21), Flyway | `backend/` |
-| Giao diện | React + Vite | `frontend/` |
+| Giao diện | React + Vite, hệ thống giao diện "Bento" (`docs/he-thong-giao-dien.md`) | `frontend/` |
 | Dịch vụ học máy | FastAPI (Python, uv) | `ml-service/` |
 | Cơ sở dữ liệu | MySQL 8.4 | `database/`, `backend/src/main/resources/db/migration/` |
 | Triển khai | Docker Compose, GitHub Actions, Caddy | `deploy/staging/`, `.github/workflows/` |
@@ -69,7 +71,7 @@ npm run dev
 
 | Vị trí / Mô-đun | Vấn đề hiện tại | Rủi ro | Kế hoạch xử lý |
 |---|---|---|---|
-| Ảnh sản phẩm | Dữ liệu mẫu không có ảnh: dùng ảnh minh họa theo danh mục (ảnh CC0/public domain qua Openverse, `data/anh-san-pham/`), nhiều sản phẩm cùng danh mục chung 1 ảnh; trang chi tiết ghi rõ là ảnh minh họa | Ảnh có thể không khớp màu, kiểu của sản phẩm | Khi bán thật, admin nhập ảnh riêng cho từng sản phẩm (đã có ô ảnh trong trang quản trị sản phẩm) |
+| Ảnh sản phẩm | 4.191/4.212 sản phẩm mẫu H&M có ảnh thật (1 ảnh mỗi sản phẩm, màu bán nhiều nhất, `frontend/public/anh-hm/`); 21 sản phẩm còn lại và mọi biến thể màu khác dùng chung ảnh đó hoặc ảnh minh họa theo danh mục | Ảnh có thể không khớp màu của biến thể khách đang chọn | Khi bán thật, admin nhập ảnh riêng cho từng sản phẩm (đã có ô ảnh trong trang quản trị sản phẩm) |
 | SonarQube Cloud | Cổng chất lượng mới chỉ để báo cáo, chưa chặn merge | Lỗi mới có thể lọt vào `main` nếu không đọc kết quả | Bắt buộc đọc kết quả trước khi merge (AI_REVIEW, R5); xem lại việc chặn merge ở giai đoạn kiểm thử |
 | Phiên đăng nhập | JWT sống 24 giờ, chưa có refresh token (NFR-03) | Token lộ thì dùng được đến hết hạn | Ngoài phạm vi tiểu luận; ghi vào hướng phát triển |
 | Hạ tầng staging | Máy ảo Azure for Students 4 GB, chạy bằng credit có hạn | Hết credit thì máy dừng, mất môi trường demo | Tắt máy khi không dùng; theo dõi credit trước buổi bảo vệ |
