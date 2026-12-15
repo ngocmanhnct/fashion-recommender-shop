@@ -34,7 +34,7 @@ function HomePage() {
     <div className="home">
       <section className="home-hero">
         <div className="home-hero-text">
-          <p className="eyebrow">Giày · Túi · Phụ kiện</p>
+          <p className="eyebrow">Quần áo · Giày · Túi · Phụ kiện</p>
           <h1>Đồ hợp với bạn, tìm thấy nhanh hơn.</h1>
           <p className="home-hero-lead">
             {total > 0 && `${formatNumber(total)} sản phẩm đang bán. `}
