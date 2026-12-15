@@ -1,0 +1,127 @@
+# Phương án dự phòng A: chạy cả website trên máy Windows của mình, mở ra internet bằng
+# Cloudflare Quick Tunnel (miễn phí, không cần tài khoản, mỗi lần chạy 1 link https mới).
+# Dùng khi máy ảo Azure hết credit. Chạy bằng chay-demo.bat, dừng bằng dung-demo.bat
+# (hướng dẫn: deploy/du-phong/README.md).
+#
+# Khác docker-compose.yml ở gốc repo (máy dev):
+# - Tên dự án riêng "fashionshop-demo": CSDL nằm ở volume riêng, không đụng dữ liệu máy dev.
+# - Không mở cổng MySQL/backend ra máy. Chỉ Caddy mở cổng 8088: /api/* và /actuator/health sang
+#   backend, còn lại sang frontend, nên cả web dùng 1 địa chỉ (giống staging).
+# - Frontend build với VITE_API_BASE_URL="/": trình duyệt gọi API ở chính địa chỉ đang mở
+#   (link tunnel hay http://localhost:8088 đều chạy), không cần build lại khi link đổi.
+# - PUBLIC_URL do chay-demo.bat đặt sau khi tunnel có link; backend dùng nó cho CORS, link quay về
+#   của VNPay và link trong email quên mật khẩu.
+# Secret đọc từ file .env ở gốc repo (cùng file máy dev đang dùng), truyền bằng --env-file.
+name: fashionshop-demo
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: fashionshop
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Thiếu MYSQL_ROOT_PASSWORD trong .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ml-service:
+    build: ../../../ml-service
+    restart: unless-stopped
+    expose:
+      - "8000"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1g
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      DB_HOST: mysql
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  backend:
+    build: ../../../backend
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      DB_HOST: mysql
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      ML_SERVICE_URL: http://ml-service:8000
+      CORS_ALLOWED_ORIGINS: ${PUBLIC_URL:-http://localhost:8088},http://localhost:8088
+      JWT_SECRET: ${JWT_SECRET:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+      VNPAY_RETURN_URL: ${PUBLIC_URL:-http://localhost:8088}/payment/vnpay-return
+      FRONTEND_URL: ${PUBLIC_URL:-http://localhost:8088}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_LOG_LINKS: ${MAIL_LOG_LINKS:-false}
+      # Đứng sau tunnel + Caddy: lấy IP thật của khách từ X-Forwarded-For (VNPay cần vnp_IpAddr).
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: never
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+    depends_on:
+      mysql:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      # Lần chạy đầu với CSDL rỗng nạp 4.212 sản phẩm mẫu H&M (vài phút).
+      start_period: 300s
+
+  frontend:
+    build:
+      context: ../../../frontend
+      args:
+        VITE_API_BASE_URL: /
+    restart: unless-stopped
+    expose:
+      - "80"
+
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    ports:
+      - "8088:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - frontend
+      - backend
+
+  # Quick Tunnel: không cần tài khoản Cloudflare, link dạng https://<chữ ngẫu nhiên>.trycloudflare.com,
+  # đổi mỗi lần container chạy lại. Không tự khởi động lại (restart "no") để link không âm thầm đổi;
+  # link chết thì chạy lại chay-demo.bat.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: "no"
+    command: ["tunnel", "--no-autoupdate", "--url", "http://caddy:80"]
+
+volumes:
+  mysql_data:

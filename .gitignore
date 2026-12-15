@@ -27,3 +27,4 @@ data/anh-san-pham/raw/
 # Dữ liệu H&M tải từ Kaggle: luật cuộc thi cấm chia sẻ lại, chỉ commit kết quả (data/hm/README.md)
 data/hm/raw/
 data/hm/mau/
+deploy/du-phong/may-ca-nhan/link-demo.txt
