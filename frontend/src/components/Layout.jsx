@@ -292,7 +292,7 @@ function SiteFooter() {
       <div className="container footer-grid">
         <div className="footer-brand">
           <p className="brand">Fashion Shop</p>
-          <p>Giày, túi và phụ kiện, kèm gợi ý sản phẩm theo đúng sở thích của bạn.</p>
+          <p>Quần áo, giày, túi và phụ kiện, kèm gợi ý sản phẩm theo đúng sở thích của bạn.</p>
         </div>
         <div>
           <h2 className="footer-title">Mua sắm</h2>
