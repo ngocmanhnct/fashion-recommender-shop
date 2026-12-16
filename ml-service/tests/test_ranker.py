@@ -215,6 +215,9 @@ def test_cases_at_uses_only_the_past():
     assert signals.delivered_orders == 1  # đơn đang giao không tính
     assert signals.purchased_at == {1: cutoff - 10 * DAY, 2: cutoff - 10 * DAY, 3: cutoff - 5 * DAY}
     assert ranker.cases_at(orders, cutoff, cutoff + 7 * DAY)[0].signals.age is None
+    # Chỉ để đo (eval_hm --repurchase): tính cả món mua lại, khách chỉ mua lại cũng được giữ.
+    again = ranker.cases_at(orders, cutoff, cutoff + 7 * DAY, repurchase=True)
+    assert [(c.signals.account_id, c.targets) for c in again] == [(1, {1, 4}), (3, {1})]
 
 
 def test_sample_and_weekly_cutoffs():

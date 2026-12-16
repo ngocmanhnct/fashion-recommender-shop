@@ -335,7 +335,57 @@ def test_data_size_needs_all_products(tmp_path, monkeypatch, capsys):
     with pytest.raises(SystemExit) as exit_info:
         ev.main(["--data-size", "--products", "shoes-bags-accessories"])
     assert exit_info.value.code == 2
-    assert "--data-size chỉ dùng với mọi sản phẩm" in capsys.readouterr().err
+    assert "--data-size và --repurchase chỉ dùng với mọi sản phẩm" in capsys.readouterr().err
+
+
+def test_repurchase_and_data_size_together_rejected(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(ev, "RAW_DIR", tmp_path / "khong-co")
+    with pytest.raises(SystemExit) as exit_info:
+        ev.main(["--data-size", "--repurchase"])
+    assert exit_info.value.code == 2
+    assert "chọn 1 trong --data-size và --repurchase" in capsys.readouterr().err
+
+
+def test_repurchase_report(raw_dir, tmp_path, monkeypatch):
+    monkeypatch.setattr(ev, "RAW_DIR", raw_dir)
+    monkeypatch.setattr(ev, "RESULT_DIR", tmp_path)
+    monkeypatch.setattr(ranker, "MIN_POSITIVES", 1)
+    assert ev.main([*SMALL_RUN, "--repurchase"]) == 0
+    # Ghi tệp riêng, không đè kết quả chính.
+    assert not (tmp_path / "ket-qua.md").exists()
+    report = (tmp_path / ev.REPURCHASE_RESULT).read_text(encoding="utf-8")
+    assert report.startswith("# Đánh giá trên dữ liệu H&M, tính cả sản phẩm mua lại\n")
+    assert "KỂ CẢ món khách đã mua trước đó" in report
+    assert "### Tuần kiểm định 08/09–14/09/2020" in report
+    assert "### Tuần kiểm tra 15/09–21/09/2020 (kết quả)" in report
+    assert "Thử các cấu hình trộn" in report
+    # Chỉ thử cấu hình trộn ở tuần kiểm định.
+    assert report.count("Thử các cấu hình trộn") == 1
+    assert "sản phẩm khách mua trong tuần là món đã mua trước mốc" in report
+    assert "| Mô hình xếp hạng, chỉ món mới (như website) |" in report
+    assert f"| {ev.REBUY} |" in report and f"| {ev.POPULAR_ALL} |" in report
+    assert "| Mô hình + mua lại (" in report
+    assert "Phân nhóm" not in report
+
+
+def test_past_purchases_and_mixed():
+    now = datetime(2020, 9, 15, tzinfo=UTC)
+    signals = ranker.UserSignals(1, now=now)
+    signals.buy(5, now - timedelta(days=20))
+    signals.buy(3, now - timedelta(days=2))
+    signals.buy(4, now - timedelta(days=2))
+    signals.buy(9, now - timedelta(days=40))
+    assert ev.past_purchases(signals, None) == [3, 4, 5, 9]
+    assert ev.past_purchases(signals, 7) == [3, 4]
+    assert ev.past_purchases(signals, 28) == [3, 4, 5]
+    assert ev.past_purchases(ranker.UserSignals(2, now=now), 7) == []
+    rest = list(range(1, 30))
+    mix = ev.mixed([3, 4, 5], rest, 2)
+    assert mix[:2] == [3, 4] and len(mix) == ev.K and len(set(mix)) == ev.K
+    assert 5 in mix  # món thứ 3 vẫn có thể có mặt nhờ phần lấp
+    assert ev.mixed([], [1, 2], 4) == [1, 2]
+    assert "mọi món đã mua" in ev._mix_name(3, None)
+    assert "món mua trong 7 ngày" in ev._mix_name(3, 7)
 
 
 def test_main_without_files(tmp_path, monkeypatch, capsys):
@@ -379,6 +429,7 @@ def test_helpers():
 def test_run_without_orders_and_too_few_customers():
     empty = ev.Shop([], [], {}, {})
     assert ev.run(empty, {}, 50, 10, 1, 10) == "Không có giao dịch nào của khách trong mẫu."
+    assert ev.run_repurchase(empty, {}, 50, 10, 10).startswith("Không có giao dịch")
     articles = ev.load_articles(articles_rows())
     rows = [
         {

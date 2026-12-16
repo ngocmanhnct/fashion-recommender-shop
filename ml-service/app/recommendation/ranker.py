@@ -401,10 +401,12 @@ def cases_at(
     cutoff: datetime,
     until: datetime,
     ages: Mapping[int, int] | None = None,
+    repurchase: bool = False,
 ) -> list[Case]:
     """Khách đã mua trước `cutoff` và mua sản phẩm mới (chưa từng mua) từ `cutoff` đến trước
     `until`; tín hiệu chỉ gồm các đơn trước `cutoff`, tính gợi ý tại `cutoff`. Số đơn Đã giao lấy
-    theo trạng thái hiện tại của đơn (không lưu lúc đơn chuyển trạng thái)."""
+    theo trạng thái hiện tại của đơn (không lưu lúc đơn chuyển trạng thái). `repurchase` = True
+    (chỉ để đo trong eval_hm, như cách chấm của cuộc thi H&M): tính cả sản phẩm mua lại."""
     history: dict[int, list[PastOrder]] = defaultdict(list)
     future: dict[int, set[int]] = defaultdict(set)
     for order in orders:
@@ -425,7 +427,7 @@ def cases_at(
         for order in past:
             for product_id in order.products:
                 signals.buy(product_id, order.created_at)
-        targets = future[account_id] - signals.purchased
+        targets = future[account_id] if repurchase else future[account_id] - signals.purchased
         if targets:
             cases.append(Case(signals, targets))
     return cases
