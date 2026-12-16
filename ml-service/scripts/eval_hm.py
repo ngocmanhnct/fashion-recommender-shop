@@ -54,6 +54,7 @@ Chạy trong ml-service/ (không cần MySQL; đọc hết tệp 3,5 GB mất v�
     uv run python -m scripts.eval_hm
     uv run python -m scripts.eval_hm --products shoes-bags-accessories
     uv run python -m scripts.eval_hm --data-size
+    uv run python -m scripts.eval_hm --repurchase   (tính cả mua lại, ghi data/hm/ket-qua-mua-lai.md)
 Đọc articles.csv, customers.csv, transactions_train.csv (hoặc tệp .zip của từng tệp) trong
 data/hm/raw, ghi kết quả vào data/hm/ket-qua.md (chỉ giày, túi, phụ kiện:
 data/hm/ket-qua-giay-tui-phu-kien.md).
@@ -83,7 +84,7 @@ from sklearn.metrics import adjusted_rand_score
 from threadpoolctl import threadpool_limits
 
 from app.recommendation import ranker
-from app.recommendation.data import Order
+from app.recommendation.data import Order, UserSignals
 from app.recommendation.evaluate import K
 from app.recommendation.features import CatalogItem, ItemVectors
 from app.recommendation.model import DEFAULT_WEIGHTS, Recommender, Weights
@@ -131,6 +132,13 @@ PART_SIZES = (2, 5, 10, 25)
 VALIDATION_WEEKS = 3
 """--data-size: số tuần kiểm định ngay trước tuần kiểm tra."""
 DATA_SIZE_RESULT = "ket-qua-luong-du-lieu.md"
+REPURCHASE_RESULT = "ket-qua-mua-lai.md"
+REPURCHASE_SLOTS = (1, 2, 3, 4, 6, 8, 10)
+"""Số chỗ (trên K) dành cho món khách đã mua, thử trên tuần kiểm định (--repurchase)."""
+REPURCHASE_WINDOWS = (7, 14, 28, None)
+"""Chỉ gợi ý lại món mua trong chừng này ngày trước mốc (None = mọi món đã mua)."""
+REBUY = "Mua lại món mua gần nhất (không mô hình)"
+POPULAR_ALL = f"Bán chạy {REC_HOLDOUT_DAYS} ngày trước mốc, kể cả món đã mua"
 TOP_TYPES = 10
 """Số loại hàng nhiều lượt mua nhất ghi trong phần mô tả dữ liệu."""
 
@@ -633,6 +641,193 @@ def evaluate_recommendations(
     return lines
 
 
+# ---- tính cả mua lại (--repurchase) ----
+
+
+def past_purchases(signals: UserSignals, window_days: int | None) -> list[int]:
+    """Món khách đã mua (trong `window_days` ngày trước lúc gợi ý, None = mọi món), mua gần nhất
+    trước; cùng lúc thì mã nhỏ trước."""
+    since = (
+        signals.now - timedelta(days=window_days)
+        if window_days is not None and signals.now is not None
+        else None
+    )
+    bought = [(at, p) for p, at in signals.purchased_at.items() if since is None or at >= since]
+    return [p for _, p in sorted(bought, key=lambda x: (-x[0].timestamp(), x[1]))]
+
+
+def mixed(first: list[int], rest: list[int], slots: int) -> list[int]:
+    """Tối đa `slots` món đầu của `first`, rồi lấp bằng `rest` (bỏ trùng) cho đủ K."""
+    picked = first[:slots]
+    seen = set(picked)
+    return picked + [p for p in rest if p not in seen][: K - len(picked)]
+
+
+def _mix_name(slots: int, window: int | None) -> str:
+    """Tên cách gợi ý trộn mua lại với mô hình."""
+    days = "mọi món đã mua" if window is None else f"món mua trong {window} ngày"
+    return f"Mô hình + mua lại ({slots}/{K} chỗ, {days})"
+
+
+def repurchase_share(cases: list[Case]) -> str:
+    """1 câu: bao nhiêu lượt mua sau mốc là món khách đã mua trước đó."""
+    again = sum(len(c.targets & c.signals.purchased) for c in cases)
+    total = sum(len(c.targets) for c in cases)
+    only = sum(1 for c in cases if c.targets <= c.signals.purchased)
+    return (
+        f"{_percent(again / max(total, 1))} sản phẩm khách mua trong tuần là món đã mua trước mốc; "
+        f"{_percent(only / max(len(cases), 1))} khách chỉ mua lại món cũ."
+    )
+
+
+def repurchase_week(
+    shop: Shop,
+    model: Recommender,
+    learned: ranker.Ranker | None,
+    cases: list[Case],
+    cutoff: datetime,
+    rounds: int,
+    chosen: tuple[int, int | None] | None,
+) -> tuple[list[str], tuple[int, int | None]]:
+    """Bảng so sánh trên 1 tuần (tính cả mua lại) và cấu hình trộn dùng. `chosen` = None: thử
+    mọi cấu hình trộn và chọn cấu hình tỷ lệ trúng cao nhất (chỉ làm trên tuần kiểm định)."""
+    popular = recent_popular(shop.orders, cutoff, REC_HOLDOUT_DAYS)
+    weights_name = RANKER if learned is not None else FORMULA
+    cache: dict[int, list[int]] = {}
+
+    def base(case: Case) -> list[int]:
+        key = case.signals.account_id
+        if key not in cache:
+            cache[key] = _ids(model, case, DEFAULT_WEIGHTS, learned)
+        return cache[key]
+
+    lines = [_training_note(learned, cutoff), "", repurchase_share(cases), ""]
+    if chosen is None:
+        results = []
+        for window in REPURCHASE_WINDOWS:
+            for slots in REPURCHASE_SLOTS:
+                hit, _, _ = case_scores(
+                    cases,
+                    lambda c, s=slots, w=window: mixed(past_purchases(c.signals, w), base(c), s),
+                )
+                results.append((_mean(hit), -slots, slots, window))
+        results.sort(key=lambda r: (-r[0], -r[1]))
+        chosen = (results[0][2], results[0][3])
+        lines += [
+            "Thử các cấu hình trộn (5 cấu hình tốt nhất):",
+            "",
+            "| Cấu hình | Tỷ lệ trúng |",
+            "|---|---:|",
+            *[f"| {_mix_name(s, w)} | {_percent(h)} |" for h, _, s, w in results[:5]],
+            "",
+        ]
+    slots, window = chosen
+    methods: dict[str, Callable[[Case], list[int]]] = {
+        _mix_name(slots, window): lambda c: mixed(
+            past_purchases(c.signals, window), base(c), slots
+        ),
+        f"{weights_name.split(' (')[0]}, chỉ món mới (như website)": base,
+        REBUY: lambda c: mixed(past_purchases(c.signals, None), popular, K),
+        POPULAR_ALL: lambda c: popular[:K],
+    }
+    lines += compare(cases, methods, rounds, len(shop.items))
+    return lines, chosen
+
+
+def evaluate_repurchase(shop: Shop, ages: dict[int, int], rounds: int, max_cases: int) -> list[str]:
+    """Tuần kiểm định (chọn cấu hình trộn) và tuần kiểm tra, tính cả sản phẩm mua lại. Mô hình
+    xếp hạng học y như website (chỉ món mới); món mua lại chỉ được trộn vào đầu danh sách."""
+    end = max(o.created_at for o in shop.orders) + timedelta(days=1)
+    test_cutoff = end - timedelta(days=REC_HOLDOUT_DAYS)
+    validation_cutoff = test_cutoff - timedelta(days=REC_HOLDOUT_DAYS)
+    vectors = ItemVectors(shop.items)
+    bands = ranker.age_bands(ages)
+    weeks: dict[datetime, ranker.WeekExamples] = {}
+    lines: list[str] = []
+    chosen: tuple[int, int | None] | None = None
+    cutoffs = ranker.weekly_cutoffs(test_cutoff, ranker.TRAINING_WEEKS + 1)
+    for cutoff, model, _, week in ranker.training_weeks(
+        vectors, shop.items, shop.orders, ages, cutoffs, max_cases, SEED
+    ):
+        weeks[cutoff] = week
+        _progress(f"Tuần {cutoff:%d/%m}: {week.cases} khách, {week.positives} lượt mua trúng")
+        if cutoff != validation_cutoff:
+            continue
+        learned = ranker.fit([weeks[c] for c in ranker.weekly_cutoffs(cutoff) if c in weeks])
+        cases = by_time(
+            ranker.sample(
+                ranker.cases_at(shop.orders, cutoff, test_cutoff, ages, repurchase=True),
+                max_cases,
+                SEED,
+            )
+        )
+        table, chosen = repurchase_week(shop, model, learned, cases, cutoff, rounds, None)
+        lines += [
+            f"### Tuần kiểm định {cutoff:%d/%m}–{test_cutoff - timedelta(days=1):%d/%m/%Y}",
+            "",
+            (
+                f"Đánh giá {_decimal(len(cases), 0)} khách. Tuần này chỉ dùng để chọn số chỗ "
+                "dành cho món mua lại, không phải kết quả."
+            ),
+            "",
+            *table,
+        ]
+    learned = ranker.fit([weeks[c] for c in ranker.weekly_cutoffs(test_cutoff) if c in weeks])
+    model = ranker.model_at(vectors, shop.items, shop.orders, test_cutoff, bands)
+    cases = by_time(
+        ranker.sample(
+            ranker.cases_at(shop.orders, test_cutoff, end, ages, repurchase=True), max_cases, SEED
+        )
+    )
+    _progress(f"Tuần kiểm tra {test_cutoff:%d/%m}: {len(cases)} khách")
+    table, _ = repurchase_week(
+        shop, model, learned, cases, test_cutoff, rounds, chosen or (REPURCHASE_SLOTS[0], None)
+    )
+    lines += [
+        "",
+        f"### Tuần kiểm tra {test_cutoff:%d/%m}–{end - timedelta(days=1):%d/%m/%Y} (kết quả)",
+        "",
+        (
+            f"Mô hình thấy đến hết {test_cutoff - timedelta(days=1):%d/%m/%Y}, đoán "
+            f"{REC_HOLDOUT_DAYS} ngày sau; đánh giá {_decimal(len(cases), 0)} khách; K = {K}; "
+            f"cấu hình trộn chọn ở tuần kiểm định."
+        ),
+        "",
+        *table,
+    ]
+    return lines
+
+
+def run_repurchase(
+    shop: Shop, ages: dict[int, int], per_mille: int, rounds: int, max_cases: int
+) -> str:
+    """Báo cáo Markdown của cách đo tính cả mua lại (không có phần phân nhóm)."""
+    if not shop.orders:
+        return "Không có giao dịch nào của khách trong mẫu."
+    started = time.perf_counter()
+    parts = [
+        "# Đánh giá trên dữ liệu H&M, tính cả sản phẩm mua lại",
+        "",
+        (
+            "Số phụ, khác cách đo chính (ket-qua.md, chỉ sản phẩm mới): ở đây trúng = ít nhất 1 "
+            f"trong {K} sản phẩm gợi ý được mua trong {REC_HOLDOUT_DAYS} ngày sau mốc, KỂ CẢ món "
+            "khách đã mua trước đó (như cách chấm của cuộc thi H&M). Khách đánh giá: khách có "
+            "lịch sử mua và mua bất kỳ món nào trong tuần. Mô hình xếp hạng học y như website "
+            '(chỉ món mới); "Mô hình + mua lại" đặt vài món khách mua gần nhất lên đầu rồi lấp '
+            "bằng gợi ý của mô hình. Website hiện không gợi ý lại món đã mua."
+        ),
+        "",
+        summary(shop, ages, per_mille),
+        "",
+        "## Gợi ý sản phẩm, tính cả mua lại",
+        "",
+        *evaluate_repurchase(shop, ages, rounds, max_cases),
+        "",
+        f"Thời gian chạy (sau khi đọc tệp): {_decimal(time.perf_counter() - started, 0)} giây.",
+    ]
+    return "\n".join(parts)
+
+
 # ---- cần bao nhiêu dữ liệu (--data-size) ----
 
 
@@ -1059,6 +1254,12 @@ def main(argv: list[str] | None = None) -> int:
         help="chỉ đo cần bao nhiêu dữ liệu để mô hình xếp hạng hơn công thức (chia mẫu thành phần "
         f"nhỏ, chỉ tuần kiểm định), ghi {DATA_SIZE_RESULT}",
     )
+    parser.add_argument(
+        "--repurchase",
+        action="store_true",
+        help="chỉ đo gợi ý tính cả sản phẩm mua lại (như cách chấm của cuộc thi), ghi "
+        f"{REPURCHASE_RESULT}",
+    )
     args = parser.parse_args(argv)
     # Chọn bằng phép so sánh, không tra dict bằng chuỗi dòng lệnh: tên tệp kết quả và nhãn trong
     # báo cáo luôn là hằng số của SCOPES (SonarQube theo dõi giá trị dòng lệnh, issue #142).
@@ -1074,8 +1275,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--sample phải từ 1 đến 1000 (phần nghìn khách)")
     if min(rounds, stability_rounds, max_cases) < 1:
         parser.error("--rounds, --stability-rounds và --max-cases phải từ 1 trở lên")
-    if args.data_size and scope is not ALL_PRODUCTS:
-        parser.error("--data-size chỉ dùng với mọi sản phẩm")
+    if (args.data_size or args.repurchase) and scope is not ALL_PRODUCTS:
+        parser.error("--data-size và --repurchase chỉ dùng với mọi sản phẩm")
+    if args.data_size and args.repurchase:
+        parser.error("chọn 1 trong --data-size và --repurchase")
     try:
         _progress("Đọc articles.csv")
         with open_csv(RAW_DIR, "articles") as rows:
@@ -1094,9 +1297,17 @@ def main(argv: list[str] | None = None) -> int:
     with threadpool_limits(limits=1):
         if args.data_size:
             report = evaluate_data_size(shop, ages, sample, rounds)
+        elif args.repurchase:
+            report = run_repurchase(shop, ages, sample, rounds, max_cases)
         else:
             report = run(shop, ages, sample, rounds, stability_rounds, max_cases, scope)
-    result_file = RESULT_DIR / (DATA_SIZE_RESULT if args.data_size else scope.result_name)
+    if args.data_size:
+        result_name = DATA_SIZE_RESULT
+    elif args.repurchase:
+        result_name = REPURCHASE_RESULT
+    else:
+        result_name = scope.result_name
+    result_file = RESULT_DIR / result_name
     result_file.parent.mkdir(parents=True, exist_ok=True)
     with result_file.open("w", encoding="utf-8", newline="\n") as handle:
         handle.write(report + "\n")
