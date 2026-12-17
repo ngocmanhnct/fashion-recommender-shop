@@ -124,7 +124,7 @@ class PaymentIntegrationTest {
 
     String url = paymentUrl(account, order.id);
     Map<String, String> sent = queryOf(url);
-    assertThat(url).startsWith("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?");
+    assertThat(url).startsWith("https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html?");
     assertThat(sent)
         .containsEntry("vnp_Amount", "43000000")
         .containsEntry("vnp_TmnCode", "TESTCODE")
