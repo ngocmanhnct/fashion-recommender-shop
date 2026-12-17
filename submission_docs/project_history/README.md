@@ -1,11 +1,11 @@
 # Lịch sử dự án (project_history)
 
-Xuất lại ngày 11/12/2026 (sau khi merge PR #206; bản đầu xuất 06/11/2026) từ GitHub REST API của repo `ngocmanhnct/fashion-recommender-shop`.
+Xuất lại ngày 17/12/2026 (sau khi merge PR #216; các bản trước xuất 06/11 và 11/12/2026) từ GitHub REST API của repo `ngocmanhnct/fashion-recommender-shop`.
 
 | File | Nội dung | Số dòng |
 |---|---|---|
-| `pr_history.json` | Mọi pull request: số, tiêu đề, trạng thái, người tạo, nhánh, lúc tạo, lúc merge, lúc đóng | 142 PR: 125 đã merge, 10 đóng không merge (#1 của sinh viên, còn lại là PR Dependabot được thay bằng bản mới hơn hoặc không hợp: #116, #148, #156–#159, #173, #174, #194), 7 PR Dependabot đang mở (#191–#193, #195–#197, #200) |
-| `cicd_runs.json` | Mọi lần chạy GitHub Actions: workflow, sự kiện, nhánh, commit, kết quả | 362 lần: 316 lần workflow CI (282 thành công, 17 thất bại, 17 bị hủy) và 46 lần Dependabot |
+| `pr_history.json` | Mọi pull request: số, tiêu đề, trạng thái, người tạo, nhánh, lúc tạo, lúc merge, lúc đóng | 153 PR: 138 đã merge, 14 đóng không merge (#1 của sinh viên, còn lại là PR Dependabot được thay bằng bản mới hơn hoặc không hợp: #116, #148, #156–#159, #173, #174, #191, #193, #194, #196, #200), 1 PR đang mở lúc xuất (#217, chính PR cập nhật các file này) |
+| `cicd_runs.json` | Mọi lần chạy GitHub Actions: workflow, sự kiện, nhánh, commit, kết quả | 404 lần: 346 lần workflow CI (301 thành công, 21 thất bại, 23 bị hủy, 1 đang chạy lúc xuất) và 58 lần Dependabot. 5 lần thất bại từ 16/12 chỉ do job Deploy staging không SSH được vì máy ảo đang tắt (các job kiểm tra đều xanh) |
 | `bug_tracker.json` | Mọi issue có nhãn `bug`, kèm nội dung theo mẫu báo lỗi (mức độ, thành phần, cách tái hiện, nguyên nhân) | 64 issue, đã đóng 64, không còn issue lỗi nào mở |
 
 GitHub chỉ còn giữ các lần chạy từ 11/10/2026; các lần chạy CI sớm hơn (Tuần 4) không còn trên GitHub nên không có trong file.
@@ -26,7 +26,7 @@ Workflow `.github/workflows/ci.yml` chạy trên mỗi PR vào `main` và mỗi 
 
 Workflow `rollback.yml` chạy tay để đưa staging về image của một commit cũ. Mọi thay đổi vào `main` đi qua PR và phải xanh các job bắt buộc.
 
-Số lần deploy staging thành công từ 22/10 đến 11/12/2026: 90 (50 đến 06/11, thêm 40 từ 06/11 đến 11/12) (đếm job Deploy staging có kết quả success; chi tiết theo tuần ở `PROGRESS_LOG.MD`).
+Số lần deploy staging thành công từ 22/10 đến 17/12/2026: 94 (50 đến 06/11, 40 từ 06/11 đến 11/12, 4 từ 11/12 đến 15/12; từ 16/12 máy ảo tắt nên job deploy báo lỗi kết nối) (đếm job Deploy staging có kết quả success; chi tiết theo tuần ở `PROGRESS_LOG.MD`).
 
 ## Lỗi theo mức độ
 

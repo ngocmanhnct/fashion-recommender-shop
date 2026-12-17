@@ -15,8 +15,9 @@ bên dưới), để hàng trên website và số đo ngoại tuyến cùng mộ
   `data/hm/mau/` nằm trong `.gitignore`); ngoại lệ duy nhất là danh mục sản phẩm của website (cuối
   tệp này). Kết quả đánh giá chỉ có số tổng hợp: `ket-qua.md` (mẫu 5% khách),
   `ket-qua-toan-bo.md` (toàn bộ khách), `ket-qua-giay-tui-phu-kien.md` (toàn bộ khách, chỉ giày,
-  túi, phụ kiện) và `ket-qua-luong-du-lieu.md` (cần bao nhiêu dữ liệu để mô hình xếp hạng hơn công
-  thức, mẫu 5% khách).
+  túi, phụ kiện), `ket-qua-luong-du-lieu.md` (cần bao nhiêu dữ liệu để mô hình xếp hạng hơn công
+  thức, mẫu 5% khách) và `ket-qua-mua-lai.md`, `ket-qua-mua-lai-mau-5.md` (số phụ tính cả món khách
+  mua lại, toàn bộ khách và mẫu 5%).
 - Nội dung: lịch sử mua thật của khách H&M (cửa hàng và trực tuyến) từ 20/09/2018 đến 22/09/2020;
   `articles.csv` có loại hàng, màu, mô tả của từng sản phẩm; `customers.csv` có tuổi khách. Mã khách
   đã được băm, giá đã được quy đổi về thang riêng (không phải tiền thật).
@@ -81,19 +82,34 @@ bên dưới), để hàng trên website và số đo ngoại tuyến cùng mộ
    viên thì mô hình xếp hạng kém công thức (−1,6 và −1,2 điểm %), 2.285 lượt thì ngang (+0,1, khoảng
    tin cậy chứa 0), 6.067 lượt thì hơn rõ (+2,0, từ +1,3 đến +2,6), nên ngưỡng đặt ở 5.000.
 
+7. Số phụ, tính cả món khách mua lại (16/12/2026, chỉ để đo, website vẫn không gợi ý lại món đã
+   mua):
+
+   ```powershell
+   uv run python -m scripts.eval_hm --sample 1000 --repurchase
+   ```
+
+   Cách chấm của cuộc thi H&M: trúng khi khách mua bất kỳ món nào trong 10 món gợi ý, kể cả món đã
+   mua trước đó. Ghi `ket-qua-mua-lai.md` (bản mẫu 5% đổi tên thành `ket-qua-mua-lai-mau-5.md`).
+   Toàn bộ khách, tuần kiểm tra: mô hình xếp hạng cộng các món khách mua trong 28 ngày gần nhất
+   trúng 20,9%, bán chạy 7 ngày kể cả món đã mua 11,9%. Tập khách đánh giá khác với số chính nên
+   không so trực tiếp với 15,7%.
+
 ## Giới hạn
 
 - Giá đã được quy đổi nên M (tổng chi) chỉ so sánh tương đối giữa các khách.
 - Không có mã hóa đơn: 1 khách, 1 ngày, 1 kênh bán được coi là 1 đơn.
 - Không có lượt xem, giỏ hàng, khảo sát: phần gợi ý cho khách mới (khởi động lạnh bằng khảo sát)
   vẫn chỉ đánh giá được trên dữ liệu mô phỏng. Cả bộ là 1 hãng nên không có khối thương hiệu.
-- Sản phẩm của H&M chủ yếu là quần áo, cửa hàng của dự án bán giày, túi, phụ kiện. Phần giày, túi,
-  phụ kiện của H&M (7,4% lượt mua) được đánh giá riêng ở `ket-qua-giay-tui-phu-kien.md`. Nhóm
+- Sản phẩm của H&M chủ yếu là quần áo. Trước 04/12/2026 cửa hàng chỉ bán giày, túi, phụ kiện nên
+  phần này của H&M (7,4% lượt mua) được đánh giá riêng ở `ket-qua-giay-tui-phu-kien.md`; từ
+  04/12/2026 cửa hàng bán cả quần áo, nên số chính trên toàn bộ sản phẩm (`ket-qua-toan-bo.md`)
+  gần với cửa hàng hơn. Nhóm
   Accessories của H&M có cả trang sức (khuyên tai, vòng cổ), website không bán; vớ H&M xếp vào
   nhóm khác nên không có trong phần này. Kết quả cho thấy thuật toán chạy được trên hành vi mua
   thật; áp dụng cho cửa hàng thật thì hệ thống tự học lại trên dữ liệu của cửa hàng đó.
-- Mô hình không dùng ảnh sản phẩm (cửa hàng chỉ có ảnh minh họa theo danh mục). Thêm vector ảnh vào
-  phần gợi ý theo nội dung là hướng mở rộng khi có ảnh thật của từng sản phẩm.
+- Mô hình không dùng ảnh sản phẩm. Từ 10/12/2026 sản phẩm mẫu đã có ảnh thật (1 ảnh mỗi sản
+  phẩm), nên thêm vector ảnh vào phần gợi ý theo nội dung là hướng mở rộng làm được, chưa làm.
 
 ## Danh mục sản phẩm của website (từ 04/12/2026)
 
@@ -122,7 +138,8 @@ bên dưới), để hàng trên website và số đo ngoại tuyến cùng mộ
 - Ảnh thật (từ 10/12/2026, Mạnh chọn): mỗi sản phẩm 1 ảnh của màu bán nhiều nhất, lấy từ thư
   mục `images/` của cuộc thi (cùng luật 7A/7B), thu vào khung vuông 480 px WebP ở
   `frontend/public/anh-hm/<article_id>.webp`, đường dẫn ghi vào `imageUrls` của
-  `hm-catalog.json`. Sản phẩm không màu nào có ảnh thì vẫn hiện ảnh minh họa CC0 theo danh mục.
+  `hm-catalog.json`. 21 sản phẩm không màu nào có ảnh thì hiện ảnh minh họa CC0 theo danh mục, hoặc hình vẽ SVG với
+  danh mục quần áo (chưa có ảnh minh họa).
   Dựng lại (ở gốc repo, cần khóa API Kaggle, xem đầu script):
 
   ```powershell
