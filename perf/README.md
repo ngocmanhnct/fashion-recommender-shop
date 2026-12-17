@@ -13,6 +13,10 @@ Trên staging dùng `--read-only` (chỉ đọc, không đăng nhập).
 
 ## Kết quả đo ngày 04/11/2026
 
+Đây là lần đo duy nhất, trước 2 thay đổi lớn: danh mục mẫu H&M 4.212 sản phẩm (04/12/2026, thay
+bộ Tiki 1.050 sản phẩm) và giao diện "Bento" (10/12/2026). Chưa đo lại sau 2 thay đổi này, nên số
+dưới đây chỉ đúng cho bản code lúc đó; các mục đã sửa về Lighthouse nói về giao diện cũ.
+
 ### Môi trường
 
 - Code: `main` tại commit `2e70260`. Backend chạy file jar, ml-service chạy uvicorn, MySQL 8.4 trong Docker.
@@ -46,8 +50,8 @@ khách nghỉ 0,5–1,5 giây giữa 2 thao tác. Số đo lấy trong 180 giây
   gợi ý đổi trong khoảng 7,4 s sau thao tác rõ ý (chỉ tiêu ≤ 10 s) và khoảng 34 s sau lượt xem
   (chỉ tiêu ≤ 1 phút).
 
-Chưa đo: staging thật qua internet. Mạnh có thể tự chạy chế độ chỉ đọc từ máy mình (tốn vài MB
-dữ liệu, không tạo đơn):
+Chưa đo: staging thật qua internet. Có thể chạy chế độ chỉ đọc từ máy cá nhân khi máy ảo staging
+đang bật (tốn vài MB dữ liệu, không tạo đơn):
 `node perf/tai-dong-thoi.mjs --base https://fashionshop-staging.eastasia.cloudapp.azure.com --read-only --users 50 --duration 120`
 
 ### Lighthouse Accessibility (KPI K8: ≥ 90 mỗi trang)

@@ -1,9 +1,12 @@
 # Ảnh minh họa theo danh mục
 
-Danh mục mẫu (H&M, trước đây Tiki) không kèm ảnh, và không dùng ảnh của H&M hay Tiki. Sản phẩm chưa có ảnh riêng hiện ảnh minh
-họa của danh mục: ảnh **CC0 hoặc public domain** lấy qua [Openverse](https://openverse.org), mỗi
-danh mục 1 đến 5 ảnh (tối đa 8). Mỗi sản phẩm luôn hiện cùng 1 ảnh, chọn theo mã sản phẩm. Danh
-mục chưa có ảnh vẫn hiện hình vẽ SVG như trước. Trang chi tiết sản phẩm ghi rõ "Ảnh minh họa theo
+Từ 10/12/2026, 4.191/4.212 sản phẩm mẫu H&M có ảnh thật lấy từ dữ liệu cuộc thi H&M (xem
+`data/hm/README.md`, `frontend/public/anh-hm/`). Thư mục này lo phần còn lại: sản phẩm chưa có ảnh
+riêng (21 sản phẩm H&M, toàn bộ bộ Tiki cũ, sản phẩm admin thêm mà chưa có ảnh) hiện ảnh minh
+họa của danh mục, là ảnh **CC0 hoặc public domain** lấy qua [Openverse](https://openverse.org), mỗi
+danh mục 1 đến 5 ảnh (tối đa 8). Không dùng ảnh của Tiki. Mỗi sản phẩm luôn hiện cùng 1 ảnh, chọn theo mã sản phẩm. Danh
+mục chưa có ảnh vẫn hiện hình vẽ SVG như trước: 42 danh mục trong bảng cuối tệp có ảnh, 20 danh
+mục quần áo thêm ngày 04/12/2026 chưa có ảnh minh họa (sản phẩm H&M của chúng đã có ảnh thật). Trang chi tiết sản phẩm ghi rõ "Ảnh minh họa theo
 danh mục".
 
 ## Giấy phép

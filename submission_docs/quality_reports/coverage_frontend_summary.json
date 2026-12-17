@@ -20,9 +20,9 @@
   },
   "branches": {
    "total": 1997,
-   "covered": 1647,
+   "covered": 1646,
    "skipped": 0,
-   "pct": 82.47
+   "pct": 82.42
   },
   "branchesTrue": {
    "total": 0,
@@ -1586,9 +1586,9 @@
   },
   "branches": {
    "total": 10,
-   "covered": 10,
+   "covered": 9,
    "skipped": 0,
-   "pct": 100
+   "pct": 90
   }
  },
  "frontend/src/hooks/useSurveyState.js": {

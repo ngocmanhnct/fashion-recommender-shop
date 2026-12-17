@@ -15,9 +15,10 @@ Thư mục này chuẩn bị sẵn 2 cách thay thế, **chưa chạy**, chỉ d
 **Đề xuất:** dùng A cho buổi báo cáo và bảo vệ. Chỉ làm B nếu Khoa hay GVHD cần link staging chạy
 liên tục.
 
-**Việc nên làm ngay khi Azure còn credit (khoảng 10 phút máy bật):** lấy 1 bản sao lưu CSDL staging
-về máy (mục 0). Có bản này thì A hay B đều có đúng dữ liệu đang demo (tài khoản demo, đơn hàng,
-nhóm khách).
+**Bản sao lưu CSDL staging:** đã lấy về máy ngày 15/12/2026 theo mục 0 (`D:\fashionshop-sao-luu\`,
+file `fashionshop-20261215-075615.sql.gz` và `staging.env`). Có bản này thì A hay B đều có đúng dữ
+liệu đang demo (tài khoản demo, đơn hàng, nhóm khách). Muốn bản mới hơn thì làm lại mục 0 khi Azure
+còn credit.
 
 ---
 
@@ -114,8 +115,10 @@ nap-sao-luu.bat D:\fashionshop-sao-luu\fashionshop-20261214-160501.sql.gz
   staging (đang tắt) và không tới máy mình. Hệ quả duy nhất: nếu khách trả tiền xong mà **đóng tab
   trước khi quay về** web thì đơn không tự chuyển sang Đã thanh toán; sau 30 phút đơn tự hủy như
   đơn chưa trả. Khi demo thì cứ để trang tự quay về là đủ.
-- Lỗi VNPay mã 71 (website chưa được duyệt, ngày 14/12) **không liên quan** đến cách chạy này:
-  `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` vẫn lấy từ `.env`. Chưa có mã mới thì demo bằng COD.
+- Mã website VNPay: `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` vẫn lấy từ `.env`. Từ 17/12/2026
+  (PR #216) backend dùng môi trường test mới `sandbox.vnpaytest.vn`; mã đăng ký trên trang cũ
+  `sandbox.vnpayment.vn` báo lỗi 71 (lỗi gặp ngày 14/12). Chưa có mã cho môi trường mới thì demo
+  bằng COD.
 - Email quên mật khẩu: link trong email dùng `FRONTEND_URL = <link tunnel>`, chỉ đúng trong lần
   chạy đó.
 
@@ -244,7 +247,7 @@ chờ `/actuator/health` trả UP. Lần đầu nạp danh mục mẫu mất và
 scp -i "%KEY%" D:\fashionshop-sao-luu\fashionshop-20261214-160501.sql.gz azureuser@13.212.10.5:fashionshop/backup/
 ```
 
-2. VNPay sandbox (khi đăng nhập được trang quản trị): đổi IPN URL thành
+2. VNPay môi trường test (`sandbox.vnpaytest.vn`, trang quản trị của mã website đang dùng): đổi IPN URL thành
    `https://13-212-10-5.sslip.io/api/payments/vnpay/ipn`. Return URL tự đúng theo `STAGING_DOMAIN`.
 3. UptimeRobot: sửa URL 2 monitor sang tên miền mới.
 4. `README.md` ở gốc repo (dòng Staging) và tài liệu nộp Khoa nhắc link staging: đổi sang link mới.
