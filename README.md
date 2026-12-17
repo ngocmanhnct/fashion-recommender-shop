@@ -17,7 +17,7 @@ Website thương mại điện tử (danh mục sản phẩm H&M, trước 04/12
 | Dịch vụ học máy | FastAPI (Python, uv) | `ml-service/` |
 | Cơ sở dữ liệu | MySQL 8.4 | `database/`, `backend/src/main/resources/db/migration/` |
 | Triển khai | Docker Compose, GitHub Actions, Caddy | `deploy/staging/`, `.github/workflows/` |
-| Tài liệu | Đặc tả, coding convention, Postman | `docs/` |
+| Tài liệu | Đặc tả, coding convention, hệ thống giao diện, Postman, báo cáo tuần | `docs/` |
 | Hồ sơ nộp Khoa | Theo checklist của Khoa | `submission_docs/` |
 
 ## 1. Môi trường triển khai thực tế
@@ -55,6 +55,10 @@ cd frontend
 npm install
 npm run dev
 ```
+
+**Chạy cả cụm bằng Docker (không cần cài JDK, Node, uv):** sau bước 1, chạy `docker compose up -d --build --wait` ở gốc repo, mở http://localhost:3000 (backend ở cổng 8080). Tắt backend, ml-service đang chạy trên máy trước để không trùng cổng.
+
+**Dữ liệu khách mô phỏng (để thấy gợi ý và phân nhóm):** trong `ml-service/`, đặt `SIM_DEMO_PASSWORD` rồi chạy `uv run python -m app.simulation`: sinh khoảng 300 khách `@mophong.test` và 6 tài khoản demo (`demo.vip`, `demo.tietkiem`, `demo.ngungmua`, `demo.chixem`, `demo.khaosat`, `demo.moi`). Chi tiết ở [ml-service/README.md](ml-service/README.md).
 
 **Kiểm thử:**
 - Backend: `.\mvnw.cmd verify` trong `backend/` (dùng CSDL riêng `fashionshop_test`, có báo cáo JaCoCo).

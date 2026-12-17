@@ -1,16 +1,28 @@
-# React + Vite
+# frontend: giao diện React
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + Vite (JavaScript), định tuyến bằng `react-router` v8, gọi backend qua axios (`src/services/apiClient.js`, địa chỉ lấy từ `VITE_API_BASE_URL`, mặc định `http://localhost:8080`). Giao diện theo hệ thống "Bento" (`docs/he-thong-giao-dien.md`): mọi màu, chữ, bo góc là biến ở đầu `src/index.css`.
 
-Currently, two official plugins are available:
+## Cấu trúc `src/`
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Thư mục              | Nội dung                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `pages/`             | Mỗi tệp 1 trang: trang chủ (gợi ý, "Vì bạn vừa xem"), sản phẩm, giỏ hàng, thanh toán, đơn hàng, khảo sát, yêu thích, ưu đãi, hồ sơ... |
+| `pages/admin/`       | Trang quản trị: bảng điều khiển, sản phẩm, danh mục, thương hiệu, đơn hàng, khách hàng, phân nhóm, mã giảm giá, hiệu quả gợi ý        |
+| `components/`        | Thành phần dùng chung (`Layout`, `RecommendationGrid`, `SurveyNotice`, `BoughtTogether`...)                                           |
+| `context/`, `hooks/` | Đăng nhập (`useAuth`), giỏ hàng (`useCart`), trạng thái khảo sát                                                                      |
+| `services/`          | Gọi API, lưu trữ trình duyệt (token, giỏ của khách chưa đăng nhập)                                                                    |
 
-## React Compiler
+## Lệnh (trong `frontend/`)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```powershell
+npm install
+npm run dev              # http://localhost:5173, cần backend đang chạy
+npx prettier --write .   # format
+npx eslint .             # lint
+npm test                 # Vitest (tests/), không cần backend
+npm run test:coverage    # kèm độ phủ: coverage/index.html
+npm run test:e2e         # Playwright (e2e/), cần cả cụm: docker compose up -d --build --wait
+npm run build            # bản build vào dist/
+```
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+`VITE_API_BASE_URL` được đóng vào JS lúc build; bản Docker và staging đặt qua build arg.
