@@ -27,12 +27,12 @@ describe('goToVnPay', () => {
   afterEach(() => api.restore());
 
   it('chuyển sang trang VNPay khi lấy được đường dẫn', async () => {
-    api = mockApi(() => ({ data: { paymentUrl: 'https://sandbox.vnpayment.vn/pay' } }));
+    api = mockApi(() => ({ data: { paymentUrl: 'https://sandbox.vnpaytest.vn/pay' } }));
     const assign = vi.fn();
     vi.spyOn(window, 'location', 'get').mockReturnValue({ assign });
     const navigate = vi.fn();
     await goToVnPay(12, navigate);
-    expect(assign).toHaveBeenCalledWith('https://sandbox.vnpayment.vn/pay');
+    expect(assign).toHaveBeenCalledWith('https://sandbox.vnpaytest.vn/pay');
     expect(navigate).not.toHaveBeenCalled();
   });
 

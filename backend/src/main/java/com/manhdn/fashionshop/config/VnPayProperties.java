@@ -19,8 +19,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record VnPayProperties(
     @DefaultValue("") String tmnCode,
     @DefaultValue("") String hashSecret,
-    @DefaultValue("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html") String payUrl,
-    @DefaultValue("https://sandbox.vnpayment.vn/merchant_webapi/api/transaction") String apiUrl,
+    @DefaultValue("https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html") String payUrl,
+    @DefaultValue("https://sandbox.vnpaytest.vn/merchant_webapi/api/transaction") String apiUrl,
     @DefaultValue("http://localhost:5173/payment/vnpay-return") String returnUrl,
     @DefaultValue("15m") Duration linkTtl) {
 
