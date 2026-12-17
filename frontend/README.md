@@ -4,13 +4,13 @@ React 19 + Vite (JavaScript), định tuyến bằng `react-router` v8, gọi ba
 
 ## Cấu trúc `src/`
 
-| Thư mục | Nội dung |
-|---|---|
-| `pages/` | Mỗi tệp 1 trang: trang chủ (gợi ý, "Vì bạn vừa xem"), sản phẩm, giỏ hàng, thanh toán, đơn hàng, khảo sát, yêu thích, ưu đãi, hồ sơ... |
-| `pages/admin/` | Trang quản trị: bảng điều khiển, sản phẩm, danh mục, thương hiệu, đơn hàng, khách hàng, phân nhóm, mã giảm giá, hiệu quả gợi ý |
-| `components/` | Thành phần dùng chung (`Layout`, `RecommendationGrid`, `SurveyNotice`, `BoughtTogether`...) |
-| `context/`, `hooks/` | Đăng nhập (`useAuth`), giỏ hàng (`useCart`), trạng thái khảo sát |
-| `services/` | Gọi API, lưu trữ trình duyệt (token, giỏ của khách chưa đăng nhập) |
+| Thư mục              | Nội dung                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `pages/`             | Mỗi tệp 1 trang: trang chủ (gợi ý, "Vì bạn vừa xem"), sản phẩm, giỏ hàng, thanh toán, đơn hàng, khảo sát, yêu thích, ưu đãi, hồ sơ... |
+| `pages/admin/`       | Trang quản trị: bảng điều khiển, sản phẩm, danh mục, thương hiệu, đơn hàng, khách hàng, phân nhóm, mã giảm giá, hiệu quả gợi ý        |
+| `components/`        | Thành phần dùng chung (`Layout`, `RecommendationGrid`, `SurveyNotice`, `BoughtTogether`...)                                           |
+| `context/`, `hooks/` | Đăng nhập (`useAuth`), giỏ hàng (`useCart`), trạng thái khảo sát                                                                      |
+| `services/`          | Gọi API, lưu trữ trình duyệt (token, giỏ của khách chưa đăng nhập)                                                                    |
 
 ## Lệnh (trong `frontend/`)
 
