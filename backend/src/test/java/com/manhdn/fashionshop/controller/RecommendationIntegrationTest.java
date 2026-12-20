@@ -330,6 +330,7 @@ class RecommendationIntegrationTest {
     evaluate(
             answer("Q1", "SELF_MALE"),
             answer("N1", "BACKPACK"),
+            answer("BS", "ANY"),
             answer("AM", "BASIC"),
             answer("Q2", "SCHOOL"),
             answer("Q3", "PRICE"),
