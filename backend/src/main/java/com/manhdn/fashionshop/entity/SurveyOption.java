@@ -45,6 +45,9 @@ public class SurveyOption {
 
   private Long nextQuestionId;
 
+  /** Câu hỏi chi tiết hỏi ngay sau câu này khi chọn đáp án (V17), null nếu không có. */
+  private Long detailQuestionId;
+
   @Enumerated(EnumType.STRING)
   private SurveyPurpose purpose;
 
@@ -96,6 +99,10 @@ public class SurveyOption {
 
   public int getDisplayOrder() {
     return displayOrder;
+  }
+
+  public Long getDetailQuestionId() {
+    return detailQuestionId;
   }
 
   public Long getNextQuestionId() {

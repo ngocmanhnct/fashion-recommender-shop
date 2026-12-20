@@ -52,7 +52,9 @@ import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -353,10 +355,16 @@ public class SurveyService {
         walk.keywords.isEmpty() ? null : String.join(" ", walk.keywords));
   }
 
-  /** Đi cây câu hỏi từ câu đầu tiên theo các câu trả lời, gộp thông tin của từng đáp án. */
+  /**
+   * Đi cây câu hỏi từ câu đầu tiên theo các câu trả lời, gộp thông tin của từng đáp án. Đáp án có
+   * câu chi tiết (V17) thì các câu chi tiết của những đáp án đã chọn được hỏi ngay sau câu hiện
+   * tại, theo thứ tự chọn, mỗi câu tối đa 1 lần, rồi mới tới câu tiếp theo.
+   */
   private Walk walk(Tree tree, List<SurveyAnswer> answers) {
     Walk walk = new Walk();
     SurveyQuestion current = tree.byCode.get(START_QUESTION);
+    Deque<Long> pending = new ArrayDeque<>();
+    Set<Long> seen = new HashSet<>();
     for (SurveyAnswer answer : answers) {
       if (current == null) {
         throw new InvalidRequestException("Khảo sát đã kết thúc nhưng vẫn còn câu trả lời");
@@ -365,11 +373,31 @@ public class SurveyService {
         throw new InvalidRequestException(
             "Câu trả lời không đúng thứ tự, cần trả lời câu " + current.getCode());
       }
+      seen.add(current.getId());
       Long nextId =
           current.getAnswerType() == SurveyAnswerType.BRAND
               ? applyBrand(current, answer, walk)
               : applyOptions(current, answer, walk);
-      current = nextId == null ? null : tree.byId.get(nextId);
+      List<Long> upcoming = new ArrayList<>();
+      if (current.getAnswerType() != SurveyAnswerType.BRAND) {
+        for (SurveyOption option : chosenOptions(current, answer)) {
+          Long detail = option.getDetailQuestionId();
+          if (detail != null
+              && !seen.contains(detail)
+              && !pending.contains(detail)
+              && !upcoming.contains(detail)) {
+            upcoming.add(detail);
+          }
+        }
+      }
+      if (nextId != null) {
+        upcoming.add(nextId);
+      }
+      for (int i = upcoming.size() - 1; i >= 0; i--) {
+        pending.addFirst(upcoming.get(i));
+      }
+      Long currentId = pending.pollFirst();
+      current = currentId == null ? null : tree.byId.get(currentId);
     }
     walk.next = current;
     return walk;
@@ -427,6 +455,14 @@ public class SurveyService {
       walk.narrow(chosenCategories);
     }
     return nextId;
+  }
+
+  /** Các đáp án đã chọn của câu (đã kiểm hợp lệ ở {@link #applyOptions}), theo thứ tự chọn. */
+  private static List<SurveyOption> chosenOptions(SurveyQuestion question, SurveyAnswer answer) {
+    Map<String, SurveyOption> options =
+        question.getOptions().stream()
+            .collect(Collectors.toMap(SurveyOption::getCode, Function.identity()));
+    return answer.chosenCodes().stream().map(options::get).toList();
   }
 
   /** Danh mục của các nhóm loại đồ và dịp đã chọn, bỏ danh mục của giới tính còn lại. */
@@ -671,7 +707,12 @@ public class SurveyService {
   private static SurveyQuestionResponse toResponse(SurveyQuestion q, Tree tree) {
     List<SurveyOptionResponse> options =
         q.getOptions().stream()
-            .map(o -> new SurveyOptionResponse(o.getCode(), o.getLabel(), tree.codeOf(o)))
+            .map(o ->
+                new SurveyOptionResponse(
+                    o.getCode(),
+                    o.getLabel(),
+                    tree.codeOf(o),
+                    tree.codeOf(o.getDetailQuestionId())))
             .toList();
     return new SurveyQuestionResponse(
         q.getCode(),

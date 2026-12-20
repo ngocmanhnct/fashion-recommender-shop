@@ -346,6 +346,9 @@ def test_written_rows_are_consistent(sim_db):
         assert tasks["SEGMENT_ASSIGN"] == delivered[0][0]
 
 
+DETAIL_QUESTIONS = {"NC", "FC", "CF", "SM", "SF", "BS"}
+
+
 def test_survey_results_follow_the_question_tree(sim_db):
     assert main(["--customers", "40", "--seed", "11"], engine=sim_db) == 0
     with sim_db.connect() as conn:
@@ -357,7 +360,11 @@ def test_survey_results_follow_the_question_tree(sim_db):
         ).all()
         assert results
         for gender, style, keywords, answers, account_id in results:
-            path = [a["questionCode"] for a in json.loads(answers)]
+            full = [a["questionCode"] for a in json.loads(answers)]
+            # Câu chi tiết theo loại đồ (V17) hỏi ngay sau câu loại đồ, trước câu gu.
+            details = [c for c in full if c in DETAIL_QUESTIONS]
+            assert full[2 : 2 + len(details)] == details
+            path = [c for c in full if c not in DETAIL_QUESTIONS]
             # Đồ nam: loại đồ N1, gu AM; đồ nữ: F1, AF; rồi dịp sử dụng và điều quan trọng nhất.
             expected = ["N1", "AM"] if gender == "MALE" else ["F1", "AF"]
             assert path[:5] == ["Q1", *expected, "Q2", "Q3"]
