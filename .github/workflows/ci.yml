@@ -317,7 +317,7 @@ jobs:
       # không bao giờ ghi vào file nào. Job chỉ gửi kết quả lên SonarQube Cloud, không chờ
       # cổng chất lượng: kết quả cổng hiện thành check riêng "SonarCloud Code Analysis" trên PR.
       - name: Phân tích SonarQube Cloud
-        uses: SonarSource/sonarqube-scan-action@v8
+        uses: SonarSource/sonarqube-scan-action@v9
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
