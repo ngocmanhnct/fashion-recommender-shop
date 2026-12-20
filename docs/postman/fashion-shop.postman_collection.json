@@ -827,7 +827,7 @@
                 "survey"
               ]
             },
-            "description": "Toàn bộ cây câu hỏi khảo sát lần đầu (US-23): startQuestionCode và questions. Mỗi đáp án có nextQuestionCode (null = câu cuối) và detailQuestionCode (câu chi tiết theo loại đồ, V17: hỏi ngay sau câu hiện tại, theo thứ tự chọn, mỗi câu tối đa 1 lần, rồi mới tới câu tiếp theo; null = không có); câu chọn thương hiệu (answerType BRAND) đi tiếp theo nextQuestionCode của câu hỏi. Câu MULTIPLE đi theo đáp án chọn đầu tiên.",
+            "description": "Toàn bộ cây câu hỏi khảo sát lần đầu (US-23): startQuestionCode và questions. Mỗi đáp án có nextQuestionCode (null = câu cuối) và detailQuestionCode (câu chi tiết theo loại đồ, V17: hỏi ngay sau câu hiện tại, theo thứ tự chọn, mỗi câu tối đa 1 lần, rồi mới tới câu tiếp theo; null = không có); cửa hàng có dưới 2 thương hiệu có sản phẩm thì câu Q3 không có đáp án BRAND; câu chọn thương hiệu (answerType BRAND) đi tiếp theo nextQuestionCode của câu hỏi. Câu MULTIPLE đi theo đáp án chọn đầu tiên.",
             "auth": {
               "type": "noauth"
             }
