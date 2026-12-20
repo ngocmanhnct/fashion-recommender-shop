@@ -106,6 +106,9 @@ public class SurveyService {
   /** Số thương hiệu tối đa hiện ở câu chọn thương hiệu. */
   public static final int BRAND_CHOICE_LIMIT = 15;
 
+  /** Số thương hiệu tối thiểu để khảo sát hỏi phong cách "theo thương hiệu" (BR-41). */
+  static final int MIN_BRANDS_FOR_BRAND_STYLE = 2;
+
   static final String STATUS_NONE = "NONE";
   static final String REASON_PRICE = "Giá tốt trong tầm giá bạn chọn";
   static final String REASON_FAVORITE_BRAND = "Thương hiệu bạn tin dùng";
@@ -172,15 +175,19 @@ public class SurveyService {
   }
 
   /**
-   * Toàn bộ cây câu hỏi để client hiển thị và rẽ nhánh.
+   * Toàn bộ cây câu hỏi để client hiển thị và rẽ nhánh. Cửa hàng có dưới {@link
+   * #MIN_BRANDS_FOR_BRAND_STYLE} thương hiệu thì ẩn đáp án "Thương hiệu" (phong cách theo thương
+   * hiệu), vì không còn thương hiệu nào để chọn hay so sánh; câu trả lời cũ đi qua nhánh này vẫn
+   * hợp lệ.
    *
    * @return câu hỏi đầu tiên và mọi câu hỏi kèm đáp án
    */
   @Transactional(readOnly = true)
   public SurveyResponse getSurvey() {
     Tree tree = loadTree();
+    boolean brandStyle = brandRepository.countWithProducts() >= MIN_BRANDS_FOR_BRAND_STYLE;
     List<SurveyQuestionResponse> questions =
-        tree.byId.values().stream().map(q -> toResponse(q, tree)).toList();
+        tree.byId.values().stream().map(q -> toResponse(q, tree, brandStyle)).toList();
     return new SurveyResponse(START_QUESTION, questions);
   }
 
@@ -704,9 +711,11 @@ public class SurveyService {
     }
   }
 
-  private static SurveyQuestionResponse toResponse(SurveyQuestion q, Tree tree) {
+  private static SurveyQuestionResponse toResponse(
+      SurveyQuestion q, Tree tree, boolean brandStyle) {
     List<SurveyOptionResponse> options =
         q.getOptions().stream()
+            .filter(o -> brandStyle || o.getStyle() != ShoppingStyle.BRAND)
             .map(o ->
                 new SurveyOptionResponse(
                     o.getCode(),

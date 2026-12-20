@@ -124,6 +124,30 @@ class SurveyIntegrationTest {
   }
 
   @Test
+  void brandStyleIsOfferedOnlyWhenTheShopHasTwoBrands() throws Exception {
+    long brandsNow =
+        count(
+            "SELECT COUNT(DISTINCT brand_id) FROM product"
+                + " WHERE deleted_at IS NULL AND brand_id IS NOT NULL");
+    if (brandsNow < 2) {
+      mockMvc
+          .perform(get("/api/survey"))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.questions[2].code").value("Q3"))
+          .andExpect(jsonPath("$.questions[2].options.length()").value(3))
+          .andExpect(jsonPath("$.questions[2].options[?(@.code == 'BRAND')]").doesNotExist());
+    }
+    product(bags, brand(), 300_000L);
+    product(bags, brand(), 300_000L);
+    mockMvc
+        .perform(get("/api/survey"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.questions[2].options.length()").value(4))
+        .andExpect(jsonPath("$.questions[2].options[1].code").value("BRAND"))
+        .andExpect(jsonPath("$.questions[2].options[1].nextQuestionCode").value("B1"));
+  }
+
+  @Test
   void womenNeverGetMenProductsEvenWhenFillingWithBestSellers() throws Exception {
     long menBag = product(bags, null, 300_000L, "Balo nam công sở");
     long womenBag = product(bags, null, 320_000L, "Balo nữ năng động");

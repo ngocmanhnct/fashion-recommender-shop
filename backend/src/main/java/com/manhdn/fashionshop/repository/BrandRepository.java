@@ -29,4 +29,13 @@ public interface BrandRepository extends JpaRepository<Brand, Long> {
           + " WHERE p.category.id IN :categoryIds AND p.deletedAt IS NULL"
           + " GROUP BY b ORDER BY COUNT(p) DESC, b.name ASC")
   List<Brand> findTopInCategories(Collection<Long> categoryIds, Pageable pageable);
+
+  /**
+   * Số thương hiệu có ít nhất một sản phẩm chưa xóa. Cửa hàng dưới 2 thương hiệu thì khảo sát không
+   * hỏi theo thương hiệu (BR-41).
+   */
+  @Query(
+      "SELECT COUNT(DISTINCT p.brand.id) FROM Product p"
+          + " WHERE p.deletedAt IS NULL AND p.brand IS NOT NULL")
+  long countWithProducts();
 }
