@@ -121,4 +121,5 @@ uv run python -m scripts.eval_hm --sample 1000 --stability-rounds 5   # toàn b�
 uv run python -m scripts.eval_hm --sample 1000 --products shoes-bags-accessories --stability-rounds 5   # chỉ giày, túi, phụ kiện như website, ghi data/hm/ket-qua-giay-tui-phu-kien.md
 uv run python -m scripts.eval_hm --data-size     # cần bao nhiêu dữ liệu (mẫu 5% khách), ghi data/hm/ket-qua-luong-du-lieu.md
 uv run python -m scripts.eval_hm --sample 1000 --repurchase   # tính cả mua lại (số phụ), ghi data/hm/ket-qua-mua-lai.md
+uv run python -m scripts.eval_hm --sample 1000 --formula-grid  # chọn lại trọng số công thức (4.2) trên tuần kiểm định, đo tuần kiểm tra 1 lần
 ```

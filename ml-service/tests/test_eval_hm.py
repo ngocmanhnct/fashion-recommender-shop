@@ -335,7 +335,10 @@ def test_data_size_needs_all_products(tmp_path, monkeypatch, capsys):
     with pytest.raises(SystemExit) as exit_info:
         ev.main(["--data-size", "--products", "shoes-bags-accessories"])
     assert exit_info.value.code == 2
-    assert "--data-size và --repurchase chỉ dùng với mọi sản phẩm" in capsys.readouterr().err
+    assert (
+        "--data-size, --repurchase và --formula-grid chỉ dùng với mọi sản phẩm"
+        in capsys.readouterr().err
+    )
 
 
 def test_repurchase_and_data_size_together_rejected(tmp_path, monkeypatch, capsys):
@@ -343,7 +346,78 @@ def test_repurchase_and_data_size_together_rejected(tmp_path, monkeypatch, capsy
     with pytest.raises(SystemExit) as exit_info:
         ev.main(["--data-size", "--repurchase"])
     assert exit_info.value.code == 2
-    assert "chọn 1 trong --data-size và --repurchase" in capsys.readouterr().err
+    assert "chọn 1 trong --data-size, --repurchase và --formula-grid" in capsys.readouterr().err
+
+
+def test_formula_grid_rejected_with_other_mode(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(ev, "RAW_DIR", tmp_path / "khong-co")
+    with pytest.raises(SystemExit) as exit_info:
+        ev.main(["--formula-grid", "--repurchase"])
+    assert exit_info.value.code == 2
+    assert "chọn 1 trong" in capsys.readouterr().err
+
+
+def test_formula_grid_covers_default_weights():
+    grid = ev.formula_grid()
+    sizes = [len(values) for values in ev.FORMULA_GRID.values()]
+    assert len(grid) == int(np.prod(sizes)) == len(set(grid))
+    assert ev.DEFAULT_WEIGHTS in grid
+    # Chỉ 4 trọng số trong lưới thay đổi.
+    assert {w.interest for w in grid} == {ev.DEFAULT_WEIGHTS.interest}
+    assert {w.style for w in grid} == {ev.DEFAULT_WEIGHTS.style}
+
+
+def test_grid_hits_match_recommender():
+    vectors, orders, ages = shop.make_world()
+    model = ranker.model_at(vectors, shop.ITEMS, orders, shop.END, ranker.age_bands(ages))
+    cases = ranker.cases_at(orders, shop.END, shop.END + timedelta(days=7), ages)
+    assert cases
+    grid = [
+        ev.DEFAULT_WEIGHTS,
+        ev.replace(ev.DEFAULT_WEIGHTS, content=1.0, copurchase=1.0, popular=0.0, trending=0.5),
+        ev.replace(ev.DEFAULT_WEIGHTS, content=0.35, copurchase=0.1, popular=0.3, trending=4.0),
+    ]
+    hits = ev.grid_hits(model, cases, grid)
+    for row, weights in zip(hits, grid, strict=True):
+        expected, _, _ = ev.case_scores(
+            cases, lambda case, w=weights: ev._ids(model, case, w, None)
+        )
+        assert row.tolist() == expected.tolist()
+
+
+def test_formula_grid_report(raw_dir, tmp_path, monkeypatch):
+    monkeypatch.setattr(ev, "RAW_DIR", raw_dir)
+    monkeypatch.setattr(ev, "RESULT_DIR", tmp_path)
+    assert ev.main([*SMALL_RUN, "--formula-grid"]) == 0
+    assert not (tmp_path / "ket-qua.md").exists()
+    report = (tmp_path / ev.FORMULA_GRID_RESULT).read_text(encoding="utf-8")
+    assert report.startswith("# Chọn lại trọng số công thức (4.2) trên dữ liệu mua hàng thật H&M\n")
+    assert "## Tuần kiểm định 08/09–14/09/2020" in report
+    assert "## Tuần kiểm tra 15/09–21/09/2020 (kết quả, đo 1 lần)" in report
+    # Dữ liệu giả không có khách mua ở tuần kiểm định: giữ bộ mặc định, vẫn đo tuần kiểm tra.
+    assert "Không có khách nào ở tuần kiểm định" in report
+    assert (
+        "Bộ chọn: content | copurchase | popular | trending = 0,70 | 0,20 | 0,10 | 1,00." in report
+    )
+    assert f"| {ev.TUNED_FORMULA} |" in report
+    assert f"| {ev.FORMULA} |" in report
+
+
+def test_grid_table_picks_best_and_ranks_default():
+    grid = [
+        ev.replace(ev.DEFAULT_WEIGHTS, content=1.0),
+        ev.DEFAULT_WEIGHTS,
+        ev.replace(ev.DEFAULT_WEIGHTS, trending=4.0),
+    ]
+    hits = np.array([[1.0, 0.0, 0.0, 0.0], [1.0, 1.0, 0.0, 0.0], [1.0, 1.0, 1.0, 0.0]])
+    best, lines = ev.grid_table(grid, hits, 50)
+    assert best == grid[2]
+    assert lines[0] == "4 khách, 3 bộ trọng số. 3 bộ tốt nhất:"
+    assert lines[2] == "| Hạng | content | copurchase | popular | trending | Tỷ lệ trúng |"
+    assert lines[4] == "| 1 | 0,70 | 0,20 | 0,10 | 4,00 | 75,0% |"
+    assert lines[6] == "| 3 | 1,00 | 0,20 | 0,10 | 1,00 | 25,0% |"
+    assert lines[-1].startswith("Bộ mặc định (0,70 | 0,20 | 0,10 | 1,00) đứng hạng 2, trúng 50,0%.")
+    assert "hơn bộ mặc định +25,0 điểm %" in lines[-1]
 
 
 def test_repurchase_report(raw_dir, tmp_path, monkeypatch):
