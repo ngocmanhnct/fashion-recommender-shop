@@ -60,6 +60,14 @@ SURVEY_WEIGHT = 0.5
 RECENT_BOOST = 3.0
 RECENT_HALF_LIFE_DAYS = 1.0
 
+# Khảo sát vừa làm (lần đầu hoặc làm lại) là lúc khách tự báo sở thích mới, nên được cộng thêm
+# một phần bằng SURVEY_FRESH_SHARE × tổng trọng số hành vi, giảm một nửa sau mỗi
+# SURVEY_FRESH_HALF_LIFE_DAYS: ngay sau khi làm lại, khảo sát chiếm khoảng một nửa hồ sơ P(u) dù
+# khách đã mua nhiều; vài tuần sau về lại SURVEY_WEIGHT, và nếu khách vẫn mua theo kiểu cũ thì hành
+# vi lại chiếm ưu thế. Khảo sát ghi sau thời điểm tính (dữ liệu đánh giá) thì không cộng thêm.
+SURVEY_FRESH_SHARE = 1.0
+SURVEY_FRESH_HALF_LIFE_DAYS = 7.0
+
 # Độ phổ biến trong danh mục của int(j) chỉ dựa vào lượt xem của mọi khách (+1 để sản phẩm chưa ai
 # xem vẫn có điểm), chia cho tổng của danh mục: lượt xem dày hơn lượt bán nhiều lần nên ước lượng
 # độ ưa chuộng ổn định khi shop có hàng nghìn sản phẩm mà mỗi sản phẩm chỉ bán vài cái. Không có
@@ -69,6 +77,17 @@ RECENT_HALF_LIFE_DAYS = 1.0
 
 INTEREST_PRICE_SIGMA = 0.2
 """Độ hợp giá exp(−(r(j) − r̄(u))² / (2σ²)), r là vị trí giá trong danh mục (0 rẻ nhất, 1 đắt nhất)."""
+
+
+def survey_weight_for(survey: SurveyProfile, now: datetime | None, behaviour_total: float) -> float:
+    """Trọng số của vector khảo sát trong P(u): SURVEY_WEIGHT, cộng phần "vừa làm khảo sát"
+    SURVEY_FRESH_SHARE × tổng trọng số hành vi × 0,5^(tuổi / SURVEY_FRESH_HALF_LIFE_DAYS)."""
+    if now is None or survey.answered_at is None or survey.answered_at > now:
+        return SURVEY_WEIGHT
+    age_days = (now - survey.answered_at).total_seconds() / 86_400
+    fresh = 0.5 ** (age_days / SURVEY_FRESH_HALF_LIFE_DAYS)
+    return SURVEY_WEIGHT + SURVEY_FRESH_SHARE * fresh * behaviour_total
+
 
 INTEREST_REASON = "Được nhiều người xem trong loại hàng bạn quan tâm, hợp tầm giá của bạn"
 INTEREST_REASON_MAX_SIMILARITY = 0.3
@@ -425,8 +444,9 @@ class Recommender:
             )
         )
         if survey_vector is not None:
-            profile = profile + SURVEY_WEIGHT * survey_vector
-            total += SURVEY_WEIGHT
+            survey_weight = survey_weight_for(survey, signals.now, total)
+            profile = profile + survey_weight * survey_vector
+            total += survey_weight
         profile /= total
         norm = np.linalg.norm(profile)
         content = matrix @ (profile / norm) if norm > 0 else np.zeros(matrix.shape[0])
