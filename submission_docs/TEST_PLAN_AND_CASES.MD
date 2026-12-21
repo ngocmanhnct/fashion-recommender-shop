@@ -2,7 +2,7 @@
 
 > Phục vụ TC2.5 (rubric G5).
 >
-> **Cập nhật:** 06/11/2026, đối chiếu với nhánh `main` tại commit `c415b14` (merge PR #135); số test, số lần deploy (Mục 2, 8.1) cập nhật 11/12/2026 theo commit `02766b1` (merge PR #206).
+> **Cập nhật:** 06/11/2026, đối chiếu với nhánh `main` tại commit `c415b14` (merge PR #135); số test, số lần deploy, số lỗi (Mục 2, 5, 8.1, 8.4) cập nhật 17/12/2026 theo commit `d24d944` (merge PR #216), cùng lúc với `quality_reports/` và `project_history/`.
 >
 > **Nguồn:**
 > - mã test trong repository;
@@ -49,9 +49,9 @@ Số liệu tính trên commit `c415b14`, ngày 06/11/2026. Ngày 16/11/2026 b�
 | | pytest + TestClient | `ml-service/tests/test_health.py`, `test_recommendation_db.py::test_*_api` | API nội bộ của ml-service | (tính ở trên) |
 | **E2E** | Playwright (Chromium thật) trên cả cụm Docker Compose 4 container | `frontend/e2e/*.spec.js` | 4 luồng chính qua giao diện thật: <br>• đăng ký, đăng nhập <br>• gộp giỏ khi đăng nhập <br>• đặt đơn COD <br>• admin chuyển trạng thái đơn | 6 |
 
-**Tổng số test** (CI trên `main`, commit `02766b1`, 11/12/2026):
+**Tổng số test** (CI trên `main`, commit `d24d944`, 17/12/2026):
 - Backend: 225 lần chạy JUnit.
-- ml-service: 226 test.
+- ml-service: 229 test.
 - Frontend: 413 test Vitest (56 file) và 6 test E2E.
 
 Bảng trên mô tả cách chia tầng; số trong cột "Số test" là số đếm ngày 06/11/2026 (sau khi trừ test A/B), từ đó mỗi PR thêm test cho phần mình sửa.
@@ -104,16 +104,16 @@ node perf/tai-dong-thoi.mjs --users 50 --duration 180
 
 **Danh sách lỗi:** https://github.com/ngocmanhnct/fashion-recommender-shop/issues?q=label%3Abug
 
-**Số liệu đến 06/11/2026:** có 57 issue lỗi (#25 đến #137), **đã đóng cả 57**.
+**Số liệu đến 17/12/2026:** có 64 issue lỗi (#25 đến #205), **đã đóng cả 64**. Danh sách đầy đủ kèm mức độ, thành phần, nguyên nhân ở `project_history/bug_tracker.json`.
 
 Theo mức độ ghi trong issue:
 
 | Mức độ | Số issue |
 |---|---:|
 | Critical (#94: gửi song song nhiều lần đăng nhập sai vượt được giới hạn 5 lần, đã sửa ở PR #107 kèm test `LoginAttemptServiceTest.parallelAttemptsCannotTryMoreThanFivePasswords`) | 1 |
-| Major hoặc Cao | 17 |
+| Major hoặc Cao | 19 |
 | Trung bình | 3 |
-| Minor hoặc Thấp | 33 |
+| Minor hoặc Thấp | 38 |
 | Trivial | 3 |
 
 **Nguồn phát hiện:**
@@ -265,17 +265,17 @@ Các ca này cần dịch vụ bên ngoài, tài khoản thật hoặc mắt ng�
 
 ## 8. Kết quả kiểm thử
 
-### 8.1 Test tự động trên `main` (commit `02766b1`, 11/12/2026)
+### 8.1 Test tự động trên `main` (commit `d24d944`, 17/12/2026)
 
 | Bộ test | Số test | Kết quả | Độ phủ dòng |
 |---|---:|---|---|
 | Backend (JUnit, JaCoCo) | 225 lần chạy | 225 pass, 0 lỗi | 93,1% (nhánh 83,6%) |
-| ml-service (pytest, pytest-cov) | 226 | 226 pass | 98,1% (nhánh 92,8%) |
+| ml-service (pytest, pytest-cov) | 229 | 229 pass | 98,1% (nhánh 92,8%) |
 | Frontend (Vitest) | 413 (56 file) | 413 pass | 86,8% (nhánh 82,5%) |
 | E2E (Playwright, Chromium) | 6 | 6 pass | — |
 
 - **CI:** các job Backend, Frontend, ML service, Docker images, SonarQube Cloud, gitleaks và Deploy staging đều xanh.
-- **Từ 22/10 đến 11/12/2026:** 90 lần deploy staging thành công (50 lần đến 06/11).
+- **Từ 22/10 đến 17/12/2026:** 94 lần deploy staging thành công (50 lần đến 06/11). Từ 16/12 máy ảo staging tắt nên job Deploy staging báo lỗi kết nối; các job kiểm tra vẫn xanh.
 - Báo cáo độ phủ, linter và quét secret của commit này ở `quality_reports/`.
 
 ### 8.2 Chỉ tiêu phi chức năng
@@ -313,7 +313,7 @@ Các ca này cần dịch vụ bên ngoài, tài khoản thật hoặc mắt ng�
 
 ### 8.4 Lỗi
 
-Có 57 issue lỗi, đã đóng 57, không còn lỗi đang mở. Lỗi Critical duy nhất (#94) đã sửa và có test hồi quy (TC-16).
+Đến 17/12/2026 có 64 issue lỗi, đã đóng 64, không còn lỗi đang mở. Lỗi Critical duy nhất (#94) đã sửa và có test hồi quy (TC-16).
 
 ## 9. Hạn chế và việc còn lại
 
