@@ -79,8 +79,18 @@ async function newPage(opts, user) {
   await page.waitForLoadState('networkidle');
   return page;
 }
+async function scrollAll(page) {
+  const h = await page.evaluate(() => document.body.scrollHeight);
+  for (let y = 0; y < h; y += 400) {
+    await page.evaluate((yy) => window.scrollTo(0, yy), y);
+    await sleep(150);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(500);
+}
 async function shot(page, name, full = true) {
   await page.waitForLoadState('networkidle');
+  if (full) await scrollAll(page);
   await sleep(1500);
   await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: full, animations: 'disabled' });
   console.log('đã chụp', name);
@@ -125,6 +135,12 @@ await mob.goto(BASE + '/');
 await sleep(3000);
 await shot(mob, 'dien-thoai', false);
 await shot(mob, 'dien-thoai-full');
+const heading = mob.getByRole('heading', { name: 'Gợi ý cho bạn' });
+await heading.scrollIntoViewIfNeeded();
+await mob.evaluate(() => window.scrollBy(0, -150));
+await sleep(2500);
+await mob.screenshot({ path: `${OUT}/dien-thoai-goi-y.png`, animations: 'disabled' });
+console.log('đã chụp dien-thoai-goi-y');
 
 // Quản trị
 const adm = await newPage(desk, ADMIN);
