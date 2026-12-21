@@ -1,0 +1,55 @@
+# Chạy 1 lần trên nhánh tạm chup-anh-giao-dien: dựng cả cụm, sinh dữ liệu mô phỏng, chụp ảnh
+# giao diện cho luận văn và slide, đẩy ảnh lên nhánh anh-giao-dien. Không chạy trên main.
+name: Chup anh giao dien
+on:
+  push:
+    branches: [chup-anh-giao-dien]
+permissions:
+  contents: write
+jobs:
+  chup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      MYSQL_ROOT_PASSWORD: ci_only_password
+      ADMIN_EMAIL: admin@e2e.test
+      ADMIN_PASSWORD: ci_only_admin_2026
+    steps:
+      - uses: actions/checkout@v7
+      - name: Mật khẩu demo tạm cho lần chạy
+        run: echo "SIM_DEMO_PASSWORD=Demo-$(openssl rand -hex 8)" >> "$GITHUB_ENV"
+      - run: docker compose build
+      - run: docker compose up -d --wait --wait-timeout 300
+      - name: Sinh dữ liệu mô phỏng và huấn luyện phân nhóm
+        run: |
+          docker compose exec -T -e SIM_DEMO_PASSWORD ml-service uv run --no-sync python -m app.simulation
+          docker compose exec -T ml-service uv run --no-sync python -m app.segmentation.evaluate --save
+          docker compose restart ml-service
+          sleep 90
+          docker compose exec -T backend curl -s http://ml-service:8000/recompute/status || true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Chụp ảnh
+        working-directory: frontend
+        env:
+          OUT_DIR: ${{ github.workspace }}/anh
+        run: cp ../.github/chup-anh/chup-anh.mjs ./chup-anh.mjs && node chup-anh.mjs
+      - name: Log khi lỗi
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+      - name: Đẩy ảnh lên nhánh anh-giao-dien
+        run: |
+          cd anh
+          git init -q -b anh-giao-dien
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "Ảnh giao diện ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" anh-giao-dien
