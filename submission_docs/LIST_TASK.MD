@@ -61,7 +61,7 @@
 | 33 | Chiến dịch tặng mã có nhóm đối chứng, lãi tăng thêm | US-24 | 12 | Mạnh | Xong (PR #177, Flyway V14) |
 | 34 | Gợi ý: thành phần "loại hàng quan tâm" | US-12 | 13 | Mạnh | Xong (PR #186, #188): trên dữ liệu mô phỏng trúng@10 10,2% → 18,8% |
 | 35 | Khảo sát và lý do gợi ý theo danh mục H&M | US-12, 23 | 14 | Mạnh | Xong (PR #204, #206; issue #203, #205) |
-| 36 | Hồ sơ nộp Khoa theo checklist (submission_docs) | | 7-15 | Mạnh | Đủ các file bắt buộc trừ báo cáo trùng lặp, slide, VIDEO.TXT; cập nhật lần cuối 11/12 |
+| 36 | Hồ sơ nộp Khoa theo checklist (submission_docs) | | 7-15 | Mạnh | Đủ các file bắt buộc trừ báo cáo trùng lặp (PLAGIARISM_REPORT.PDF), VIDEO.TXT và số liệu thực nghiệm người dùng; 22/12 thêm `REFERENCES.MD` (danh mục tài liệu tham khảo, đánh dấu 19 tài liệu tiếng Anh), cập nhật `TEST_PLAN_AND_CASES.MD` theo số liệu 17/12 |
 
 ## 3. Tỷ lệ đóng góp
 
