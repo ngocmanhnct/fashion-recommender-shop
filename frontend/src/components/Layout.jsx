@@ -8,6 +8,7 @@ import { getCategories } from '../services/catalogApi';
 import { groupCategories } from '../services/categoryGroups';
 import { formatPrice } from '../services/format';
 import { productsPath } from '../services/productQuery';
+import { returnState } from '../services/returnPath';
 import CategoryMenu from './CategoryMenu';
 import Icon from './Icon';
 import SearchBox from './SearchBox';
@@ -116,7 +117,15 @@ function Layout() {
 }
 
 /** Lối tắt bên phải thanh chính: theo vai trò, kèm giỏ hàng (có số lượng) và nút đăng nhập. */
+// Bấm "Đăng nhập", "Đăng ký" ở đầu trang thì đăng nhập xong quay lại đúng trang đang xem, không về
+// trang chủ (trang đăng nhập, đăng ký thì không có gì để quay lại).
+function useLoginState() {
+  const { pathname, search, hash } = useLocation();
+  return returnState(`${pathname}${search}${hash}`);
+}
+
 function HeaderActions({ user }) {
+  const loginState = useLoginState();
   const { mode: cartMode, count: cartCount } = useCart();
   return (
     <nav className="header-actions" aria-label="Tài khoản">
@@ -156,11 +165,11 @@ function HeaderActions({ user }) {
       )}
       {!user && (
         <>
-          <NavLink to="/login" className="icon-link guest-link">
+          <NavLink to="/login" state={loginState} className="icon-link guest-link">
             <Icon name="user" />
             <span className="icon-link-label">Đăng nhập</span>
           </NavLink>
-          <NavLink to="/register" className="btn btn-primary guest-link">
+          <NavLink to="/register" state={loginState} className="btn btn-primary guest-link">
             Đăng ký
           </NavLink>
         </>
@@ -234,13 +243,14 @@ function MobileDrawer({ id, open, user, onClose, onLogout }) {
 // Chữ trong ngăn kéo cố ý khác dải trên cùng ("Xin chào, ..."): ngăn kéo luôn nằm trong trang,
 // trùng chữ thì test E2E tìm theo chữ sẽ thấy 2 chỗ.
 function DrawerAccount({ user, onLogout }) {
+  const loginState = useLoginState();
   if (!user) {
     return (
       <div className="drawer-account">
-        <Link to="/login" className="btn btn-ghost">
+        <Link to="/login" state={loginState} className="btn btn-ghost">
           Đăng nhập
         </Link>
-        <Link to="/register" className="btn btn-primary">
+        <Link to="/register" state={loginState} className="btn btn-primary">
           Đăng ký
         </Link>
       </div>
