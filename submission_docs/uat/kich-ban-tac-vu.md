@@ -12,7 +12,7 @@ Dùng cho `UAT_USABILITY_REPORT.MD`. Mỗi người làm 6 tác vụ trên trang
 
 ## Lời dặn đọc cho người tham gia
 
-"Bạn đang thử một trang web bán giày, túi, balo và phụ kiện. Mình kiểm tra trang web, không kiểm tra bạn. Hãy làm như đang tự mua sắm và nói to điều bạn đang nghĩ. Mình sẽ không chỉ cách làm trong lúc bạn làm; nếu bạn bí quá thì cứ nói 'mình bỏ qua'."
+"Bạn đang thử một trang web bán quần áo, giày, túi và phụ kiện. Mình kiểm tra trang web, không kiểm tra bạn. Hãy làm như đang tự mua sắm và nói to điều bạn đang nghĩ. Mình sẽ không chỉ cách làm trong lúc bạn làm; nếu bạn bí quá thì cứ nói 'mình bỏ qua'."
 
 ## 6 tác vụ
 
