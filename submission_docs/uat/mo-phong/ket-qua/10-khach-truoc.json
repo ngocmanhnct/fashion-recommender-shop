@@ -1,0 +1,731 @@
+[
+ {
+  "id": "K01",
+  "tasks": {
+   "T1": {
+    "ok": true,
+    "steps": 6,
+    "wrong": 0,
+    "ms": 3476,
+    "notes": []
+   },
+   "T2": {
+    "ok": true,
+    "steps": 25,
+    "wrong": 0,
+    "ms": 4641,
+    "notes": [
+     "8 câu, 8 gợi ý, 0 sai giới tính"
+    ]
+   },
+   "T3": {
+    "ok": true,
+    "steps": 5,
+    "wrong": 0,
+    "ms": 1892,
+    "notes": []
+   },
+   "T4": {
+    "ok": true,
+    "steps": 8,
+    "wrong": 0,
+    "ms": 2203,
+    "notes": []
+   },
+   "T5": {
+    "ok": true,
+    "steps": 5,
+    "wrong": 0,
+    "ms": 2022,
+    "notes": []
+   },
+   "T6": {
+    "ok": true,
+    "steps": 2,
+    "wrong": 0,
+    "ms": 1341,
+    "notes": []
+   }
+  },
+  "err": [],
+  "overflow": [],
+  "first": {
+   "q": "giày thể thao nam",
+   "total": 100,
+   "good": 20,
+   "shown": 20
+  },
+  "survey": {
+   "questions": 8,
+   "n": 8,
+   "bad": 0,
+   "inBudgetCats": [
+    "Giày thể thao nam"
+   ]
+  },
+  "variant": "Be nhạt – 40",
+  "order": "10",
+  "total": 559800,
+  "product": "Nohar Sneaker (Giày thể thao nam)"
+ },
+ {
+  "id": "K02",
+  "tasks": {
+   "T1": {
+    "ok": true,
+    "steps": 7,
+    "wrong": 0,
+    "ms": 3724,
+    "notes": []
+   },
+   "T2": {
+    "ok": true,
+    "steps": 27,
+    "wrong": 0,
+    "ms": 6014,
+    "notes": [
+     "9 câu, 8 gợi ý, 0 sai giới tính"
+    ]
+   },
+   "T3": {
+    "ok": true,
+    "steps": 5,
+    "wrong": 0,
+    "ms": 1512,
+    "notes": []
+   },
+   "T4": {
+    "ok": true,
+    "steps": 8,
+    "wrong": 0,
+    "ms": 2502,
+    "notes": []
+   },
+   "T5": {
+    "ok": true,
+    "steps": 5,
+    "wrong": 0,
+    "ms": 2428,
+    "notes": []
+   },
+   "T6": {
+    "ok": true,
+    "steps": 2,
+    "wrong": 0,
+    "ms": 1682,
+    "notes": []
+   }
+  },
+  "err": [],
+  "overflow": [],
+  "first": {
+   "q": "áo khoác nữ",
+   "total": 100,
+   "good": 20,
+   "shown": 20
+  },
+  "survey": {
+   "questions": 9,
+   "n": 8,
+   "bad": 0,
+   "inBudgetCats": [
+    "Áo khoác nữ"
+   ]
+  },
+  "variant": "Xanh lá đậm – L",
+  "order": "12",
+  "total": 914400,
+  "product": "Mariette Blazer (Áo khoác nữ)"
+ },
+ {
+  "id": "K03",
+  "tasks": {
+   "T1": {
+    "ok": true,
+    "steps": 8,
+    "wrong": 1,
+    "ms": 3807,
+    "notes": [
+     "Từ khóa \"quần jean nam\": 0 kết quả, 0/0 đúng loại"
+    ]
+   },
+   "T2": {
+    "ok": true,
+    "steps": 24,
+    "wrong": 0,
+    "ms": 5067,
+    "notes": [
+     "8 câu, 8 gợi ý, 0 sai giới tính"
+    ]
+   },
+   "T3": {
+    "ok": true,
+    "steps": 6,
+    "wrong": 1,
+    "ms": 1746,
+    "notes": [
+     "Bấm thêm khi chưa chọn phân loại, trang báo: Vui lòng chọn màu sắc và kích cỡ"
+    ]
+   },
+   "T4": {
+    "ok": true,
+    "steps": 8,
+    "wrong": 0,
+    "ms": 2499,
+    "notes": []
+   },
+   "T5": {
+    "ok": true,
+    "steps": 6,
+    "wrong": 1,
+    "ms": 1907,
+    "notes": [
+     "Bấm hủy rồi đổi ý ở hộp xác nhận, đơn vẫn giữ"
+    ]
+   },
+   "T6": {
+    "ok": true,
+    "steps": 2,
+    "wrong": 0,
+    "ms": 1460,
+    "notes": []
+   }
+  },
+  "err": [],
+  "overflow": [],
+  "first": {
+   "q": "quần jean nam",
+   "total": 0,
+   "good": 0,
+   "shown": 0
+  },
+  "survey": {
+   "questions": 8,
+   "n": 8,
+   "bad": 0,
+   "inBudgetCats": [
+    "Quần dài nam"
+   ]
+  },
+  "variant": "Đen – XL",
+  "order": "11",
+  "total": 610200,
+  "product": "Skinny 5pkt Lowprice (Quần dài nam)"
+ },
+ {
+  "id": "K04",
+  "tasks": {
+   "T1": {
+    "ok": true,
+    "steps": 9,
+    "wrong": 1,
+    "ms": 3734,
+    "notes": [
+     "Từ khóa \"đầm dự tiệc\": 0 kết quả, 0/0 đúng loại"
+    ]
+   },
+   "T2": {
+    "ok": true,
+    "steps": 32,
+    "wrong": 1,
+    "ms": 6914,
+    "notes": [
+     "Nhập lại mật khẩu lệch, trang báo: Mật khẩu nhập lại không khớp",
+     "9 câu, 8 gợi ý, 0 sai giới tính"
+    ]
+   },
+   "T3": {
+    "ok": true,
+    "steps": 5,
+    "wrong": 0,
+    "ms": 1611,
+    "notes": []
+   },
+   "T4": {
+    "ok": true,
+    "steps": 8,
+    "wrong": 0,
+    "ms": 2442,
+    "notes": []
+   },
+   "T5": {
+    "ok": true,
+    "steps": 5,
+    "wrong": 0,
+    "ms": 2914,
+    "notes": []
+   },
+   "T6": {
+    "ok": true,
+    "steps": 2,
+    "wrong": 0,
+    "ms": 1607,
+    "notes": []
+   }
+  },
+  "err": [],
+  "overflow": [],
+  "first": {
+   "q": "đầm dự tiệc",
+   "total": 0,
+   "good": 0,
+   "shown": 0
+  },
+  "survey": {
+   "questions": 9,
+   "n": 8,
+   "bad": 0,
+   "inBudgetCats": [
+    "Áo khoác nữ"
+   ]
+  },
+  "variant": "Đen – XL",
+  "order": "15",
+  "total": 610200,
+  "product": "Sorrel(1) (Váy đầm nữ)"
+ },
+ {
+  "id": "K05",
+  "tasks": {
+   "T1": {
+    "ok": true,
+    "steps": 7,
+    "wrong": 0,
+    "ms": 3713,
+    "notes": []
+   },
+   "T3": {
+    "ok": true,
+    "steps": 5,
+    "wrong": 0,
+    "ms": 1181,
+    "notes": []
+   },
+   "T4": {
+    "ok": true,
+    "steps": 14,
+    "wrong": 0,
+    "ms": 3345,
+    "notes": [
+     "Bị chuyển tới đăng nhập, bấm Đăng ký",
+     "Sau đăng ký về /checkout"
+    ]
+   },
+   "T2": {
+    "ok": true,
+    "steps": 16,
+    "wrong": 0,
+    "ms": 3466,
+    "notes": [
+     "7 câu, 8 gợi ý, 0 sai giới tính"
+    ]
+   },
+   "T5": {
+    "ok": true,
+    "steps": 5,
+    "wrong": 0,
+    "ms": 1715,
+    "notes": []
+   },
+   "T6": {
+    "ok": true,
+    "steps": 2,
+    "wrong": 0,
+    "ms": 1318,
+    "notes": []
+   }
+  },
+  "err": [],
+  "overflow": [],
+  "first": {
+   "q": "giay sneaker nam",
+   "total": 49,
+   "good": 20,
+   "shown": 20
+  },
+  "variant": "Be nhạt – 40",
+  "order": "13",
+  "total": 559800,
+  "survey": {
+   "questions": 7,
+   "n": 8,
+   "bad": 0,
+   "inBudgetCats": [
+    "Giày thể thao nam"
+   ]
+  },
+  "product": "Nohar Sneaker (Giày thể thao nam)"
+ },
+ {
+  "id": "K06",
+  "tasks": {
+   "T1": {
+    "ok": true,
+    "steps": 8,
+    "wrong": 1,
+    "ms": 3075,
+    "notes": [
+     "Từ khóa \"balo laptop\": 0 kết quả, 0/0 đúng loại"
+    ]
+   },
+   "T3": {
+    "ok": true,
+    "steps": 4,
+    "wrong": 0,
+    "ms": 977,
+    "notes": []
+   },
+   "T4": {
+    "ok": true,
+    "steps": 14,
+    "wrong": 0,
+    "ms": 2638,
+    "notes": [
+     "Bị chuyển tới đăng nhập, bấm Đăng ký",
+     "Sau đăng ký về /checkout"
+    ]
+   },
+   "T2": {
+    "ok": true,
+    "steps": 18,
+    "wrong": 0,
+    "ms": 3638,
+    "notes": [
+     "8 câu, 8 gợi ý, 0 sai giới tính"
+    ]
+   },
+   "T5": {
+    "ok": true,
+    "steps": 5,
+    "wrong": 0,
+    "ms": 2071,
+    "notes": []
+   },
+   "T6": {
+    "ok": true,
+    "steps": 2,
+    "wrong": 0,
+    "ms": 1616,
+    "notes": []
+   }
+  },
+  "err": [],
+  "overflow": [],
+  "first": {
+   "q": "balo laptop",
+   "total": 0,
+   "good": 0,
+   "shown": 0
+  },
+  "variant": "Trắng ngà",
+  "order": "14",
+  "total": 610200,
+  "survey": {
+   "questions": 8,
+   "n": 8,
+   "bad": 0,
+   "inBudgetCats": [
+    "Balo thời trang"
+   ]
+  },
+  "product": "Nav Mini Back Pack (Balo thời trang)"
+ },
+ {
+  "id": "K07",
+  "tasks": {
+   "T1": {
+    "ok": true,
+    "steps": 12,
+    "wrong": 2,
+    "ms": 3296,
+    "notes": [
+     "Từ khóa \"kính râm\": 0 kết quả, 0/0 đúng loại",
+     "Gõ ngược giá, trang báo: Giá thấp nhất phải nhỏ hơn hoặc bằng giá cao nhất."
+    ]
+   },
+   "T2": {
+    "ok": true,
+    "steps": 27,
+    "wrong": 1,
+    "ms": 4996,
+    "notes": [
+     "Mật khẩu yếu, trang báo: Mật khẩu phải có ít nhất 1 chữ cái và 1 chữ số",
+     "7 câu, 8 gợi ý, 0 sai giới tính"
+    ]
+   },
+   "T3": {
+    "ok": true,
+    "steps": 4,
+    "wrong": 0,
+    "ms": 1847,
+    "notes": []
+   },
+   "T4": {
+    "ok": true,
+    "steps": 8,
+    "wrong": 0,
+    "ms": 2238,
+    "notes": []
+   },
+   "T5": {
+    "ok": true,
+    "steps": 5,
+    "wrong": 0,
+    "ms": 1577,
+    "notes": []
+   },
+   "T6": {
+    "ok": true,
+    "steps": 2,
+    "wrong": 0,
+    "ms": 1476,
+    "notes": []
+   }
+  },
+  "err": [],
+  "overflow": [],
+  "first": {
+   "q": "kính râm",
+   "total": 0,
+   "good": 0,
+   "shown": 0
+  },
+  "survey": {
+   "questions": 7,
+   "n": 8,
+   "bad": 0,
+   "inBudgetCats": [
+    "Kính mát",
+    "Nón nam",
+    "Khăn"
+   ]
+  },
+  "variant": "Xanh lá đậm",
+  "order": "16",
+  "total": 273000,
+  "product": "John sunglasses (Kính mát)"
+ },
+ {
+  "id": "K08",
+  "tasks": {
+   "T1": {
+    "ok": true,
+    "steps": 9,
+    "wrong": 2,
+    "ms": 3405,
+    "notes": [
+     "Từ khóa \"ví da nam\": 0 kết quả, 0/0 đúng loại",
+     "Từ khóa \"ví nam\": 13 kết quả, 6/13 đúng loại"
+    ]
+   },
+   "T2": {
+    "ok": true,
+    "steps": 19,
+    "wrong": 0,
+    "ms": 5734,
+    "notes": [
+     "5 câu, 8 gợi ý, 0 sai giới tính"
+    ]
+   },
+   "T3": {
+    "ok": true,
+    "steps": 4,
+    "wrong": 0,
+    "ms": 1471,
+    "notes": []
+   },
+   "T4": {
+    "ok": true,
+    "steps": 8,
+    "wrong": 0,
+    "ms": 1960,
+    "notes": []
+   },
+   "T5": {
+    "ok": true,
+    "steps": 5,
+    "wrong": 0,
+    "ms": 1648,
+    "notes": []
+   },
+   "T6": {
+    "ok": true,
+    "steps": 6,
+    "wrong": 1,
+    "ms": 2567,
+    "notes": [
+     "Chưa đăng nhập, bị chuyển tới trang đăng nhập",
+     "Đăng nhập xong về đúng sản phẩm, chưa lưu, phải bấm lại"
+    ]
+   }
+  },
+  "err": [],
+  "overflow": [],
+  "first": {
+   "q": "ví da nam",
+   "total": 0,
+   "good": 0,
+   "shown": 0
+  },
+  "survey": {
+   "questions": 5,
+   "n": 8,
+   "bad": 0,
+   "inBudgetCats": [
+    "Thắt lưng nam",
+    "Ví nam"
+   ]
+  },
+  "variant": "Xanh dương",
+  "order": "17",
+  "total": 610200,
+  "product": "Igor Card Case (Ví nam)"
+ },
+ {
+  "id": "K09",
+  "tasks": {
+   "T1": {
+    "ok": true,
+    "steps": 8,
+    "wrong": 1,
+    "ms": 3189,
+    "notes": [
+     "Từ khóa \"mũ nam\": 16 kết quả, 0/16 đúng loại"
+    ]
+   },
+   "T2": {
+    "ok": true,
+    "steps": 23,
+    "wrong": 0,
+    "ms": 4928,
+    "notes": [
+     "7 câu, 8 gợi ý, 0 sai giới tính"
+    ]
+   },
+   "T3": {
+    "ok": true,
+    "steps": 4,
+    "wrong": 0,
+    "ms": 1818,
+    "notes": []
+   },
+   "T4": {
+    "ok": true,
+    "steps": 12,
+    "wrong": 1,
+    "ms": 2015,
+    "notes": [
+     "Số điện thoại 12345, trang báo: Số điện thoại gồm 10 hoặc 11 chữ số và bắt đầu bằng 0"
+    ]
+   },
+   "T5": {
+    "ok": true,
+    "steps": 5,
+    "wrong": 0,
+    "ms": 1516,
+    "notes": []
+   },
+   "T6": {
+    "ok": true,
+    "steps": 2,
+    "wrong": 0,
+    "ms": 1439,
+    "notes": []
+   }
+  },
+  "err": [],
+  "overflow": [],
+  "first": {
+   "q": "mũ nam",
+   "total": 16,
+   "good": 0,
+   "shown": 16
+  },
+  "survey": {
+   "questions": 7,
+   "n": 8,
+   "bad": 0,
+   "inBudgetCats": [
+    "Kính mát"
+   ]
+  },
+  "variant": "Đen",
+  "order": "18",
+  "total": 183000,
+  "product": "Cap Rick Solid (Nón nam)"
+ },
+ {
+  "id": "K10",
+  "tasks": {
+   "T1": {
+    "ok": true,
+    "steps": 8,
+    "wrong": 1,
+    "ms": 3098,
+    "notes": [
+     "Từ khóa \"váy hoa\": 0 kết quả, 0/0 đúng loại"
+    ]
+   },
+   "T2": {
+    "ok": true,
+    "steps": 25,
+    "wrong": 0,
+    "ms": 4013,
+    "notes": [
+     "8 câu, 8 gợi ý, 0 sai giới tính"
+    ]
+   },
+   "T3": {
+    "ok": true,
+    "steps": 5,
+    "wrong": 0,
+    "ms": 1352,
+    "notes": []
+   },
+   "T4": {
+    "ok": true,
+    "steps": 10,
+    "wrong": 1,
+    "ms": 2250,
+    "notes": [
+     "Mã sai, trang báo: Mã giảm giá không đúng"
+    ]
+   },
+   "T5": {
+    "ok": true,
+    "steps": 5,
+    "wrong": 0,
+    "ms": 1463,
+    "notes": []
+   },
+   "T6": {
+    "ok": true,
+    "steps": 2,
+    "wrong": 0,
+    "ms": 1155,
+    "notes": []
+   }
+  },
+  "err": [],
+  "overflow": [],
+  "first": {
+   "q": "váy hoa",
+   "total": 0,
+   "good": 0,
+   "shown": 0
+  },
+  "survey": {
+   "questions": 8,
+   "n": 8,
+   "bad": 0,
+   "inBudgetCats": [
+    "Váy đầm nữ",
+    "Chân váy nữ"
+   ]
+  },
+  "variant": "Đen – M",
+  "order": "19",
+  "total": 610200,
+  "product": "Charlie Skirt (Chân váy nữ)"
+ }
+]
