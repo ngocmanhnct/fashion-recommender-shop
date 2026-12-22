@@ -98,7 +98,7 @@ def bought_together(body: BoughtTogetherRequest, request: Request) -> list[Sugge
 
 @router.post("/survey", response_model_by_alias=True)
 def survey(body: SurveyRecommendationRequest, request: Request) -> list[SuggestionResponse]:
-    """Gợi ý theo câu trả lời khảo sát, công thức (1.4) (US-23, kể cả khách chưa đăng nhập)."""
+    """Gợi ý theo câu trả lời khảo sát, công thức (2.4) (US-23, kể cả khách chưa đăng nhập)."""
     if body.price_max is not None and body.price_max < body.price_min:
         raise HTTPException(status_code=422, detail="priceMax phải lớn hơn hoặc bằng priceMin")
     profile = SurveyProfile(

@@ -45,8 +45,8 @@
 | 17 | Phân nhóm khách hàng (RFM + K-Means) và trang quản trị | US-19 | 9 | Mạnh | Xong (PR #55, #56, #60) |
 | 18 | Gợi ý sản phẩm: liên quan và cá nhân hóa | US-12, 13 | 10 | Mạnh | Xong (PR #52, #53); đo tỷ lệ bấm gợi ý (PR #54); ưu tiên tương tác gần đây, hàng "Vì bạn vừa xem" (PR #68) |
 | 19 | Kiểm thử toàn diện, coverage, hoàn thiện pipeline có deploy | | 11 | Mạnh | Phần lớn đã xong: độ phủ và deploy staging (PR #22), giám sát UptimeRobot (PR #61), test frontend (PR #62), test đầu cuối (PR #64), tổng duyệt toàn hệ thống sửa 14 lỗi (PR #107), sao lưu CSDL và rollback staging, đo tải 50 người dùng (P95 đạt) và Lighthouse (PR #114), kế hoạch và ca kiểm thử `TEST_PLAN_AND_CASES.MD` (PR #112) |
-| 20 | Triển khai và thực nghiệm ≥ 10 người dùng (SUS) | | 12-13 | Mạnh | Staging đã chạy từ 22/10. Không làm thực nghiệm người dùng: không tìm được người tham gia, 06/11 sinh viên quyết định bỏ (hạn chế ghi ở luận văn mục 6.6) |
-| 21 | Luận văn, slide, video demo | | 13-15 | Mạnh | Luận văn xong, REPORT.PDF 139 trang (PR #180, 28/11); slide bảo vệ 17 trang đã soạn. Còn lại: kiểm tra trùng lặp, quay video demo, xuất slide PDF |
+| 20 | Triển khai và thực nghiệm ≥ 10 người dùng (SUS) | | 12-13 | Mạnh | Staging đã chạy từ 22/10. Không làm thực nghiệm người dùng: không tìm được người tham gia, 06/11 sinh viên quyết định bỏ (hạn chế ghi ở luận văn mục 7.6) |
+| 21 | Luận văn, slide, video demo | | 13-15 | Mạnh | Luận văn xong: `REPORT.PDF` bản cuối 23/12, 168 trang, 8 chương theo Mẫu 5 mới của Khoa; slide bảo vệ 21 trang đã soạn. Còn lại: quay video demo, xuất slide PDF |
 | 22 | Yêu thích, đánh giá sản phẩm | US-14, 15 | 9 | Mạnh | Xong (PR #75, #76) |
 | 23 | "Thường được mua cùng" ở giỏ hàng | | 9 | Mạnh | Xong (PR #74) |
 | 24 | Mã giảm giá; tặng mã theo nhóm; tự tặng mã khi vào nhóm | US-21, 22, 24, 26 | 9 | Mạnh | Xong (PR #82, #83, #84, #110) |
@@ -61,7 +61,7 @@
 | 33 | Chiến dịch tặng mã có nhóm đối chứng, lãi tăng thêm | US-24 | 12 | Mạnh | Xong (PR #177, Flyway V14) |
 | 34 | Gợi ý: thành phần "loại hàng quan tâm" | US-12 | 13 | Mạnh | Xong (PR #186, #188): trên dữ liệu mô phỏng trúng@10 10,2% → 18,8% |
 | 35 | Khảo sát và lý do gợi ý theo danh mục H&M | US-12, 23 | 14 | Mạnh | Xong (PR #204, #206; issue #203, #205) |
-| 36 | Hồ sơ nộp Khoa theo checklist (submission_docs) | | 7-15 | Mạnh | Đủ các file bắt buộc trừ báo cáo trùng lặp (PLAGIARISM_REPORT.PDF) và VIDEO.TXT; không làm thực nghiệm người dùng (ghi ở `UAT_USABILITY_REPORT.MD`, hạn chế ở mục 6.6 luận văn); 22/12 xuất lại `REPORT.PDF`; 22/12 thêm `REFERENCES.MD` (danh mục tài liệu tham khảo, đánh dấu 19 tài liệu tiếng Anh), cập nhật `TEST_PLAN_AND_CASES.MD` theo số liệu 17/12 |
+| 36 | Hồ sơ nộp Khoa theo checklist (submission_docs) | | 7-15 | Mạnh | Đủ các file bắt buộc trừ báo cáo trùng lặp (PLAGIARISM_REPORT.PDF) và VIDEO.TXT; không làm thực nghiệm người dùng (ghi ở `UAT_USABILITY_REPORT.MD`, hạn chế ở mục 7.6 luận văn); 22/12 xuất lại `REPORT.PDF`; 22/12 thêm `REFERENCES.MD` (danh mục tài liệu tham khảo, đánh dấu 19 tài liệu tiếng Anh), cập nhật `TEST_PLAN_AND_CASES.MD` theo số liệu 17/12 |
 
 ## 3. Tỷ lệ đóng góp
 

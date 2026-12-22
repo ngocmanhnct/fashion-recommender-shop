@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Service;
 
 /**
- * Chống dò mật khẩu (Bảng 2.8 mục 2): cùng một email đăng nhập sai {@value #MAX_FAILED_ATTEMPTS}
+ * Chống dò mật khẩu (Bảng 3.8 mục 2): cùng một email đăng nhập sai {@value #MAX_FAILED_ATTEMPTS}
  * lần trong 15 phút thì bị khóa đăng nhập 15 phút.
  *
  * <p>Đếm theo email người dùng gõ vào, kể cả email chưa có tài khoản, để phản hồi của email có thật

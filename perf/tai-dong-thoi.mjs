@@ -1,5 +1,5 @@
 // Kiểm thử tải: N khách dùng web cùng lúc, đo thời gian phản hồi P95 theo nhóm thao tác và so
-// với chỉ tiêu ở mục 2.2.3 của báo cáo (Bảng 2.9). Chỉ dùng Node 22+ (fetch có sẵn), không cần cài gì.
+// với chỉ tiêu ở mục 3.2.3 của báo cáo (Bảng 3.9). Chỉ dùng Node 22+ (fetch có sẵn), không cần cài gì.
 //
 //   node perf/tai-dong-thoi.mjs --base http://localhost:8080 --users 50 --duration 180
 //   node perf/tai-dong-thoi.mjs --base https://<tên miền staging> --read-only   (không tạo dữ liệu)
@@ -32,7 +32,7 @@ const THINK_MS = Number(args["think-ms"] || 1000);
 const READ_ONLY = args["read-only"] === "true";
 const RUN = Date.now().toString(36);
 
-// Chỉ tiêu P95 (ms) theo Bảng 2.9: đọc < 1 s, gợi ý tính khi yêu cầu < 1,5 s, có giao dịch < 2 s.
+// Chỉ tiêu P95 (ms) theo Bảng 3.9: đọc < 1 s, gợi ý tính khi yêu cầu < 1,5 s, có giao dịch < 2 s.
 const GROUPS = {
   doc: {
     label: "Đọc dữ liệu (danh sách, tìm kiếm, chi tiết, gợi ý trang chủ)",

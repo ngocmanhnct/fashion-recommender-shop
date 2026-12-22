@@ -31,7 +31,7 @@ Phạm vi nghiệp vụ là 26 user story trong đặc tả: 22 story gốc và 
 1. Mỗi tiêu chí chấp nhận (AC) quan trọng của các user story có ít nhất 1 test tự động. Bảng truy vết ở Mục 6 có đủ ca dương (+), ca âm (−) và ca biên (B).
 2. 100% test pass trên CI trước khi merge vào `main`. Không merge khi còn job đỏ.
 3. Không còn lỗi mức Critical đang mở khi nộp; mọi lỗi tìm được đều có issue và test hồi quy.
-4. Các chỉ tiêu phi chức năng ở Bảng 2.9 của báo cáo (P95, khả năng truy cập) được đo, có số liệu.
+4. Các chỉ tiêu phi chức năng ở Bảng 3.9 của báo cáo (P95, khả năng truy cập) được đo, có số liệu.
 
 ## 2. Chiến lược: 4 tầng tự động và kiểm thử phi chức năng
 
@@ -285,7 +285,7 @@ Các ca này cần dịch vụ bên ngoài, tài khoản thật hoặc mắt ng�
 
 Đo ngày 04/11/2026: 50 khách đồng thời, 180 giây, 12.933 yêu cầu. Chi tiết môi trường đo ở `perf/README.md`.
 
-| Chỉ tiêu (Bảng 2.9) | Ngưỡng | Kết quả | Đạt |
+| Chỉ tiêu (Bảng 3.9) | Ngưỡng | Kết quả | Đạt |
 |---|---|---|---|
 | P95 đọc dữ liệu (danh sách, tìm kiếm, chi tiết, gợi ý trang chủ) | < 1.000 ms | 284 ms | Đạt |
 | P95 gợi ý tính khi yêu cầu (liên quan, mua cùng) | < 1.500 ms | 138 ms | Đạt |
@@ -310,7 +310,7 @@ Các ca này cần dịch vụ bên ngoài, tài khoản thật hoặc mắt ng�
 | Khách mới, chỉ bán chạy | 0,233 | — |
 
 - Kết quả trên 3 seed: hybrid trúng 0,209–0,287, gấp 2,1–2,3 lần chỉ bán chạy.
-- Số liệu đầy đủ ở Bảng 4.1 và 4.4 của báo cáo.
+- Số liệu đầy đủ ở Bảng 5.1 và 5.4 của báo cáo.
 
 **Phân nhóm:** K = 4, Silhouette 0,384 (KPI ≥ 0,3), ARI 0,50 so với kiểu khách thật của dữ liệu mô phỏng.
 

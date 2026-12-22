@@ -13,7 +13,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
 /**
- * Cấp JWT sau khi đăng ký hoặc đăng nhập thành công (Bảng 2.8 mục 2): claim {@code sub} là
+ * Cấp JWT sau khi đăng ký hoặc đăng nhập thành công (Bảng 3.8 mục 2): claim {@code sub} là
  * account_id, claim {@code role} là vai trò, hết hạn sau {@code app.jwt.expiration} (24 giờ).
  */
 @Service

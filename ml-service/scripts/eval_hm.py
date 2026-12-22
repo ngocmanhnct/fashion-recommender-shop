@@ -149,13 +149,13 @@ FORMULA_GRID = {
     "popular": (0.0, 0.1, 0.3),
     "trending": (0.5, 1.0, 2.0, 4.0),
 }
-"""--formula-grid: các giá trị thử cho 4 trọng số của công thức (4.2) có tác dụng trên H&M (H&M không
+"""--formula-grid: các giá trị thử cho 4 trọng số của công thức (5.2) có tác dụng trên H&M (H&M không
 có lượt xem nên int(j) = 0, không có khảo sát nên b(j) = 0). Bộ mặc định (0,7; 0,2; 0,1; 1) nằm
 trong lưới."""
 FORMULA_GRID_CASES = 5_000
 """--formula-grid: số khách của tuần kiểm định dùng để dò lưới."""
 FORMULA_GRID_TOP = 10
-TUNED_FORMULA = "Công thức (4.2), trọng số chọn trên tuần kiểm định H&M"
+TUNED_FORMULA = "Công thức (5.2), trọng số chọn trên tuần kiểm định H&M"
 TOP_TYPES = 10
 """Số loại hàng nhiều lượt mua nhất ghi trong phần mô tả dữ liệu."""
 
@@ -762,7 +762,7 @@ def grid_table(grid: list[Weights], hits: np.ndarray, rounds: int) -> tuple[Weig
 def run_formula_grid(
     shop: Shop, ages: dict[int, int], per_mille: int, rounds: int, max_cases: int
 ) -> str:
-    """Chọn lại trọng số công thức (4.2) trên tuần kiểm định H&M, rồi đo tuần kiểm tra 1 lần."""
+    """Chọn lại trọng số công thức (5.2) trên tuần kiểm định H&M, rồi đo tuần kiểm tra 1 lần."""
     end = max(o.created_at for o in shop.orders) + timedelta(days=1)
     test_cutoff = end - timedelta(days=REC_HOLDOUT_DAYS)
     validation_cutoff = test_cutoff - timedelta(days=REC_HOLDOUT_DAYS)
@@ -780,12 +780,12 @@ def run_formula_grid(
         )
     )
     lines = [
-        "# Chọn lại trọng số công thức (4.2) trên dữ liệu mua hàng thật H&M",
+        "# Chọn lại trọng số công thức (5.2) trên dữ liệu mua hàng thật H&M",
         "",
         summary(shop, ages, per_mille),
         "",
         (
-            "Trọng số mặc định của công thức (4.2) chọn trên dữ liệu mô phỏng (riêng w_t chọn trên "
+            "Trọng số mặc định của công thức (5.2) chọn trên dữ liệu mô phỏng (riêng w_t chọn trên "
             "H&M theo NDCG@10). Ở đây thử lại 4 trọng số có tác dụng trên H&M, chọn theo tỷ lệ trúng "
             "trên **tuần kiểm định**, rồi đo **tuần kiểm tra đúng 1 lần** với bộ đã chọn. Không chỉnh "
             "gì sau khi xem tuần kiểm tra."
@@ -997,7 +997,7 @@ def run_repurchase(
         "# Đánh giá trên dữ liệu H&M, tính cả sản phẩm mua lại",
         "",
         (
-            "Số phụ, khác cách đo chính (ket-qua.md, chỉ sản phẩm mới): ở đây trúng = ít nhất 1 "
+            "Khác cách đo ở ket-qua.md (chỉ sản phẩm mới): ở đây trúng = ít nhất 1 "
             f"trong {K} sản phẩm gợi ý được mua trong {REC_HOLDOUT_DAYS} ngày sau mốc, KỂ CẢ món "
             "khách đã mua trước đó (như cách chấm của cuộc thi H&M). Khách đánh giá: khách có "
             "lịch sử mua và mua bất kỳ món nào trong tuần. Mô hình xếp hạng học y như website "
@@ -1445,7 +1445,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--formula-grid",
         action="store_true",
-        help="chỉ chọn lại trọng số công thức (4.2) trên tuần kiểm định rồi đo tuần kiểm tra 1 lần, "
+        help="chỉ chọn lại trọng số công thức (5.2) trên tuần kiểm định rồi đo tuần kiểm tra 1 lần, "
         f"ghi {FORMULA_GRID_RESULT}",
     )
     parser.add_argument(
