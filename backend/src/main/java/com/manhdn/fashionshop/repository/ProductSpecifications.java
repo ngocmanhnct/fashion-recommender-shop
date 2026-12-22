@@ -27,7 +27,9 @@ import org.springframework.data.jpa.domain.Specification;
  * <p>Khớp từ khóa (US-02): mỗi từ của từ khóa phải khớp với <b>đầu một từ</b> trong tên sản phẩm,
  * tên danh mục hoặc tên thương hiệu. So bằng collation của cột (utf8mb4_0900_ai_ci) nên không phân
  * biệt hoa thường và dấu: "giay" khớp "Giày", "sneak" khớp "Sneaker", còn "áo" không khớp "Cao"
- * (khớp giữa từ sẽ lấy nhầm mọi sản phẩm có "cao", "thoáng", "cao cấp").
+ * (khớp giữa từ sẽ lấy nhầm mọi sản phẩm có "cao", "thoáng", "cao cấp"). Trước khi khớp, cách gọi
+ * thông dụng được đổi sang chữ có trong dữ liệu ("mũ" thành "nón", "jean" tìm cả trong mô tả), xem
+ * {@link SearchDictionary}.
  */
 public final class ProductSpecifications {
 
@@ -46,6 +48,7 @@ public final class ProductSpecifications {
   private static final char LIKE_ESCAPE = '\\';
   private static final String ID = "id";
   private static final String NAME = "name";
+  private static final String DESCRIPTION = "description";
   private static final String PRICE = "price";
   private static final String PRODUCT = "product";
   private static final String CATEGORY = "category";
@@ -81,16 +84,27 @@ public final class ProductSpecifications {
   }
 
   /**
-   * Mọi từ đều khớp đầu một từ của tên sản phẩm, danh mục hoặc thương hiệu (mỗi từ khớp ở cột nào
-   * cũng được). Danh sách rỗng (từ khóa chỉ có ký tự đặc biệt) không khớp sản phẩm nào.
+   * Các điều kiện của từ khóa: tách từ ({@link #tokenize}) rồi đổi cách gọi thông dụng sang chữ có
+   * trong dữ liệu ({@link SearchDictionary}).
+   *
+   * @param keyword từ khóa người dùng nhập, có thể null
+   * @return các điều kiện, rỗng nếu từ khóa không có chữ, số nào
    */
-  public static Specification<Product> matchesAllTokens(List<String> tokens) {
+  public static List<SearchTerm> searchTerms(String keyword) {
+    return SearchDictionary.translate(tokenize(keyword));
+  }
+
+  /**
+   * Khớp mọi điều kiện của từ khóa. Danh sách rỗng (từ khóa chỉ có ký tự đặc biệt) không khớp sản
+   * phẩm nào.
+   */
+  public static Specification<Product> matchesAllTerms(List<SearchTerm> terms) {
     return (root, query, cb) -> {
-      if (tokens.isEmpty()) {
+      if (terms.isEmpty()) {
         return cb.disjunction();
       }
-      KeywordColumns columns = KeywordColumns.of(root, cb);
-      return cb.and(tokens.stream().map(columns::matches).toArray(Predicate[]::new));
+      KeywordColumns columns = KeywordColumns.of(root, query, cb);
+      return cb.and(terms.stream().map(columns::matches).toArray(Predicate[]::new));
     };
   }
 
@@ -209,6 +223,11 @@ public final class ProductSpecifications {
     return cb.exists(subquery);
   }
 
+  /** Mẫu LIKE khớp nguyên từ (hoặc cụm từ): cột có 1 khoảng trắng ở cả đầu và cuối. */
+  static String wholeWordPattern(String words) {
+    return "% " + words + " %";
+  }
+
   /** Thêm điều kiện cho biến thể trong truy vấn con EXISTS. */
   @FunctionalInterface
   private interface VariantConditions {
@@ -216,44 +235,71 @@ public final class ProductSpecifications {
   }
 
   /**
-   * Các cột tên dùng để khớp từ khóa trong một truy vấn (tên sản phẩm, tên danh mục, tên thương
-   * hiệu qua LEFT JOIN vì thương hiệu có thể trống), đã đổi sang dạng "khoảng trắng + các từ cách
-   * nhau 1 khoảng trắng".
+   * Các cột dùng để khớp từ khóa trong một truy vấn: tên sản phẩm, tên danh mục, tên thương hiệu
+   * (LEFT JOIN vì thương hiệu có thể trống) và mô tả, đã đổi sang dạng "các từ cách nhau 1 khoảng
+   * trắng, có 1 khoảng trắng ở đầu và cuối".
    */
   static final class KeywordColumns {
 
+    private final Root<Product> root;
+    private final CriteriaQuery<?> query;
     private final CriteriaBuilder cb;
-    private final List<Expression<String>> words;
+    private final Expression<String> category;
+    private final List<Expression<String>> names;
 
-    private KeywordColumns(CriteriaBuilder cb, List<Expression<String>> words) {
+    private KeywordColumns(Root<Product> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
+      this.root = root;
+      this.query = query;
       this.cb = cb;
-      this.words = words;
+      Join<Product, Category> categoryJoin = root.join(CATEGORY);
+      Join<Product, Brand> brandJoin = root.join(BRAND, JoinType.LEFT);
+      this.category = words(categoryJoin.get(NAME));
+      this.names = List.of(words(root.get(NAME)), category, words(brandJoin.get(NAME)));
     }
 
     /** Tạo các join cần thiết trên root của truy vấn; gọi 1 lần cho mỗi truy vấn. */
-    static KeywordColumns of(Root<Product> root, CriteriaBuilder cb) {
-      Join<Product, Category> category = root.join(CATEGORY);
-      Join<Product, Brand> brand = root.join(BRAND, JoinType.LEFT);
-      return new KeywordColumns(
-          cb,
-          List.of(
-              words(cb, root.get(NAME)),
-              words(cb, category.get(NAME)),
-              words(cb, brand.get(NAME))));
+    static KeywordColumns of(Root<Product> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
+      return new KeywordColumns(root, query, cb);
     }
 
-    /** Từ khớp đầu một từ ở ít nhất 1 trong các cột. */
-    Predicate matches(String token) {
-      String pattern = wordStartPattern(token);
-      return cb.or(
-          words.stream().map(w -> cb.like(w, pattern, LIKE_ESCAPE)).toArray(Predicate[]::new));
+    /** Khớp ít nhất 1 cách của điều kiện. */
+    Predicate matches(SearchTerm term) {
+      return cb.or(term.alternatives().stream().map(this::matches).toArray(Predicate[]::new));
     }
 
-    private static Expression<String> words(CriteriaBuilder cb, Expression<String> column) {
+    private Predicate matches(SearchTerm.Match match) {
+      return switch (match.field()) {
+        case NAME_PREFIX -> nameLike(wordStartPattern(match.text()));
+        case NAME_WORD -> nameLike(wholeWordPattern(match.text()));
+        case DESCRIPTION -> like(words(root.get(DESCRIPTION)), wordStartPattern(match.text()));
+        case COLOR ->
+            existsVariant(
+                root,
+                query,
+                cb,
+                (variant, predicates) ->
+                    predicates.add(like(variant.get("option1Value"), match.text() + "%")));
+        case UNISEX_CATEGORY ->
+            cb.not(
+                cb.or(
+                    like(category, wholeWordPattern("nam")),
+                    like(category, wholeWordPattern("nữ"))));
+      };
+    }
+
+    private Predicate nameLike(String pattern) {
+      return cb.or(names.stream().map(name -> like(name, pattern)).toArray(Predicate[]::new));
+    }
+
+    private Predicate like(Expression<String> column, String pattern) {
+      return cb.like(column, pattern, LIKE_ESCAPE);
+    }
+
+    private Expression<String> words(Expression<String> column) {
       Expression<String> separated =
           cb.function(
               "REGEXP_REPLACE", String.class, column, cb.literal(NON_WORD_REGEX), cb.literal(" "));
-      return cb.concat(cb.literal(" "), separated);
+      return cb.concat(cb.concat(cb.literal(" "), separated), cb.literal(" "));
     }
   }
 }

@@ -7,13 +7,13 @@ import java.util.List;
 public interface ProductSuggestionRepository {
 
   /**
-   * Sản phẩm đang bán, còn hàng, khớp ít nhất 1 từ của từ khóa (cách khớp như {@link
-   * ProductSpecifications#matchesAllTokens}); khớp nhiều từ hơn đứng trước, rồi theo thứ tự "phổ
-   * biến" (số đã bán giảm dần, vị trí trong danh mục, id).
+   * Sản phẩm đang bán, còn hàng, khớp ít nhất 1 điều kiện của từ khóa (cách khớp như {@link
+   * ProductSpecifications#matchesAllTerms}); khớp nhiều hơn đứng trước, rồi theo thứ tự "phổ biến"
+   * (số đã bán giảm dần, vị trí trong danh mục, id).
    *
-   * @param tokens các từ của từ khóa, xem {@link ProductSpecifications#tokenize}
+   * @param terms các điều kiện của từ khóa, xem {@link ProductSpecifications#searchTerms}
    * @param limit số sản phẩm tối đa
-   * @return các sản phẩm gợi ý, rỗng nếu không có từ nào hoặc không sản phẩm nào khớp
+   * @return các sản phẩm gợi ý, rỗng nếu không có điều kiện nào hoặc không sản phẩm nào khớp
    */
-  List<Product> findSuggestions(List<String> tokens, int limit);
+  List<Product> findSuggestions(List<SearchTerm> terms, int limit);
 }

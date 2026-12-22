@@ -5,7 +5,7 @@ import static com.manhdn.fashionshop.repository.ProductSpecifications.hasVariant
 import static com.manhdn.fashionshop.repository.ProductSpecifications.idNotIn;
 import static com.manhdn.fashionshop.repository.ProductSpecifications.inCategory;
 import static com.manhdn.fashionshop.repository.ProductSpecifications.inStock;
-import static com.manhdn.fashionshop.repository.ProductSpecifications.matchesAllTokens;
+import static com.manhdn.fashionshop.repository.ProductSpecifications.matchesAllTerms;
 import static com.manhdn.fashionshop.repository.ProductSpecifications.notInCategory;
 import static com.manhdn.fashionshop.repository.ProductSpecifications.notOfBrand;
 import static com.manhdn.fashionshop.repository.ProductSpecifications.ofBrand;
@@ -102,9 +102,10 @@ public class ProductCatalogService {
    * Tìm sản phẩm đang bán theo từ khóa và bộ lọc, có phân trang (US-01, US-02).
    *
    * <p>Từ khóa được tách thành các từ; mỗi từ phải khớp đầu một từ trong tên sản phẩm, tên danh mục
-   * hoặc tên thương hiệu, không phân biệt hoa thường và dấu (xem {@link ProductSpecifications}). Từ
-   * khóa chỉ có ký tự đặc biệt không khớp sản phẩm nào. Lọc theo giá là có ít nhất 1 biến thể giá
-   * nằm trong khoảng; lọc theo đánh giá loại sản phẩm chưa có đánh giá.
+   * hoặc tên thương hiệu, không phân biệt hoa thường và dấu (xem {@link ProductSpecifications});
+   * cách gọi thông dụng được đổi sang chữ có trong dữ liệu ("mũ" thành "nón"). Từ khóa chỉ có ký tự
+   * đặc biệt không khớp sản phẩm nào. Lọc theo giá là có ít nhất 1 biến thể giá nằm trong khoảng;
+   * lọc theo đánh giá loại sản phẩm chưa có đánh giá.
    *
    * @param criteria từ khóa, bộ lọc, cách sắp xếp và trang
    * @return một trang thẻ sản phẩm
@@ -131,8 +132,9 @@ public class ProductCatalogService {
    */
   public List<ProductCardResponse> suggestions(String keyword) {
     validateKeyword(keyword);
-    List<String> tokens = ProductSpecifications.tokenize(keyword);
-    List<Product> products = productRepository.findSuggestions(tokens, SUGGESTION_LIMIT);
+    List<Product> products =
+        productRepository.findSuggestions(
+            ProductSpecifications.searchTerms(keyword), SUGGESTION_LIMIT);
     if (products.isEmpty()) {
       products = bestSellers(Set.of(), Specification.unrestricted(), SUGGESTION_LIMIT);
     }
@@ -309,7 +311,7 @@ public class ProductCatalogService {
   private static Specification<Product> toSpecification(ProductSearchCriteria c) {
     Specification<Product> spec = forSale();
     if (c.keyword() != null && !c.keyword().isBlank()) {
-      spec = spec.and(matchesAllTokens(ProductSpecifications.tokenize(c.keyword())));
+      spec = spec.and(matchesAllTerms(ProductSpecifications.searchTerms(c.keyword())));
     }
     if (c.categoryId() != null) {
       spec = spec.and(inCategory(c.categoryId()));

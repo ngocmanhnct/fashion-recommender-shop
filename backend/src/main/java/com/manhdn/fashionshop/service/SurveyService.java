@@ -63,6 +63,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -384,7 +385,7 @@ public class SurveyService {
       Long nextId =
           current.getAnswerType() == SurveyAnswerType.BRAND
               ? applyBrand(current, answer, walk)
-              : applyOptions(current, answer, walk);
+              : applyOptions(current, answer, walk, tree.isDetail(current));
       List<Long> upcoming = new ArrayList<>();
       if (current.getAnswerType() != SurveyAnswerType.BRAND) {
         for (SurveyOption option : chosenOptions(current, answer)) {
@@ -425,7 +426,8 @@ public class SurveyService {
     return question.getNextQuestionId();
   }
 
-  private Long applyOptions(SurveyQuestion question, SurveyAnswer answer, Walk walk) {
+  private Long applyOptions(
+      SurveyQuestion question, SurveyAnswer answer, Walk walk, boolean detail) {
     List<String> codes = answer.chosenCodes();
     int max = question.getAnswerType() == SurveyAnswerType.SINGLE ? 1 : question.getMaxChoices();
     if (codes.isEmpty() || codes.size() > max) {
@@ -459,7 +461,7 @@ public class SurveyService {
       }
     }
     if (question.getCategoryMode() == SurveyCategoryMode.NARROW) {
-      walk.narrow(chosenCategories);
+      walk.narrow(chosenCategories, detail);
     }
     return nextId;
   }
@@ -485,7 +487,9 @@ public class SurveyService {
    * Danh mục của hồ sơ khảo sát. Nhóm loại đồ đã thu hẹp theo dịp mà còn ít hơn {@link
    * #RECOMMENDATION_LIMIT} sản phẩm đang bán, còn hàng, trong tầm giá thì dùng lại cả nhóm loại đồ
    * (nếu cả nhóm có nhiều sản phẩm như vậy hơn), để gợi ý không phải lấp bằng món khác loại. Ví dụ
-   * phụ kiện cho dịp đi làm chỉ còn danh mục "Gọng kính" với 2 sản phẩm.
+   * phụ kiện cho dịp đi làm chỉ còn danh mục "Gọng kính" với 2 sản phẩm. Loại quần áo khách chọn ở
+   * câu chi tiết thì không nới ra loại khác: chọn áo thun trên 1 triệu vẫn gợi ý áo thun, xếp món
+   * trong tầm giá lên trước.
    */
   private List<Category> profileCategories(Walk walk, long priceMin, Long priceMax) {
     Set<String> names = new LinkedHashSet<>();
@@ -737,12 +741,22 @@ public class SurveyService {
   private static final class Tree {
     private final Map<Long, SurveyQuestion> byId = new LinkedHashMap<>();
     private final Map<String, SurveyQuestion> byCode = new HashMap<>();
+    private final Set<Long> detailIds = new HashSet<>();
 
     Tree(List<SurveyQuestion> questions) {
       for (SurveyQuestion q : questions) {
         byId.put(q.getId(), q);
         byCode.put(q.getCode(), q);
+        q.getOptions().stream()
+            .map(SurveyOption::getDetailQuestionId)
+            .filter(Objects::nonNull)
+            .forEach(detailIds::add);
       }
+    }
+
+    /** Câu chi tiết của một loại đồ (V17), chỉ hỏi khi khách đã chọn loại đồ đó. */
+    boolean isDetail(SurveyQuestion question) {
+      return detailIds.contains(question.getId());
     }
 
     String codeOf(SurveyOption option) {
@@ -764,7 +778,10 @@ public class SurveyService {
     /** Các nhóm danh mục: mỗi loại đồ đã chọn 1 nhóm, hoặc 1 nhóm theo dịp nếu chưa chọn loại. */
     private final List<Set<String>> groups = new ArrayList<>();
 
-    /** Các nhóm như lúc khách chọn loại đồ, trước khi thu hẹp theo dịp; cùng thứ tự với groups. */
+    /**
+     * Các nhóm như lúc khách chọn loại đồ và loại chi tiết, trước khi thu hẹp theo dịp; cùng thứ tự
+     * với groups.
+     */
     private final List<Set<String>> wholeGroups = new ArrayList<>();
 
     private final Set<String> keywords = new LinkedHashSet<>();
@@ -816,17 +833,23 @@ public class SurveyService {
      * Thu hẹp theo các danh mục của dịp đã chọn (câu NARROW): mỗi nhóm chỉ giữ danh mục hợp dịp,
      * nhóm không còn danh mục hợp dịp và hợp giới tính thì giữ nguyên, để loại đồ khách đã chọn
      * không bị mất. Chưa có nhóm nào (khách chưa chọn loại đồ) thì các danh mục này là 1 nhóm mới.
+     *
+     * @param names danh mục của các đáp án đã chọn
+     * @param detail câu chi tiết của loại đồ: khách nói rõ loại cần tìm, nên nhóm gốc cũng thu hẹp
      */
-    void narrow(Set<String> names) {
+    void narrow(Set<String> names, boolean detail) {
       if (groups.isEmpty()) {
         addGroup(names);
         return;
       }
-      for (Set<String> group : groups) {
-        Set<String> kept = new LinkedHashSet<>(group);
+      for (int i = 0; i < groups.size(); i++) {
+        Set<String> kept = new LinkedHashSet<>(groups.get(i));
         kept.retainAll(names);
         if (kept.stream().anyMatch(this::fitsGender)) {
-          group.retainAll(kept);
+          groups.get(i).retainAll(kept);
+          if (detail) {
+            wholeGroups.get(i).retainAll(kept);
+          }
         }
       }
     }
