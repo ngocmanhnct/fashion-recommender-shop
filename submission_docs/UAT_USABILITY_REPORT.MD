@@ -4,6 +4,8 @@
 
 **Tình trạng ngày 06/11/2026: không thực nghiệm.** Sinh viên không tìm được người tham gia nên quyết định không làm thực nghiệm người dùng trong đề tài; luận văn ghi đây là hạn chế (mục 6.6) và hướng phát triển. File này giữ phương pháp, kịch bản và công cụ chấm để dùng khi làm sau. Các ô ghi *(chưa có số liệu)* chỉ được điền bằng kết quả thật sau buổi thử, không điền số ước đoán.
 
+**Bổ sung ngày 23/12/2026:** chạy 10 kịch bản khách mô phỏng bằng máy để rà soát lỗi (Mục 7). Đây không phải người dùng thật, nên không điền vào Mục 3–6.
+
 ## 1. Mục tiêu và ngưỡng đạt
 
 | Chỉ số | Cách đo | Ngưỡng (rubric TC2.7, KPI ở `SRS_SDD.MD` Mục 6) |
@@ -93,3 +95,24 @@ Ngày thử: *(chưa có số liệu)*. Số người: *(chưa có số liệu)*
 ## 6. Kết luận và hạn chế
 
 *(viết sau khi có số liệu: đạt hay chưa đạt từng ngưỡng, vấn đề còn lại, giới hạn của mẫu thử)*
+
+## 7. Kịch bản khách mô phỏng (không phải người dùng thật)
+
+Ngày 23/12/2026. Kịch bản, cách chạy và kết quả thô ở `uat/mo-phong/`. Trước khi sửa: commit `001a2fc`; sau khi sửa: commit `9b6c4c9` (PR #241).
+
+| Chỉ số (10 kịch bản, 60 lượt tác vụ) | Trước khi sửa | Sau khi sửa |
+|---|---|---|
+| Lượt tác vụ hoàn thành | 60/60 | 60/60 |
+| Từ khóa đầu tiên ra đúng loại hàng | 3/10 | 10/10 |
+| Số thao tác (bấm, nhập) | 538 | 523 |
+| Số lần phải làm lại | 16 | 7 (đều là thao tác sai cố ý) |
+| Lỗi JavaScript, lỗi 5xx, tràn ngang | 0 | 0 |
+
+| Lỗi tìm thấy | Issue | Đo lại sau khi sửa |
+|---|---|---|
+| Tìm "mũ nam", "kính râm", "quần jean nam" không ra đúng hàng | #237 | 40 từ khóa chưa dùng khi soạn bảng từ: 8 lên 24 từ khóa đúng |
+| Chọn áo thun trong khảo sát nhưng gợi ý toàn áo khoác | #238 | 400 lượt khảo sát: 7 xuống 0 lượt lỗi |
+| Bấm Yêu thích trước khi đăng nhập, đăng nhập xong không được lưu | #239 | Được lưu ngay |
+| Số lượng lẻ, giá quá lớn, đường dẫn ảnh lạ vẫn nhận; lỗi định dạng không có thông báo | #240 | Trả 400 kèm lý do |
+
+Giới hạn: người viết kịch bản biết trước giao diện, từ khóa và thao tác sai do người viết chọn, máy không bị lúng túng như người thật. Vì vậy 60/60 không phải tỷ lệ hoàn thành của người dùng và không có điểm SUS.

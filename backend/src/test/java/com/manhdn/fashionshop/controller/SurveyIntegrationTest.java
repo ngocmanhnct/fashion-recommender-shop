@@ -2,6 +2,7 @@ package com.manhdn.fashionshop.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.oneOf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -339,6 +340,44 @@ class SurveyIntegrationTest {
                 "SELECT COUNT(*) FROM survey_result WHERE account_id = ? AND keywords LIKE '%slim%'",
                 account))
         .isEqualTo(1);
+  }
+
+  @Test
+  void chosenClothingKindIsKeptEvenWhenFewFitTheBudget() throws Exception {
+    // Không áo thun nào trên 1 triệu còn áo khoác thì có: khách đã chọn áo thun nên vẫn gợi ý áo
+    // thun, không đổi sang áo khoác.
+    long shirts = category("Áo thun nữ");
+    long jackets = category("Áo khoác nữ");
+    for (int i = 0; i < 8; i++) {
+      product(shirts, null, 200_000L);
+      product(jackets, null, 1_500_000L);
+    }
+    String answers =
+        path(
+            "Q1",
+            "SELF_FEMALE",
+            "F1",
+            "CLOTHES",
+            "FC",
+            "TSHIRT",
+            "CF",
+            "ANY",
+            "AF",
+            "ANY",
+            "Q2",
+            "OUTING",
+            "Q3",
+            "TREND",
+            "P1",
+            "OVER_1M");
+
+    mockMvc
+        .perform(evaluate(answers))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.profile.categories.length()").value(1))
+        .andExpect(jsonPath("$.profile.categories[0].id").value(shirts))
+        .andExpect(jsonPath("$.products.length()").value(8))
+        .andExpect(jsonPath("$.products[*].product.categoryName", everyItem(is("Áo thun nữ"))));
   }
 
   @Test

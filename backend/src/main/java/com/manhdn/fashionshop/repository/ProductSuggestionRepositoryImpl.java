@@ -12,8 +12,8 @@ import java.util.List;
 
 /**
  * Cài đặt {@link ProductSuggestionRepository} bằng Criteria API (Spring Data tự gắn vào {@link
- * ProductRepository} nhờ hậu tố Impl). Điểm khớp của một sản phẩm là số từ khớp, tính bằng tổng các
- * {@code CASE WHEN <từ khớp> THEN 1 ELSE 0 END}.
+ * ProductRepository} nhờ hậu tố Impl). Điểm khớp của một sản phẩm là số điều kiện của từ khóa khớp,
+ * tính bằng tổng các {@code CASE WHEN <khớp> THEN 1 ELSE 0 END}.
  */
 class ProductSuggestionRepositoryImpl implements ProductSuggestionRepository {
 
@@ -25,16 +25,16 @@ class ProductSuggestionRepositoryImpl implements ProductSuggestionRepository {
   }
 
   @Override
-  public List<Product> findSuggestions(List<String> tokens, int limit) {
-    if (tokens.isEmpty()) {
+  public List<Product> findSuggestions(List<SearchTerm> terms, int limit) {
+    if (terms.isEmpty()) {
       return List.of();
     }
     CriteriaBuilder cb = entityManager.getCriteriaBuilder();
     CriteriaQuery<Product> query = cb.createQuery(Product.class);
     Root<Product> root = query.from(Product.class);
-    KeywordColumns columns = KeywordColumns.of(root, cb);
-    List<Predicate> matches = tokens.stream().map(columns::matches).toList();
-    Expression<Integer> matchedTokens =
+    KeywordColumns columns = KeywordColumns.of(root, query, cb);
+    List<Predicate> matches = terms.stream().map(columns::matches).toList();
+    Expression<Integer> matchedTerms =
         matches.stream()
             .map(match -> cb.<Integer>selectCase().when(match, 1).otherwise(0))
             .reduce(cb::sum)
@@ -46,7 +46,7 @@ class ProductSuggestionRepositoryImpl implements ProductSuggestionRepository {
             ProductSpecifications.inStock().toPredicate(root, query, cb),
             cb.or(matches.toArray(Predicate[]::new)))
         .orderBy(
-            cb.desc(matchedTokens),
+            cb.desc(matchedTerms),
             cb.desc(root.get("soldCount")),
             cb.asc(root.get("categoryRank")),
             cb.asc(root.get("id")));

@@ -126,6 +126,14 @@ class CartIntegrationTest {
     perform(account, addItem(999_999_999L, 1)).andExpect(status().isNotFound());
     perform(account, addItem(variant, 0)).andExpect(status().isBadRequest());
     perform(account, addItem(variant, 100)).andExpect(status().isBadRequest());
+    // Số lẻ là lỗi, không tự cắt thành 1; lỗi đọc JSON cũng trả ProblemDetail như mọi lỗi khác.
+    perform(
+            account,
+            post("/api/cart/items")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"variantId\":" + variant + ",\"quantity\":1.5}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail").value(startsWith("Dữ liệu gửi lên sai định dạng")));
 
     assertThat(count("SELECT quantity FROM cart_item WHERE account_id = ?", account)).isEqualTo(2);
   }

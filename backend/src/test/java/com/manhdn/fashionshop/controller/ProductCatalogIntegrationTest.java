@@ -154,6 +154,54 @@ class ProductCatalogIntegrationTest {
   }
 
   @Test
+  void everydayWordsFindProductsNamedDifferently() throws Exception {
+    long hats = category("Nón nam Quorvix");
+    long menShoes = category("Giày nam Quorvix");
+    long womenShoes = category("Giày nữ Quorvix");
+    long glasses = category("Kính mát Quorvix");
+    product(hats, null, "Beanie Quorvix", 1, 100000L);
+    // "mũ" bỏ dấu là "mu": trước đây khớp đầu từ "Mule", ra giày thay vì nón.
+    product(menShoes, null, "Mule Quorvix", 1, 300000L);
+    product(womenShoes, null, "Pump Quorvix", 1, 300000L);
+    product(glasses, null, "Shades Quorvix", 1, 200000L);
+    reload();
+
+    search(KEYWORD, "mũ nam quorvix").andExpect(jsonPath(NAMES, contains("Beanie Quorvix")));
+    search(KEYWORD, "kinh ram quorvix").andExpect(jsonPath(NAMES, contains("Shades Quorvix")));
+    // Danh mục dùng chung ("Kính mát") khớp cả "nam" lẫn "nữ"; danh mục của giới kia thì không.
+    search(KEYWORD, "nam quorvix")
+        .andExpect(
+            jsonPath(
+                NAMES, containsInAnyOrder("Beanie Quorvix", "Mule Quorvix", "Shades Quorvix")));
+    search(KEYWORD, "quorvix nữ")
+        .andExpect(jsonPath(NAMES, containsInAnyOrder("Pump Quorvix", "Shades Quorvix")));
+  }
+
+  @Test
+  void keywordAlsoReadsColorsAndDescriptions() throws Exception {
+    long trousers = category("Quần dài Quorvix");
+    VariantRequest black = new VariantRequest("Đen", null, 300000L, 1, null);
+    VariantRequest white = new VariantRequest("Trắng", null, 300000L, 1, null);
+    productService.create(
+        new ProductCreateRequest(
+            "Slim Quorvix",
+            "5-pocket jeans in washed denim.",
+            "Màu sắc",
+            null,
+            trousers,
+            null,
+            List.of(),
+            List.of(black)));
+    productWithVariants(trousers, "Chino Quorvix", white);
+    reload();
+
+    search(KEYWORD, "quần jean quorvix").andExpect(jsonPath(NAMES, contains("Slim Quorvix")));
+    search(KEYWORD, "quorvix den").andExpect(jsonPath(NAMES, contains("Slim Quorvix")));
+    search(KEYWORD, "quần trắng quorvix").andExpect(jsonPath(NAMES, contains("Chino Quorvix")));
+    search(KEYWORD, "quần jean trắng quorvix").andExpect(jsonPath(TOTAL).value(0));
+  }
+
+  @Test
   void decomposedVietnameseNamesAreStoredComposedSoKeywordsMatchThem() throws Exception {
     long category = category(nfd("Guốc Nolvex"));
     long brand = brand(nfd("Hãng Nolvex"));

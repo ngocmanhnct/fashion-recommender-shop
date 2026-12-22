@@ -1,5 +1,6 @@
 package com.manhdn.fashionshop.dto;
 
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -19,9 +20,15 @@ import jakarta.validation.constraints.Size;
 public record VariantRequest(
     @Size(max = 100, message = "Giá trị phân loại tối đa 100 ký tự") String option1Value,
     @Size(max = 100, message = "Giá trị phân loại tối đa 100 ký tự") String option2Value,
-    @NotNull(message = "Giá không được để trống") @Positive(message = "Giá phải lớn hơn 0")
+    @NotNull(message = "Giá không được để trống")
+        @Positive(message = "Giá phải lớn hơn 0")
+        @Max(value = MAX_PRICE, message = "Giá tối đa 1.000.000.000đ")
         Long price,
     @NotNull(message = "Tồn kho không được để trống")
         @PositiveOrZero(message = "Tồn kho không được âm")
         Integer stock,
-    @Size(max = 50, message = "Mã SKU tối đa 50 ký tự") String skuCode) {}
+    @Size(max = 50, message = "Mã SKU tối đa 50 ký tự") String skuCode) {
+
+  /** Giá cao nhất của một biến thể; chặn số gõ thừa chữ số và tổng đơn tràn kiểu Long. */
+  public static final long MAX_PRICE = 1_000_000_000L;
+}
