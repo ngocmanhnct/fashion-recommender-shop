@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
@@ -29,6 +30,16 @@ public record ProductCreateRequest(
     @Size(max = 50, message = "Tên tầng phân loại tối đa 50 ký tự") String variationName2,
     @NotNull(message = "Phải chọn danh mục") Long categoryId,
     Long brandId,
-    List<@NotBlank @Size(max = 500, message = "Đường dẫn ảnh tối đa 500 ký tự") String> imageUrls,
+    List<
+            @NotBlank @Size(max = 500, message = "Đường dẫn ảnh tối đa 500 ký tự")
+            @Pattern(
+                regexp = ProductCreateRequest.IMAGE_URL,
+                message = "Đường dẫn ảnh phải bắt đầu bằng https://, http:// hoặc /")
+            String>
+        imageUrls,
     @NotEmpty(message = "Sản phẩm phải có ít nhất 1 biến thể")
-        List<@Valid VariantRequest> variants) {}
+        List<@Valid VariantRequest> variants) {
+
+  /** Ảnh ở địa chỉ web hoặc trong thư mục public của frontend, không nhận "javascript:"... */
+  public static final String IMAGE_URL = "(https?://|/).+";
+}

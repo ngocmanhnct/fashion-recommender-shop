@@ -64,6 +64,23 @@ class CatalogAdminIntegrationTest {
   }
 
   @Test
+  void productWithUnsafeImageUrlOrHugePriceIsRejected() throws Exception {
+    long categoryId = createCategory("Danh mục ảnh lạ");
+    String body =
+        """
+        {"name":"Bút","categoryId":%d,"imageUrls":["%s"],"variants":[{"price":%s,"stock":1}]}
+        """;
+    send(post("/api/admin/products"), body.formatted(categoryId, "javascript:alert(1)", "5000"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.length()").value(1));
+    send(post("/api/admin/products"), body.formatted(categoryId, "/a.webp", "1000000001"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors['variants[0].price']").value("Giá tối đa 1.000.000.000đ"));
+    send(post("/api/admin/products"), body.formatted(categoryId, "/a.webp", "1000000000"))
+        .andExpect(status().isCreated());
+  }
+
+  @Test
   void categoryWithProductsCannotBeDeleted() throws Exception {
     long categoryId = createCategory("Túi xách");
     createProduct(categoryId, null, "Túi tote", variant("Đen", "Free size", 250000, 5, null));
