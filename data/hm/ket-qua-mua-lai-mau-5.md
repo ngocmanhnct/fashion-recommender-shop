@@ -1,6 +1,6 @@
 # Đánh giá trên dữ liệu H&M, tính cả sản phẩm mua lại
 
-Số phụ, khác cách đo chính (ket-qua.md, chỉ sản phẩm mới): ở đây trúng = ít nhất 1 trong 10 sản phẩm gợi ý được mua trong 7 ngày sau mốc, KỂ CẢ món khách đã mua trước đó (như cách chấm của cuộc thi H&M). Khách đánh giá: khách có lịch sử mua và mua bất kỳ món nào trong tuần. Mô hình xếp hạng học y như website (chỉ món mới); "Mô hình + mua lại" đặt vài món khách mua gần nhất lên đầu rồi lấp bằng gợi ý của mô hình. Website hiện không gợi ý lại món đã mua.
+Khác cách đo ở ket-qua.md (chỉ sản phẩm mới): ở đây trúng = ít nhất 1 trong 10 sản phẩm gợi ý được mua trong 7 ngày sau mốc, KỂ CẢ món khách đã mua trước đó (như cách chấm của cuộc thi H&M). Khách đánh giá: khách có lịch sử mua và mua bất kỳ món nào trong tuần. Mô hình xếp hạng học y như website (chỉ món mới); "Mô hình + mua lại" đặt vài món khách mua gần nhất lên đầu rồi lấp bằng gợi ý của mô hình. Website hiện không gợi ý lại món đã mua.
 
 ## Dữ liệu
 

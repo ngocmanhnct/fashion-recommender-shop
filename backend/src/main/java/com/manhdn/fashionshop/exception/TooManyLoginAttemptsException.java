@@ -2,7 +2,7 @@ package com.manhdn.fashionshop.exception;
 
 import java.time.Duration;
 
-/** Email đang bị khóa đăng nhập tạm thời sau nhiều lần sai (Bảng 2.8 mục 2). Trả về HTTP 429. */
+/** Email đang bị khóa đăng nhập tạm thời sau nhiều lần sai (Bảng 3.8 mục 2). Trả về HTTP 429. */
 public class TooManyLoginAttemptsException extends RuntimeException {
 
   private final transient Duration retryAfter;

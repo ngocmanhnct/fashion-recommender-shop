@@ -241,7 +241,7 @@ Cài đặt (31/10/2026): trang quản trị "Mã giảm giá" (nhóm Bán hàng
 
 ---
 
-**Tổng cộng: 22 user story gốc, 100% có acceptance criteria. Bổ sung sau: US-23 (khảo sát lần đầu, tiêu chí chấp nhận ở Epic 6), US-24 (tặng mã theo nhóm khách hàng: tặng ngay và tự tặng cho khách mới vào nhóm), US-25 (hồ sơ nhóm khách hàng), US-26 (trang tổng quan của Quản trị viên); trang hiệu quả gợi ý là phần mở rộng của US-13, hồ sơ cá nhân, đổi mật khẩu và quên mật khẩu là phần mở rộng của US-04, US-05. Số US và BR khớp luận văn (Phụ lục A) và bản cam kết.**
+**Tổng cộng: 22 user story gốc, 100% có acceptance criteria. Bổ sung sau: US-23 (khảo sát lần đầu, tiêu chí chấp nhận ở Epic 6), US-24 (tặng mã theo nhóm khách hàng: tặng ngay và tự tặng cho khách mới vào nhóm), US-25 (hồ sơ nhóm khách hàng), US-26 (trang tổng quan của Quản trị viên); trang hiệu quả gợi ý là phần mở rộng của US-13, hồ sơ cá nhân, đổi mật khẩu và quên mật khẩu là phần mở rộng của US-04, US-05. Số US và BR khớp luận văn (Phụ lục B) và bản cam kết.**
 
 ### 1.10 Truy vết use case → API → test (đối chiếu mã nguồn ngày 06/11/2026)
 
@@ -417,7 +417,7 @@ Các rule dưới đây rút ra trực tiếp từ acceptance criteria ở Mục
 
 ### 2.9 Khảo sát sở thích và đơn thanh toán trực tuyến (BR-37 đến BR-42)
 
-*Bổ sung 06/11/2026 vào file này cho đủ BR-01 đến BR-49; nội dung lấy từ Phụ lục A của báo cáo (đã có từ 22/10/2026), mã nguồn ghi đúng các số này.*
+*Bổ sung 06/11/2026 vào file này cho đủ BR-01 đến BR-49; nội dung lấy từ Phụ lục B của báo cáo (đã có từ 22/10/2026), mã nguồn ghi đúng các số này.*
 
 - **BR-37 — Mời khảo sát một lần** *(US-23)*: khảo sát sở thích chỉ tự hiện một lần, bỏ qua được và làm lại được từ mục "Gợi ý cho bạn" trên trang chủ.
 - **BR-38 — Thứ tự nguồn gợi ý trang chủ** *(US-13, US-23)*: đủ dữ liệu hành vi (BR-19) thì theo hành vi; chưa đủ nhưng có sở thích khảo sát thì theo sở thích; không có cả hai thì sản phẩm bán chạy nhất. Trong gợi ý theo hành vi, sở thích khảo sát có trọng số thấp nhất.
@@ -721,7 +721,7 @@ UNIQUE(account\_id, rank\_position); UNIQUE(account\_id, product\_id). Mỗi l�
 
 ### 3.14 Nhật ký sự kiện gợi ý — `product_event_log`
 
-*Nguồn: US-06, US-12, US-13, BR-20 (bổ sung 15/10/2026, migration V3). Dùng để đo tỷ lệ bấm vào gợi ý (Chương 5), không dùng để tìm tài khoản cần tính lại.*
+*Nguồn: US-06, US-12, US-13, BR-20 (bổ sung 15/10/2026, migration V3). Dùng để đo tỷ lệ bấm vào gợi ý (mục 5.7 của báo cáo), không dùng để tìm tài khoản cần tính lại.*
 
 | Cột | Kiểu | Ràng buộc | Ghi chú |
 | :---- | :---- | :---- | :---- |
@@ -1720,4 +1720,4 @@ Bộ metric chính thức là bảng K1–K8 trong bản cam kết `COMMITMENT_S
 
 **Cách kiểm tra lại:** chạy `docker compose up -d --build` ở gốc repo, rồi `docker compose exec mysql mysql -uroot -p fashionshop -e "SHOW TABLES"` (30 bảng cùng `flyway_schema_history`).
 
-**Đánh số US và BR:** từ 06/11/2026 số US và BR trong file này, `docs/dac-ta-yeu-cau.md`, mã nguồn và tài liệu kiểm thử khớp luận văn (Phụ lục A) và bản cam kết: US-01 đến US-26, BR-01 đến BR-49 (BR-46 đã bỏ ngày 16/11/2026 cùng thử nghiệm A/B, các số khác giữ nguyên); trang hiệu quả gợi ý là phần mở rộng của US-13, hồ sơ cá nhân và quên mật khẩu là phần mở rộng của US-04, US-05. Riêng chú thích trong các tệp migration V7 đến V10 vẫn ghi số cũ (US-26 đến US-29, BR-43 đến BR-48 theo cách đánh trước đó), vì Flyway kiểm tra checksum nên không được sửa tệp migration đã chạy.
+**Đánh số US và BR:** từ 06/11/2026 số US và BR trong file này, `docs/dac-ta-yeu-cau.md`, mã nguồn và tài liệu kiểm thử khớp luận văn (Phụ lục B) và bản cam kết: US-01 đến US-26, BR-01 đến BR-49 (BR-46 đã bỏ ngày 16/11/2026 cùng thử nghiệm A/B, các số khác giữ nguyên); trang hiệu quả gợi ý là phần mở rộng của US-13, hồ sơ cá nhân và quên mật khẩu là phần mở rộng của US-04, US-05. Riêng chú thích trong các tệp migration V7 đến V10 vẫn ghi số cũ (US-26 đến US-29, BR-43 đến BR-48 theo cách đánh trước đó), vì Flyway kiểm tra checksum nên không được sửa tệp migration đã chạy.

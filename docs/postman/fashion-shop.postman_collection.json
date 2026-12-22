@@ -3689,7 +3689,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Công thức (1.4): cosine với vector khảo sát + điểm bán chạy + điểm theo phong cách (style: SAVER, BRAND, QUALITY, TREND hoặc null). categoryIds là mã danh mục thật trong CSDL (xem '2. Công khai > Danh sách danh mục'). priceMax < priceMin thì 422. Backend gọi API này ở /api/survey/evaluate."
+            "description": "Công thức (2.4): cosine với vector khảo sát + điểm bán chạy + điểm theo phong cách (style: SAVER, BRAND, QUALITY, TREND hoặc null). categoryIds là mã danh mục thật trong CSDL (xem '2. Công khai > Danh sách danh mục'). priceMax < priceMin thì 422. Backend gọi API này ở /api/survey/evaluate."
           },
           "event": [
             {

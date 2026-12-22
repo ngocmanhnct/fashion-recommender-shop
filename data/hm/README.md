@@ -16,7 +16,7 @@ bên dưới), để hàng trên website và số đo ngoại tuyến cùng mộ
   tệp này). Kết quả đánh giá chỉ có số tổng hợp: `ket-qua.md` (mẫu 5% khách),
   `ket-qua-toan-bo.md` (toàn bộ khách), `ket-qua-giay-tui-phu-kien.md` (toàn bộ khách, chỉ giày,
   túi, phụ kiện), `ket-qua-luong-du-lieu.md` (cần bao nhiêu dữ liệu để mô hình xếp hạng hơn công
-  thức, mẫu 5% khách) và `ket-qua-mua-lai.md`, `ket-qua-mua-lai-mau-5.md` (số phụ tính cả món khách
+  thức, mẫu 5% khách) và `ket-qua-mua-lai.md`, `ket-qua-mua-lai-mau-5.md` (tính cả món khách
   mua lại, toàn bộ khách và mẫu 5%).
 - Nội dung: lịch sử mua thật của khách H&M (cửa hàng và trực tuyến) từ 20/09/2018 đến 22/09/2020;
   `articles.csv` có loại hàng, màu, mô tả của từng sản phẩm; `customers.csv` có tuổi khách. Mã khách
@@ -82,7 +82,7 @@ bên dưới), để hàng trên website và số đo ngoại tuyến cùng mộ
    viên thì mô hình xếp hạng kém công thức (−1,6 và −1,2 điểm %), 2.285 lượt thì ngang (+0,1, khoảng
    tin cậy chứa 0), 6.067 lượt thì hơn rõ (+2,0, từ +1,3 đến +2,6), nên ngưỡng đặt ở 5.000.
 
-7. Số phụ, tính cả món khách mua lại (16/12/2026, chỉ để đo, website vẫn không gợi ý lại món đã
+7. Tính cả món khách mua lại (16/12/2026, số chính của báo cáo ở mục 5.6; website vẫn không gợi ý lại món đã
    mua):
 
    ```powershell
@@ -92,7 +92,7 @@ bên dưới), để hàng trên website và số đo ngoại tuyến cùng mộ
    Cách chấm của cuộc thi H&M: trúng khi khách mua bất kỳ món nào trong 10 món gợi ý, kể cả món đã
    mua trước đó. Ghi `ket-qua-mua-lai.md` (bản mẫu 5% đổi tên thành `ket-qua-mua-lai-mau-5.md`).
    Toàn bộ khách, tuần kiểm tra: mô hình xếp hạng cộng các món khách mua trong 28 ngày gần nhất
-   trúng 20,9%, bán chạy 7 ngày kể cả món đã mua 11,9%. Tập khách đánh giá khác với số chính nên
+   trúng 20,9%, bán chạy 7 ngày kể cả món đã mua 11,9%. Tập khách đánh giá khác với cách chỉ tính món mới nên
    không so trực tiếp với 15,7%.
 
 ## Giới hạn
@@ -103,7 +103,7 @@ bên dưới), để hàng trên website và số đo ngoại tuyến cùng mộ
   vẫn chỉ đánh giá được trên dữ liệu mô phỏng. Cả bộ là 1 hãng nên không có khối thương hiệu.
 - Sản phẩm của H&M chủ yếu là quần áo. Trước 04/12/2026 cửa hàng chỉ bán giày, túi, phụ kiện nên
   phần này của H&M (7,4% lượt mua) được đánh giá riêng ở `ket-qua-giay-tui-phu-kien.md`; từ
-  04/12/2026 cửa hàng bán cả quần áo, nên số chính trên toàn bộ sản phẩm (`ket-qua-toan-bo.md`)
+  04/12/2026 cửa hàng bán cả quần áo, nên kết quả trên toàn bộ sản phẩm (`ket-qua-toan-bo.md`)
   gần với cửa hàng hơn. Nhóm
   Accessories của H&M có cả trang sức (khuyên tai, vòng cổ), website không bán; vớ H&M xếp vào
   nhóm khác nên không có trong phần này. Kết quả cho thấy thuật toán chạy được trên hành vi mua

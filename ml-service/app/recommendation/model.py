@@ -2,7 +2,7 @@
 
 Trang chủ (US-13), nguồn chọn theo BR-38:
 1. Đủ dữ liệu hành vi (BR-19): hồ sơ P(u) là trung bình có trọng số vector các sản phẩm khách đã
-   tương tác, cộng vector khảo sát s(u) với trọng số thấp nhất (công thức (1.3)). Tương tác càng
+   tương tác, cộng vector khảo sát s(u) với trọng số thấp nhất (công thức (2.3)). Tương tác càng
    gần đây càng nặng (nhân hệ số 1 + β · 0,5^(tuổi / chu kỳ bán rã)), để việc khách vừa làm thấy
    ngay trên trang chủ. Điểm của sản phẩm j:
 
@@ -12,13 +12,13 @@ Trang chủ (US-13), nguồn chọn theo BR-38:
    cf(j) là tổng có trọng số độ tương đồng "hay mua cùng" giữa j và các sản phẩm đã tương tác,
    chia cho giá trị lớn nhất; pop(j) là số đã bán (thang log) chia cho lớn nhất; trend(j) là số
    đã bán mấy ngày gần đây, lượt bán càng mới càng nặng (trending.py); λ · b(j) là điểm cộng theo
-   kiểu người mua trong khảo sát (công thức (1.4)), bằng 0 nếu chưa làm khảo sát. int(j) là
+   kiểu người mua trong khảo sát (công thức (2.4)), bằng 0 nếu chưa làm khảo sát. int(j) là
    "loại hàng khách quan tâm" (`Recommender.interest`): tỷ phần tương tác của khách rơi vào danh mục
    của j, nhân độ phổ biến của j trong danh mục (lượt xem và lượt bán của mọi khách), nhân độ hợp
    giá (vị trí giá của j trong danh mục so với vị trí giá trung bình các món khách đã tương tác),
    chia cho giá trị lớn nhất.
 2. Chưa đủ dữ liệu nhưng đã làm khảo sát: score(j) = cos(s(u), v(j)) + w_s · pop(j) + λ · b(j)
-   (công thức (1.4) thêm thành phần bán chạy).
+   (công thức (2.4) thêm thành phần bán chạy).
 3. Không có cả hai: không có danh sách riêng, trang chủ hiện sản phẩm bán chạy.
 
 Chỉ gợi ý sản phẩm đang bán, còn hàng, khách chưa mua và chưa có trong giỏ. Danh sách được dàn
@@ -131,7 +131,7 @@ class Weights:
     trending_half_life_days: float = 7.0
     """Lượt bán chừng này ngày trước nặng bằng nửa lượt bán hôm nay."""
     style: float = 0.15
-    """λ của công thức (1.4)."""
+    """λ của công thức (2.4)."""
     diversity: float = 0.05
     """Điểm trừ cho mỗi sản phẩm cùng danh mục đã được chọn trước đó."""
     survey_popular: float = 0.2
@@ -351,7 +351,7 @@ class Recommender:
             self._snapshot_memo = memo
         return memo[1]
 
-    # ---- điểm cộng theo kiểu người mua, công thức (1.4) ----
+    # ---- điểm cộng theo kiểu người mua, công thức (2.4) ----
 
     def style_bonus(self, survey: SurveyProfile | None) -> np.ndarray:
         """b(j) theo kiểu người mua: tiết kiệm (giá rẻ trong danh mục), thương hiệu (đúng thương

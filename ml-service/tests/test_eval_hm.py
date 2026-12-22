@@ -391,7 +391,7 @@ def test_formula_grid_report(raw_dir, tmp_path, monkeypatch):
     assert ev.main([*SMALL_RUN, "--formula-grid"]) == 0
     assert not (tmp_path / "ket-qua.md").exists()
     report = (tmp_path / ev.FORMULA_GRID_RESULT).read_text(encoding="utf-8")
-    assert report.startswith("# Chọn lại trọng số công thức (4.2) trên dữ liệu mua hàng thật H&M\n")
+    assert report.startswith("# Chọn lại trọng số công thức (5.2) trên dữ liệu mua hàng thật H&M\n")
     assert "## Tuần kiểm định 08/09–14/09/2020" in report
     assert "## Tuần kiểm tra 15/09–21/09/2020 (kết quả, đo 1 lần)" in report
     # Dữ liệu giả không có khách mua ở tuần kiểm định: giữ bộ mặc định, vẫn đo tuần kiểm tra.
