@@ -11,7 +11,7 @@ Monorepo 3 service + 1 CSDL, chạy bằng Docker Compose trên 1 VPS. Từ 23/1
 
 **React không bao giờ gọi thẳng FastAPI**: mọi request qua `api/`, `api/` gọi ml-service nội bộ (`clients/ml-service.client.ts`, chờ tối đa 500 ms, lỗi thì dùng quy tắc dự phòng). Vì vậy ml-service cố ý không cấu hình CORS.
 
-Đặc tả nghiệp vụ (US-01 đến US-26, BR-01 đến BR-49, BR-46 đã bỏ): `docs/dac-ta-yeu-cau.md`. Từ điển dữ liệu ở Mục 3 của tài liệu đó mô tả bảng MySQL cũ; lược đồ đúng hiện nay là các file `api/src/modules/*/*.model.ts`.
+Đặc tả nghiệp vụ (US-01 đến US-26, BR-01 đến BR-49, BR-46 đã bỏ): `docs/dac-ta-yeu-cau.md`. Từ điển dữ liệu ở Mục 3, sơ đồ (Mermaid) ở Mục 8–11 của tài liệu đó; đổi model `api/src/modules/*/*.model.ts` thì sửa cả Mục 3. Khác nhau thì code đúng.
 
 ## CSDL: quy ước và chỗ dễ sai
 

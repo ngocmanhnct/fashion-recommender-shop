@@ -129,4 +129,4 @@ Nhánh `main` vẫn được sửa trên bản Spring Boot trong lúc chuyển �
 ## Lưu ý
 
 - CI trên GitHub chưa chạy thật với bản này (chỉ chạy khi mở PR vào `main`).
-- Tài liệu tiểu luận cũ (`submission_docs/`, báo cáo tuần, `database/`, phần kiến trúc trong đặc tả) vẫn mô tả bản Spring Boot + MySQL, chưa xóa.
+- Tài liệu tiểu luận cũ (`submission_docs/`, báo cáo tuần, `database/`) vẫn mô tả bản Spring Boot + MySQL, chưa xóa.
