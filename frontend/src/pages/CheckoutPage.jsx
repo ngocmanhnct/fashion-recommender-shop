@@ -4,6 +4,7 @@ import AddressForm from '../components/AddressForm';
 import AddressText from '../components/AddressText';
 import { useApiData } from '../hooks/useApiData';
 import { useCart } from '../hooks/useCart';
+import { useToast } from '../hooks/useToast';
 import { createAddress, listAddresses } from '../services/addressApi';
 import { getErrorMessage } from '../services/errorMessage';
 import { formatPrice } from '../services/format';
@@ -28,6 +29,7 @@ const FREE_SHIPPING_THRESHOLD = 500_000;
  */
 function CheckoutPage() {
   const navigate = useNavigate();
+  const showToast = useToast();
   const { refresh: refreshCart, loading: cartLoading } = useCart();
   // Vừa đăng nhập thì CartProvider còn đang gộp giỏ của trình duyệt vào tài khoản: chờ gộp xong
   // mới xem trước đơn, nếu không preview đọc giỏ cũ và báo giỏ trống (issue #63).
@@ -100,7 +102,8 @@ function CheckoutPage() {
         await goToVnPay(order.id, navigate);
         return;
       }
-      navigate(`/orders/${order.id}`, { replace: true, state: { placed: true } });
+      showToast(`Đặt hàng thành công! Mã đơn hàng của bạn là #${order.id}.`);
+      navigate(`/orders/${order.id}`, { replace: true });
     } catch (err) {
       setPlaceError(getErrorMessage(err, 'Không đặt được đơn hàng'));
       setPlacing(false);

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/errorMessage';
 import { addVariant, deleteVariant, updateVariant } from '../services/productAdminApi';
 import {
@@ -22,14 +23,13 @@ function VariantManager({ productId, variationNames, variants, readOnly, onChang
   );
   const [newVariant, setNewVariant] = useState(EMPTY_VARIANT);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
+  const showToast = useToast();
 
   const run = async (action, successMessage) => {
     setError('');
-    setMessage('');
     try {
       await action();
-      setMessage(successMessage);
+      showToast(successMessage);
       onChanged();
       return true;
     } catch (err) {
@@ -63,7 +63,6 @@ function VariantManager({ productId, variationNames, variants, readOnly, onChang
     <div>
       <h2>Biến thể</h2>
       {error && <p className="alert alert-error">{error}</p>}
-      {message && <p className="alert alert-success">{message}</p>}
       <table className="table table-inputs">
         <thead>
           <tr>

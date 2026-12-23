@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { vi } from 'vitest';
 import { AuthContext } from '../src/context/authContext';
 import { CartContext } from '../src/context/cartContext';
+import ToastProvider from '../src/context/ToastProvider';
 import { WishlistContext } from '../src/context/wishlistContext';
 
 /** Giá trị giả của AuthContext: mặc định chưa đăng nhập. */
@@ -93,10 +94,12 @@ export function renderWithContext(
       <CartContext.Provider value={cart}>
         <WishlistContext.Provider value={wishlist}>
           <MemoryRouter initialEntries={[entry]}>
-            <Routes>
-              <Route path={route} element={element} />
-              <Route path="*" element={<LocationProbe />} />
-            </Routes>
+            <ToastProvider>
+              <Routes>
+                <Route path={route} element={element} />
+                <Route path="*" element={<LocationProbe />} />
+              </Routes>
+            </ToastProvider>
           </MemoryRouter>
         </WishlistContext.Provider>
       </CartContext.Provider>

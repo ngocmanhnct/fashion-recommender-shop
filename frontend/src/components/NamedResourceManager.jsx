@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/errorMessage';
 
 /**
@@ -11,7 +12,7 @@ function NamedResourceManager({ title, noun, loadAll, api }) {
   const [editingId, setEditingId] = useState(null);
   const [editingName, setEditingName] = useState('');
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
+  const showToast = useToast();
   const editInputRef = useRef(null);
 
   const reload = useCallback(() => {
@@ -29,10 +30,9 @@ function NamedResourceManager({ title, noun, loadAll, api }) {
 
   const run = async (action, successMessage) => {
     setError('');
-    setMessage('');
     try {
       await action();
-      setMessage(successMessage);
+      showToast(successMessage);
       reload();
       return true;
     } catch (err) {
@@ -80,7 +80,6 @@ function NamedResourceManager({ title, noun, loadAll, api }) {
         </button>
       </form>
       {error && <p className="alert alert-error">{error}</p>}
-      {message && <p className="alert alert-success">{message}</p>}
 
       <table className="table">
         <thead>

@@ -72,4 +72,19 @@ describe('trang danh sách quản trị (issue #104)', () => {
     expect(screen.queryByText('Kết quả cũ')).not.toBeInTheDocument();
     expect(screen.getByText('Giày mới')).toBeInTheDocument();
   });
+
+  it('ngừng bán sản phẩm xong thì báo và tải lại danh sách', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.mocked(productAdminApi.deleteProduct).mockResolvedValue();
+    vi.mocked(productAdminApi.searchProducts).mockResolvedValue({
+      ...emptyPage,
+      content: [product(2, 'Giày mới')],
+      totalElements: 1,
+    });
+    renderWithContext(<ProductListPage />, { auth: authValue({ user: users.ADMIN }) });
+    await userEvent.click(await screen.findByRole('button', { name: 'Xóa' }));
+    expect(productAdminApi.deleteProduct).toHaveBeenCalledWith(2);
+    expect(await screen.findByRole('status')).toHaveTextContent('Đã ngừng bán "Giày mới"');
+    expect(productAdminApi.searchProducts).toHaveBeenCalledTimes(2);
+  });
 });

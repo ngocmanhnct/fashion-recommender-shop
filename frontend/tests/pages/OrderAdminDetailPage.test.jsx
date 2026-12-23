@@ -70,6 +70,9 @@ describe('OrderAdminDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Chuyển sang/ }));
     expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('Chuyển đơn #55 sang'));
     expect(orderAdminApi.changeOrderStatus).toHaveBeenCalledWith(55, 'PROCESSING');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Đã chuyển đơn #55 sang "Đang xử lý"'
+    );
     expect(await screen.findByRole('button', { name: /^Chuyển sang/ })).not.toHaveTextContent(
       'Đang xử lý'
     );
@@ -126,6 +129,9 @@ describe('OrderAdminDetailPage', () => {
     expect(await screen.findByText('VNPay từ chối')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /hoàn tiền thủ công/ }));
     expect(orderAdminApi.completeRefundManually).toHaveBeenCalledWith(55);
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Đã xác nhận hoàn tiền cho đơn #55'
+    );
     expect(screen.queryByRole('button', { name: /hoàn tiền thủ công/ })).not.toBeInTheDocument();
   });
 

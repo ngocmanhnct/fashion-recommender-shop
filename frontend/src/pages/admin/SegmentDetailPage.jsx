@@ -4,6 +4,7 @@ import ShareBars from '../../components/ShareBars';
 import StatTile from '../../components/StatTile';
 import VoucherForm from '../../components/VoucherForm';
 import { useApiData } from '../../hooks/useApiData';
+import { useToast } from '../../hooks/useToast';
 import {
   createCampaign,
   getCampaigns,
@@ -180,7 +181,7 @@ function SegmentProfile({ code }) {
 function NextAction({ profile, campaigns }) {
   const { suggestion, customerCount, careCount } = profile;
   const [target, setTarget] = useState(null);
-  const [message, setMessage] = useState('');
+  const showToast = useToast();
   const [autoDays, setAutoDays] = useState(String(suggestion.validDays));
   const [measure, setMeasure] = useState(DEFAULT_MEASURE);
   const [stopError, setStopError] = useState('');
@@ -189,7 +190,6 @@ function NextAction({ profile, campaigns }) {
   const running = campaigns.data?.find((c) => c.target === 'AUTO' && c.autoEnabled);
 
   const open = (next) => {
-    setMessage('');
     setStopError('');
     setMeasure(DEFAULT_MEASURE);
     setTarget(next);
@@ -204,7 +204,7 @@ function NextAction({ profile, campaigns }) {
       ...measurementRequest(measure, auto),
     });
     setTarget(null);
-    setMessage(
+    showToast(
       auto
         ? `Đã bật tự tặng mã ${campaign.voucher.code}: khách vào nhóm từ bây giờ nhận mã trong ` +
             'vòng 1 phút, thấy ở mục "Ưu đãi của bạn" và khi thanh toán.'
@@ -218,11 +218,10 @@ function NextAction({ profile, campaigns }) {
     if (!window.confirm(`Dừng tự tặng mã ${running.voucher.code}? Khách đã nhận vẫn dùng được.`)) {
       return;
     }
-    setMessage('');
     setStopError('');
     try {
       await stopCampaign(running.id);
-      setMessage(`Đã dừng tự tặng mã ${running.voucher.code}`);
+      showToast(`Đã dừng tự tặng mã ${running.voucher.code}`);
       campaigns.reload();
     } catch (err) {
       setStopError(getErrorMessage(err, 'Không dừng được chương trình'));
@@ -298,11 +297,6 @@ function NextAction({ profile, campaigns }) {
           Lần tặng gần nhất: {formatDateTime(latest.createdAt)}, {formatNumber(latest.buyers)}/
           {formatNumber(latest.recipientCount)} khách đã quay lại mua.{' '}
           <a href="#campaign-results">Xem kết quả</a>
-        </p>
-      )}
-      {message && (
-        <p className="alert alert-success" role="status">
-          {message}
         </p>
       )}
       {target === 'AUTO' && (

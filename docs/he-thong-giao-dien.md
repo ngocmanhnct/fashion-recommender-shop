@@ -51,10 +51,11 @@ nhạt: `--shadow-soft` cho khối đứng yên, `--shadow-card` cho thẻ khi r
 
 - **Thanh trên cùng** (`components/Layout.jsx`, dính trên đầu khi cuộn): dải thông báo miễn phí vận
   chuyển (`PromoBar.jsx`, nút ✕ ẩn trong phiên), thanh chính (logo, ô tìm, "Xin chào, <tên>", Yêu
-  thích, Đơn hàng, Giỏ hàng hoặc Quản trị, Đăng nhập), hàng menu danh mục. Bấm lời chào thì mở bảng
+  thích, Đơn hàng, Giỏ hàng hoặc Quản trị, Đăng nhập). Bấm lời chào thì mở bảng
   Hồ sơ, Ưu đãi, Sổ địa chỉ, Đăng xuất (`AccountMenu.jsx`). Từ 961 đến 1160px, khi đã đăng nhập, các
   lối tắt chỉ còn biểu tượng. Ẩn dải thông báo thì `--header-height` giảm 36px (`.is-promo-hidden`).
-- **Menu danh mục** (`components/CategoryMenu.jsx`): danh mục gom thành 9 nhóm theo từ đầu tên
+- **Menu danh mục** (`components/CategoryMenu.jsx`): chỉ có ở trang danh sách sản phẩm `/products`, nằm
+  dưới thanh trên cùng và cuộn theo trang (không dính); danh mục gom thành 9 nhóm theo từ đầu tên
   (`services/categoryGroups.js`); nhóm đồ lót, đồ bơi, đồ ngủ nằm trong nút "Thêm",
   liên kết "Khảo sát sở thích" luôn hiện ở cuối hàng. Rê chuột hoặc bấm nhóm để mở bảng danh mục con; Esc, bấm ra ngoài, chuyển trang thì đóng.
   Thêm danh mục có từ đầu mới thì thêm vào `CATEGORY_GROUPS`, không thì vào nhóm Phụ kiện.
@@ -122,6 +123,9 @@ chung ảnh `frontend/public/favicon.png`.
 - Dùng biến, không viết mã màu trực tiếp.
 - Nút: `.btn` + `.btn-primary` (thao tác chính, 1 nút mỗi khối), `.btn-ghost` (phụ),
   `.btn-danger` (xóa, hủy); `.btn-lg` cho nút lớn ở trang chủ.
+- Thao tác xong thì báo bằng `useToast()` (`components/Toast.jsx`: góc phải trên, tự tắt, mỗi lúc 1 thông
+  báo), không in dòng thành công trong trang; hộp thoại thì đóng luôn. Lỗi vẫn hiện cạnh chỗ thao tác
+  (`.alert-error`).
 - Khối có tiêu đề: `.product-section` + `.section-header` (tiêu đề bên trái, liên kết "Xem tất cả"
   bên phải).
 - Hiệu ứng mới đặt trong mục "Hiệu ứng" cuối `index.css` và phải tắt được bằng

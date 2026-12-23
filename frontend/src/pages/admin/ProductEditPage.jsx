@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import ProductInfoFields from '../../components/ProductInfoFields';
 import VariantManager from '../../components/VariantManager';
+import { useToast } from '../../hooks/useToast';
 import { getBrands, getCategories } from '../../services/catalogApi';
 import { getErrorMessage, getFieldErrors } from '../../services/errorMessage';
 import { getProduct, updateProduct } from '../../services/productAdminApi';
@@ -18,7 +19,7 @@ function ProductEditPage() {
   const [product, setProduct] = useState(null);
   const [info, setInfo] = useState(null);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
+  const showToast = useToast();
   const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
@@ -45,14 +46,13 @@ function ProductEditPage() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
-    setMessage('');
     setFieldErrors({});
     setSaving(true);
     try {
       const updated = await updateProduct(id, toProductInfoPayload(info));
       setProduct(updated);
       setInfo(toProductInfoForm(updated));
-      setMessage('Đã lưu thông tin sản phẩm');
+      showToast('Đã lưu thông tin sản phẩm');
     } catch (err) {
       setError(getErrorMessage(err));
       setFieldErrors(getFieldErrors(err));
@@ -95,7 +95,6 @@ function ProductEditPage() {
           fixedVariationCount={variationNames.length}
         />
         {error && <p className="alert alert-error">{error}</p>}
-        {message && <p className="alert alert-success">{message}</p>}
         {!deleted && (
           <div className="form-actions">
             <button type="submit" className="btn btn-primary" disabled={saving}>

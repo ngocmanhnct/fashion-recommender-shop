@@ -80,9 +80,8 @@ describe('ResetPasswordPage', () => {
     await userEvent.type(confirm, 'matkhaumoi2');
     await userEvent.click(screen.getByRole('button', { name: 'Đặt mật khẩu mới' }));
     expect(authApi.resetPassword).toHaveBeenCalledWith('abc_123', 'matkhaumoi2');
-    expect(await screen.findByTestId('location')).toHaveTextContent(
-      '/login {"notice":"Đã đặt mật khẩu mới. Hãy đăng nhập bằng mật khẩu mới."}'
-    );
+    expect(await screen.findByTestId('location')).toHaveTextContent('/login');
+    expect(screen.getByRole('status')).toHaveTextContent('Đã đặt mật khẩu mới');
   });
 
   it('đang đăng nhập tài khoản khác thì báo trước, đặt xong đăng xuất để đăng nhập lại', async () => {
@@ -105,9 +104,7 @@ describe('ResetPasswordPage', () => {
     renderWithContext(<ResetPasswordPage />, { auth, path: '/reset-password?token=abc' });
     await fill('matkhaumoi2');
     expect(auth.logout).not.toHaveBeenCalled();
-    expect(await screen.findByTestId('location')).toHaveTextContent(
-      '/login {"notice":"Đã đặt mật khẩu mới. Hãy đăng nhập bằng mật khẩu mới.","from":"/checkout"}'
-    );
+    expect(await screen.findByTestId('location')).toHaveTextContent('/login {"from":"/checkout"}');
     expect(localStorage.getItem('fashionshop.return-path')).toBeNull();
   });
 
@@ -142,12 +139,8 @@ describe('ResetPasswordPage', () => {
 });
 
 describe('LoginPage sau khi đặt lại mật khẩu', () => {
-  it('hiện lời báo và có liên kết quên mật khẩu', () => {
-    renderWithContext(<LoginPage />, {
-      path: '/login',
-      state: { notice: 'Đã đặt mật khẩu mới. Hãy đăng nhập bằng mật khẩu mới.' },
-    });
-    expect(screen.getByRole('status')).toHaveTextContent('Đã đặt mật khẩu mới');
+  it('có liên kết quên mật khẩu', () => {
+    renderWithContext(<LoginPage />, { path: '/login' });
     expect(screen.getByRole('link', { name: 'Quên mật khẩu?' })).toHaveAttribute(
       'href',
       '/forgot-password'
@@ -164,7 +157,7 @@ describe('LoginPage sau khi đặt lại mật khẩu', () => {
     renderWithContext(<LoginPage />, {
       auth: authValue({ user: users.CUSTOMER }),
       path: '/login',
-      state: { notice: 'Đã đặt mật khẩu mới.', from: '/checkout' },
+      state: { from: '/checkout' },
     });
     expect(screen.getByTestId('location')).toHaveTextContent('/checkout');
   });

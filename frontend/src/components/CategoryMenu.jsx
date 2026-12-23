@@ -35,7 +35,8 @@ function CategoryLinks({ group, onSelect }) {
 }
 
 /**
- * Hàng menu danh mục dưới thanh trên cùng (màn hình rộng): mỗi nhóm danh mục là 1 nút mở bảng
+ * Hàng menu danh mục ở đầu trang danh sách sản phẩm (màn hình rộng), cuộn theo trang chứ không dính
+ * cùng thanh trên cùng: mỗi nhóm danh mục là 1 nút mở bảng
  * các danh mục con, nút "Thêm" chứa nhóm không đủ chỗ, cuối hàng là liên kết khảo sát (US-23).
  * Mở bằng rê chuột hoặc bấm; Esc, bấm ra ngoài hay chuyển trang thì đóng.
  */

@@ -52,22 +52,21 @@ describe('OrderDetailPage', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
-  it('vừa đặt xong thì báo thành công; khách tự hủy đơn còn chờ xử lý', async () => {
+  it('khách tự hủy đơn còn chờ xử lý', async () => {
     vi.mocked(orderApi.cancelOrder).mockResolvedValue({
       ...ORDER,
       status: 'CANCELLED',
       cancellable: false,
     });
-    renderPage({ state: { placed: true } });
-    expect(await screen.findByRole('status')).toHaveTextContent('Mã đơn hàng của bạn là #55');
-    expect(screen.getByRole('link', { name: 'Balo du lịch' })).toHaveAttribute(
+    renderPage();
+    expect(await screen.findByRole('link', { name: 'Balo du lịch' })).toHaveAttribute(
       'href',
       '/products/3'
     );
     await userEvent.click(screen.getByRole('button', { name: 'Hủy đơn hàng' }));
     expect(orderApi.cancelOrder).toHaveBeenCalledWith(55);
+    expect(await screen.findByRole('status')).toHaveTextContent('Đã hủy đơn #55');
     expect(screen.queryByRole('button', { name: 'Hủy đơn hàng' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('đơn có mã giảm giá thì hiện dòng giảm giá kèm mã', async () => {
@@ -159,7 +158,6 @@ describe('OrderDetailPage', () => {
     await user.click(screen.getByRole('button', { name: 'Gửi đánh giá' }));
     expect(reviewApi.saveMyReview).toHaveBeenCalledWith(3, { rating: 5, comment: '' });
     expect(await screen.findByText('Đã lưu đánh giá của bạn.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Đóng' }));
     expect(screen.getAllByRole('button', { name: 'Sửa đánh giá' })).toHaveLength(2);
   });
 

@@ -42,11 +42,6 @@ function LoginPage() {
 
   return (
     <AuthCard title="Đăng nhập" lead="Chào mừng bạn quay trở lại Fashion Shop!">
-      {location.state?.notice && (
-        <p className="alert alert-success" role="status">
-          {location.state.notice}
-        </p>
-      )}
       <form onSubmit={handleSubmit} noValidate>
         <AuthField
           icon="mail"

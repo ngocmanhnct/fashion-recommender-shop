@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import Pagination from '../../components/Pagination';
 import VoucherForm from '../../components/VoucherForm';
 import { useApiData } from '../../hooks/useApiData';
+import { useToast } from '../../hooks/useToast';
 import { getErrorMessage } from '../../services/errorMessage';
 import { formatPrice } from '../../services/format';
 import { formatDateTime } from '../../services/orderLabels';
@@ -40,7 +41,7 @@ function VoucherAdminPage() {
   const result = data ?? lastData;
   // null: không mở biểu mẫu; 'new': tạo mã; còn lại là mã đang sửa.
   const [editing, setEditing] = useState(null);
-  const [message, setMessage] = useState('');
+  const showToast = useToast();
   const [actionError, setActionError] = useState('');
 
   const update = (next) => {
@@ -59,7 +60,7 @@ function VoucherAdminPage() {
   const handleSaved = (saved, verb) => {
     setEditing(null);
     setActionError('');
-    setMessage(`${verb} mã ${saved.code}`);
+    showToast(`${verb} mã ${saved.code}`);
     reload();
   };
 
@@ -68,11 +69,10 @@ function VoucherAdminPage() {
     if (!active && !window.confirm(`Ngừng áp dụng mã ${voucher.code}? Đơn đã đặt không đổi.`)) {
       return;
     }
-    setMessage('');
     setActionError('');
     try {
       await setVoucherActive(voucher.id, active);
-      setMessage(active ? `Đã bật lại mã ${voucher.code}` : `Đã ngừng mã ${voucher.code}`);
+      showToast(active ? `Đã bật lại mã ${voucher.code}` : `Đã ngừng mã ${voucher.code}`);
       reload();
     } catch (err) {
       setActionError(getErrorMessage(err, 'Không đổi được tình trạng mã'));
@@ -80,7 +80,6 @@ function VoucherAdminPage() {
   };
 
   const openForm = (target) => {
-    setMessage('');
     setActionError('');
     setEditing(target);
   };
@@ -126,11 +125,6 @@ function VoucherAdminPage() {
             <p className="muted small">Mã tặng riêng: chỉ khách được tặng dùng được.</p>
           )}
         </VoucherForm>
-      )}
-      {message && (
-        <p className="alert alert-success" role="status">
-          {message}
-        </p>
       )}
       {actionError && (
         <p className="alert alert-error" role="alert">

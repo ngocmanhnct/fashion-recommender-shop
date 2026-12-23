@@ -82,7 +82,7 @@ describe('ProductCard', () => {
     );
   });
 
-  it('"Thêm vào giỏ" mở hộp chọn phân loại, chọn xong thì thêm đúng biến thể; Esc thì đóng', async () => {
+  it('"Thêm vào giỏ" mở hộp chọn phân loại, thêm đúng biến thể xong thì báo và tự đóng; Esc cũng đóng', async () => {
     vi.mocked(getProduct).mockResolvedValue({
       ...PRODUCT,
       variationName1: 'Kích cỡ',
@@ -101,11 +101,14 @@ describe('ProductCard', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: '41' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Thêm vào giỏ hàng' }));
     expect(cart.addItem).toHaveBeenCalledWith(8, 1);
-    expect(await within(dialog).findByRole('status')).toHaveTextContent('Đã thêm vào giỏ hàng.');
-
-    await userEvent.keyboard('{Escape}');
+    expect(await screen.findByRole('status')).toHaveTextContent('Đã thêm vào giỏ hàng.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(opener).toHaveFocus();
+
+    await userEvent.click(opener);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('không tải được phân loại thì cho thử lại; bấm nền tối thì đóng', async () => {

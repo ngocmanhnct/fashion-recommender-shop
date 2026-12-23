@@ -61,7 +61,7 @@
   /* Chuyển động */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --duration: 0.28s;
-  --header-height: 160px;
+  --header-height: 107px;
 
   font: 15px/1.6 var(--font-body);
   color: var(--text);
@@ -405,9 +405,12 @@ textarea:disabled {
   display: none;
 }
 
+/* Thấp hơn thanh trên cùng (30) để khi cuộn, bảng danh mục đang mở trượt xuống dưới thanh đó */
 .category-menu {
   position: relative;
-  border-top: 1px solid var(--header-border);
+  z-index: 20;
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--header-border);
 }
 
 .category-menu-inner {
@@ -2516,6 +2519,46 @@ legend {
   font-size: 0.9rem;
 }
 
+/* Thông báo nổi góc phải trên (components/Toast.jsx): nằm dưới thanh trên cùng để không che giỏ hàng */
+.toast {
+  position: fixed;
+  top: calc(var(--header-height) + 12px);
+  right: 20px;
+  z-index: 110;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: min(400px, calc(100vw - 40px));
+  padding: 12px 12px 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  animation: toast-in 0.28s var(--ease-out) both;
+}
+
+/* Trang đăng nhập, đăng ký không có thanh trên cùng */
+body:has(.auth-layout) .toast {
+  top: 20px;
+}
+
+.toast p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.toast-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
 .product-card-media {
   position: relative;
   display: block;
@@ -4115,7 +4158,7 @@ legend {
 /* Dải thông báo đã ẩn: thanh trên cùng thấp đi 36px (màn hình hẹp vốn không có dải) */
 @media (min-width: 961px) {
   .is-promo-hidden {
-    --header-height: 124px;
+    --header-height: 71px;
   }
 }
 
@@ -4492,6 +4535,18 @@ legend {
   from {
     opacity: 0;
     transform: translateY(24px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
   }
 
   to {

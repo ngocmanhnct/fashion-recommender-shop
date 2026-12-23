@@ -3,9 +3,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import AuthCard from '../components/AuthCard';
 import AuthField from '../components/AuthField';
 import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
 import { resetPassword } from '../services/authApi';
 import { getErrorMessage, getFieldErrors } from '../services/errorMessage';
-import { takeReturnPath } from '../services/returnPath';
+import { returnState, takeReturnPath } from '../services/returnPath';
 
 /**
  * Trang /reset-password?token=... (chức năng 21, BR-47), mở từ liên kết trong email: đặt mật khẩu
@@ -19,6 +20,7 @@ function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
   const navigate = useNavigate();
+  const showToast = useToast();
   const { user, logout } = useAuth();
   const [form, setForm] = useState({ newPassword: '', confirmPassword: '' });
   const [error, setError] = useState('');
@@ -53,14 +55,8 @@ function ResetPasswordPage() {
     try {
       await resetPassword(token, form.newPassword);
       if (user) logout();
-      const from = takeReturnPath();
-      navigate('/login', {
-        replace: true,
-        state: {
-          notice: 'Đã đặt mật khẩu mới. Hãy đăng nhập bằng mật khẩu mới.',
-          ...(from && { from }),
-        },
-      });
+      showToast('Đã đặt mật khẩu mới. Hãy đăng nhập bằng mật khẩu mới.');
+      navigate('/login', { replace: true, state: returnState(takeReturnPath()) });
     } catch (err) {
       setError(getErrorMessage(err, 'Không đặt lại được mật khẩu'));
       setFieldErrors(getFieldErrors(err));

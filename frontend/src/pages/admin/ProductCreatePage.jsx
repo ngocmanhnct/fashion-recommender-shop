@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import ProductInfoFields from '../../components/ProductInfoFields';
 import VariantInputs from '../../components/VariantInputs';
+import { useToast } from '../../hooks/useToast';
 import { getBrands, getCategories } from '../../services/catalogApi';
 import { getErrorMessage, getFieldErrors } from '../../services/errorMessage';
 import { createProduct } from '../../services/productAdminApi';
@@ -17,6 +18,7 @@ const TIER_KEYS = ['tier1', 'tier2'];
 
 function ProductCreatePage() {
   const navigate = useNavigate();
+  const showToast = useToast();
   const [categories, setCategories] = useState([]);
   const [brands, setBrands] = useState([]);
   const [info, setInfo] = useState(EMPTY_PRODUCT_INFO);
@@ -50,6 +52,7 @@ function ProductCreatePage() {
         ...toProductInfoPayload(info),
         variants: variants.map((v) => toVariantPayload(v, variationCount)),
       });
+      showToast(`Đã tạo sản phẩm "${created.name}"`);
       navigate(`/admin/products/${created.id}`, { replace: true });
     } catch (err) {
       const errors = getFieldErrors(err);

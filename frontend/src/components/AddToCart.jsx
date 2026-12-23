@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useCart } from '../hooks/useCart';
+import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/errorMessage';
 import { MAX_QUANTITY } from '../services/guestCart';
 import QuantityStepper from './QuantityStepper';
@@ -8,14 +9,16 @@ import QuantityStepper from './QuantityStepper';
 /**
  * Chọn số lượng và thêm vào giỏ hàng ở trang chi tiết (US-06). Số lượng chọn được tối đa bằng
  * tồn kho trừ số đã có trong giỏ (chỉ để tham khảo; tồn kho chỉ bị trừ khi đặt hàng, BR-08).
- * VariantPicker tạo lại component này mỗi khi đổi biến thể (key), nên số lượng và thông báo cũ
+ * VariantPicker tạo lại component này mỗi khi đổi biến thể (key), nên số lượng và lỗi cũ
  * không áp sang biến thể khác.
  *
  * @param variant biến thể đang chọn, null nếu còn tầng phân loại chưa chọn
  * @param missingTiers tên các tầng chưa chọn, vd ["Kích cỡ"]
+ * @param onAdded gọi sau khi thêm xong (hộp thêm nhanh dùng để tự đóng), không bắt buộc
  */
-function AddToCart({ variant, missingTiers }) {
+function AddToCart({ variant, missingTiers, onAdded }) {
   const { mode, cart, addItem } = useCart();
+  const showToast = useToast();
   const [quantity, setQuantity] = useState(1);
   const [status, setStatus] = useState({ type: 'idle', message: '' });
 
@@ -42,7 +45,9 @@ function AddToCart({ variant, missingTiers }) {
     try {
       await addItem(variant.id, effectiveQuantity);
       setQuantity(1);
-      setStatus({ type: 'success', message: 'Đã thêm vào giỏ hàng.' });
+      setStatus({ type: 'idle', message: '' });
+      showToast('Đã thêm vào giỏ hàng.', { to: '/cart', label: 'Xem giỏ hàng' });
+      onAdded?.();
     } catch (err) {
       setStatus({ type: 'error', message: getErrorMessage(err, 'Không thêm được vào giỏ hàng') });
     }
@@ -76,11 +81,6 @@ function AddToCart({ variant, missingTiers }) {
       )}
       {variant && inCart > 0 && available > 0 && (
         <p className="muted small">Giỏ hàng đã có {inCart} sản phẩm này.</p>
-      )}
-      {status.type === 'success' && (
-        <p className="alert alert-success" role="status">
-          {status.message} <Link to="/cart">Xem giỏ hàng</Link>
-        </p>
       )}
       {status.type === 'error' && (
         <p className="alert alert-error" role="alert">

@@ -6,6 +6,7 @@ import OrderItemReview from '../components/OrderItemReview';
 import PaymentInfo from '../components/PaymentInfo';
 import { useApiData } from '../hooks/useApiData';
 import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/errorMessage';
 import { cancelOrder, getOrder } from '../services/orderApi';
 import { getPendingReviews } from '../services/reviewApi';
@@ -38,6 +39,7 @@ function OrderDetail({ id }) {
   const [cancelError, setCancelError] = useState('');
   const [paying, setPaying] = useState(false);
   const navigate = useNavigate();
+  const showToast = useToast();
   const order = updated ?? data;
   const { user } = useAuth();
   const delivered = order?.status === 'DELIVERED';
@@ -70,6 +72,7 @@ function OrderDetail({ id }) {
     setCancelling(true);
     try {
       setUpdated(await cancelOrder(order.id));
+      showToast(`Đã hủy đơn #${order.id}`);
     } catch (err) {
       setCancelError(getErrorMessage(err, 'Không hủy được đơn hàng'));
     } finally {
@@ -82,11 +85,6 @@ function OrderDetail({ id }) {
       <p className="small">
         <Link to="/orders">‹ Đơn hàng của tôi</Link>
       </p>
-      {location.state?.placed && !updated && (
-        <p className="alert alert-success" role="status">
-          Đặt hàng thành công! Mã đơn hàng của bạn là #{order.id}.
-        </p>
-      )}
       <div className="order-card-head">
         <h1>Đơn #{order.id}</h1>
         <span className={`status status-${order.status.toLowerCase()}`}>

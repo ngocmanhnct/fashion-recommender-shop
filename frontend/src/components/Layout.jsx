@@ -34,7 +34,7 @@ function isPromoHidden() {
 
 /**
  * Khung chung của mọi trang: dải thông báo ẩn được, thanh chính (logo, ô tìm, lối tắt tài
- * khoản, giỏ hàng), hàng menu danh mục, nội dung trang (hiện dần mỗi lần chuyển trang) và chân
+ * khoản, giỏ hàng), hàng menu danh mục (chỉ ở trang danh sách sản phẩm), nội dung trang (hiện dần mỗi lần chuyển trang) và chân
  * trang. Màn hình hẹp thì menu thu vào ngăn kéo mở bằng nút ☰.
  */
 function Layout() {
@@ -98,8 +98,8 @@ function Layout() {
           <SearchBox />
           <HeaderActions user={user} onLogout={handleLogout} />
         </div>
-        <CategoryMenu />
       </header>
+      {pathname === '/products' && <CategoryMenu />}
 
       <MobileDrawer
         id={drawerId}

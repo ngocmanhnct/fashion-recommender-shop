@@ -16,8 +16,9 @@ import {
  * hàng (với lựa chọn ở tầng kia) bị gạch và ghi "hết hàng". Bấm lại giá trị đang chọn để bỏ
  * chọn. Chọn đủ các tầng thì hiện giá và tồn kho của đúng biến thể đó. Trang chi tiết tạo lại
  * component này theo mã sản phẩm (key), nên lựa chọn cũ không bao giờ áp sang sản phẩm khác.
+ * onAdded: gọi sau khi thêm vào giỏ xong, không bắt buộc.
  */
-function VariantPicker({ product }) {
+function VariantPicker({ product, onAdded }) {
   const tiers = variantTiers(product);
   const [selection, setSelection] = useState(() => emptySelection(tiers));
   const variant = selectedVariant(product, tiers, selection);
@@ -83,6 +84,7 @@ function VariantPicker({ product }) {
           key={variant?.id ?? 'none'}
           variant={variant}
           missingTiers={missingTierNames(tiers, selection)}
+          onAdded={onAdded}
         />
       )}
     </div>

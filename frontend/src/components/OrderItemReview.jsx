@@ -6,7 +6,7 @@ import ReviewForm from './ReviewForm';
 /**
  * Ô đánh giá dưới 1 dòng của đơn Đã giao (US-15): bấm là chấm sao ngay trong trang đơn hàng. pending
  * = sản phẩm chưa được đánh giá (nút "Đánh giá ngay"), ngược lại là "Sửa đánh giá" và ô hiện sẵn
- * đánh giá cũ (BR-18). onSaved gọi sau khi lưu.
+ * đánh giá cũ (BR-18). Lưu xong thì ô tự đóng và gọi onSaved.
  */
 function OrderItemReview({ productId, pending, onSaved }) {
   const [open, setOpen] = useState(false);
@@ -20,7 +20,15 @@ function OrderItemReview({ productId, pending, onSaved }) {
       >
         {open ? 'Đóng' : pending ? 'Đánh giá ngay' : 'Sửa đánh giá'}
       </button>
-      {open && <OpenReview productId={productId} onSaved={onSaved} />}
+      {open && (
+        <OpenReview
+          productId={productId}
+          onSaved={() => {
+            setOpen(false);
+            onSaved();
+          }}
+        />
+      )}
     </div>
   );
 }

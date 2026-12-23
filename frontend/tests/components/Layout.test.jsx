@@ -191,8 +191,18 @@ describe('Layout', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/login {"from":"/products?q=giay"}');
   });
 
+  it.each(['/', '/cart', '/products/3'])('hàng menu danh mục không hiện ở %s', (path) => {
+    renderLayout({ path });
+    expect(screen.queryByRole('navigation', { name: 'Danh mục sản phẩm' })).not.toBeInTheDocument();
+  });
+
+  it('hàng menu danh mục ở trang sản phẩm nằm ngoài thanh trên cùng nên không dính khi cuộn', () => {
+    renderLayout({ path: '/products' });
+    expect(screen.getByRole('banner')).not.toContainElement(categoryMenu());
+  });
+
   it('menu danh mục mở bảng danh mục con khi bấm, rê chuột; Esc và bấm ra ngoài thì đóng', async () => {
-    renderLayout();
+    renderLayout({ path: '/products' });
     const menu = categoryMenu();
     const shoes = await within(menu).findByRole('button', { name: 'Giày' });
     expect(within(menu).getByRole('button', { name: 'Túi & ví' })).toBeInTheDocument();
@@ -224,7 +234,7 @@ describe('Layout', () => {
   });
 
   it('nút "Thêm" chứa nhóm không đủ chỗ; liên kết khảo sát luôn hiện trên hàng menu', async () => {
-    renderLayout();
+    renderLayout({ path: '/products' });
     const menu = categoryMenu();
     await within(menu).findByRole('button', { name: 'Giày' });
     expect(
@@ -240,16 +250,19 @@ describe('Layout', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/survey');
   });
 
-  it('bấm danh mục con thì đóng bảng và chuyển tới danh sách sản phẩm', async () => {
-    renderLayout();
+  it('bấm danh mục con thì đóng bảng', async () => {
+    renderLayout({ path: '/products' });
     const menu = categoryMenu();
-    await userEvent.click(await within(menu).findByRole('button', { name: 'Túi & ví' }));
-    await userEvent.click(within(menu).getByRole('link', { name: 'Ví nữ' }));
-    expect(screen.getByTestId('location')).toHaveTextContent('/products?categoryId=3');
+    const bags = await within(menu).findByRole('button', { name: 'Túi & ví' });
+    await userEvent.click(bags);
+    const link = within(menu).getByRole('link', { name: 'Ví nữ' });
+    expect(link).toHaveAttribute('href', '/products?categoryId=3');
+    await userEvent.click(link);
+    expect(bags).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('bấm nút thì hiện vòng gợn sóng rồi tự xóa', async () => {
-    renderLayout();
+    renderLayout({ path: '/products' });
     const button = await screen.findByRole('button', { name: 'Thêm' });
     fireEvent.pointerDown(button, { button: 0, clientX: 10, clientY: 10 });
     const ripple = button.querySelector('.ripple');
@@ -266,7 +279,7 @@ describe('Layout', () => {
   it('không vẽ gợn sóng khi người dùng bật giảm chuyển động', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     try {
-      renderLayout();
+      renderLayout({ path: '/products' });
       fireEvent.pointerDown(await screen.findByRole('button', { name: 'Thêm' }), { button: 0 });
       expect(document.querySelectorAll('.ripple')).toHaveLength(0);
     } finally {

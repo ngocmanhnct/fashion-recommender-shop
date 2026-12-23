@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import FormField from '../components/FormField';
 import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
 import { changePassword, updateProfile } from '../services/authApi';
 import { getErrorMessage, getFieldErrors } from '../services/errorMessage';
 
@@ -28,19 +29,20 @@ function ProfilePage() {
 
 function ProfileForm({ user }) {
   const { updateUser } = useAuth();
+  const showToast = useToast();
   const [form, setForm] = useState({
     fullName: user.fullName,
     gender: user.gender ?? '',
     birthdate: user.birthdate ?? '',
   });
-  const [status, setStatus] = useState({ error: '', fieldErrors: {}, saved: false });
+  const [status, setStatus] = useState({ error: '', fieldErrors: {} });
   const [saving, setSaving] = useState(false);
 
   const update = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setStatus({ error: '', fieldErrors: {}, saved: false });
+    setStatus({ error: '', fieldErrors: {} });
     setSaving(true);
     try {
       const account = await updateProfile({
@@ -49,12 +51,11 @@ function ProfileForm({ user }) {
         birthdate: form.birthdate || null,
       });
       updateUser(account);
-      setStatus({ error: '', fieldErrors: {}, saved: true });
+      showToast('Đã lưu hồ sơ');
     } catch (err) {
       setStatus({
         error: getErrorMessage(err, 'Không lưu được hồ sơ'),
         fieldErrors: getFieldErrors(err),
-        saved: false,
       });
     } finally {
       setSaving(false);
@@ -86,11 +87,6 @@ function ProfileForm({ user }) {
           </FormField>
         </div>
         {status.error && <p className="alert alert-error">{status.error}</p>}
-        {status.saved && (
-          <p className="alert alert-success" role="status">
-            Đã lưu hồ sơ
-          </p>
-        )}
         <button type="submit" className="btn btn-primary" disabled={saving}>
           {saving ? 'Đang lưu...' : 'Lưu hồ sơ'}
         </button>
@@ -100,8 +96,9 @@ function ProfileForm({ user }) {
 }
 
 function PasswordForm() {
+  const showToast = useToast();
   const [form, setForm] = useState(EMPTY_PASSWORDS);
-  const [status, setStatus] = useState({ error: '', fieldErrors: {}, saved: false });
+  const [status, setStatus] = useState({ error: '', fieldErrors: {} });
   const [saving, setSaving] = useState(false);
 
   const update = (field) => (e) => setForm({ ...form, [field]: e.target.value });
@@ -112,21 +109,19 @@ function PasswordForm() {
       setStatus({
         error: '',
         fieldErrors: { confirmPassword: 'Mật khẩu nhập lại không khớp' },
-        saved: false,
       });
       return;
     }
-    setStatus({ error: '', fieldErrors: {}, saved: false });
+    setStatus({ error: '', fieldErrors: {} });
     setSaving(true);
     try {
       await changePassword(form.currentPassword, form.newPassword);
       setForm(EMPTY_PASSWORDS);
-      setStatus({ error: '', fieldErrors: {}, saved: true });
+      showToast('Đã đổi mật khẩu. Lần đăng nhập sau dùng mật khẩu mới.');
     } catch (err) {
       setStatus({
         error: getErrorMessage(err, 'Không đổi được mật khẩu'),
         fieldErrors: getFieldErrors(err),
-        saved: false,
       });
     } finally {
       setSaving(false);
@@ -162,11 +157,6 @@ function PasswordForm() {
           />
         </FormField>
         {status.error && <p className="alert alert-error">{status.error}</p>}
-        {status.saved && (
-          <p className="alert alert-success" role="status">
-            Đã đổi mật khẩu. Lần đăng nhập sau dùng mật khẩu mới.
-          </p>
-        )}
         <button type="submit" className="btn btn-primary" disabled={saving}>
           {saving ? 'Đang đổi...' : 'Đổi mật khẩu'}
         </button>

@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useToast } from '../hooks/useToast';
 import { getErrorMessage, getFieldErrors } from '../services/errorMessage';
 import { saveMyReview } from '../services/reviewApi';
 
@@ -10,6 +11,7 @@ const MAX_COMMENT = 1000;
  * trang có thể có nhiều ô (danh sách chờ đánh giá) nên tên nhóm nút chọn sao là riêng mỗi ô.
  */
 function ReviewForm({ productId, review, onSaved }) {
+  const showToast = useToast();
   const ratingName = useId();
   const [rating, setRating] = useState(review?.rating ?? 0);
   const [comment, setComment] = useState(review?.comment ?? '');
@@ -26,7 +28,8 @@ function ReviewForm({ productId, review, onSaved }) {
     try {
       const saved = await saveMyReview(productId, { rating, comment });
       setHasReview(true);
-      setStatus({ type: 'saved', message: 'Đã lưu đánh giá của bạn.' });
+      setStatus({ type: 'idle', message: '' });
+      showToast('Đã lưu đánh giá của bạn.');
       onSaved(saved);
     } catch (err) {
       const fieldErrors = getFieldErrors(err);
@@ -68,11 +71,6 @@ function ReviewForm({ productId, review, onSaved }) {
       <button type="submit" className="btn btn-primary" disabled={status.type === 'saving'}>
         {hasReview ? 'Cập nhật đánh giá' : 'Gửi đánh giá'}
       </button>
-      {status.type === 'saved' && (
-        <p className="alert alert-success small" role="status">
-          {status.message}
-        </p>
-      )}
       {status.type === 'error' && (
         <p className="alert alert-error small" role="alert">
           {status.message}

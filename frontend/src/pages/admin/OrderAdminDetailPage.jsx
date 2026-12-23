@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import OrderContent from '../../components/OrderContent';
 import PaymentInfo from '../../components/PaymentInfo';
 import { useApiData } from '../../hooks/useApiData';
+import { useToast } from '../../hooks/useToast';
 import { getErrorMessage } from '../../services/errorMessage';
 import {
   changeOrderStatus,
@@ -32,6 +33,7 @@ function AdminOrderDetail({ id }) {
   // Đơn sau khi đổi trạng thái (backend trả về bản mới), dùng thay dữ liệu đã tải.
   const [updated, setUpdated] = useState(null);
   const [saving, setSaving] = useState(false);
+  const showToast = useToast();
   const [actionError, setActionError] = useState('');
   const detail = updated ?? data;
 
@@ -60,6 +62,11 @@ function AdminOrderDetail({ id }) {
     setSaving(true);
     try {
       setUpdated(await changeOrderStatus(order.id, status));
+      showToast(
+        status === 'CANCELLED'
+          ? `Đã hủy đơn #${order.id}`
+          : `Đã chuyển đơn #${order.id} sang "${ORDER_STATUS_LABELS[status]}"`
+      );
     } catch (err) {
       setActionError(getErrorMessage(err, 'Không đổi được trạng thái đơn hàng'));
     } finally {
@@ -74,6 +81,7 @@ function AdminOrderDetail({ id }) {
     setSaving(true);
     try {
       setUpdated(await completeRefundManually(order.id));
+      showToast(`Đã xác nhận hoàn tiền cho đơn #${order.id}`);
     } catch (err) {
       setActionError(getErrorMessage(err, 'Không cập nhật được hoàn tiền'));
     } finally {

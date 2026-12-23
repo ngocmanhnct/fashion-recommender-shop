@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import Pagination from '../../components/Pagination';
+import { useToast } from '../../hooks/useToast';
 import { getCategories } from '../../services/catalogApi';
 import { getErrorMessage } from '../../services/errorMessage';
 import { formatPriceRange } from '../../services/format';
 import { deleteProduct, searchProducts } from '../../services/productAdminApi';
 
 function ProductListPage() {
+  const showToast = useToast();
   const [categories, setCategories] = useState([]);
   const [filters, setFilters] = useState({ keyword: '', categoryId: '', includeDeleted: false });
   const [page, setPage] = useState(0);
@@ -56,6 +58,7 @@ function ProductListPage() {
     setError('');
     try {
       await deleteProduct(product.id);
+      showToast(`Đã ngừng bán "${product.name}"`);
       load();
     } catch (err) {
       setError(getErrorMessage(err));

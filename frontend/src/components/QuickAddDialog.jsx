@@ -11,7 +11,7 @@ import VariantPicker from './VariantPicker';
 /**
  * Hộp thêm nhanh vào giỏ, mở từ nút "Thêm vào giỏ" trên thẻ sản phẩm: chọn màu, cỡ, số lượng như ở
  * trang chi tiết mà không rời trang đang xem. product: dữ liệu của thẻ (tên, ảnh); biến thể thì tải
- * khi mở. Nút ✕, phím Esc hoặc bấm ra nền tối thì đóng.
+ * khi mở. Thêm xong thì tự đóng; nút ✕, phím Esc hoặc bấm ra nền tối cũng đóng.
  */
 function QuickAddDialog({ product, onClose }) {
   const titleId = useId();
@@ -77,7 +77,7 @@ function QuickAddDialog({ product, onClose }) {
             </button>
           </div>
         )}
-        {data && <VariantPicker product={data} />}
+        {data && <VariantPicker product={data} onAdded={onClose} />}
       </div>
     </div>,
     document.body

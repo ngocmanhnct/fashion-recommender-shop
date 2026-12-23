@@ -80,7 +80,8 @@ describe('CheckoutPage', () => {
       voucherCode: null,
     });
     expect(cart.refresh).toHaveBeenCalled();
-    expect(await screen.findByTestId('location')).toHaveTextContent('/orders/55 {"placed":true}');
+    expect(await screen.findByTestId('location')).toHaveTextContent('/orders/55');
+    expect(screen.getByRole('status')).toHaveTextContent('Mã đơn hàng của bạn là #55');
   });
 
   it('chọn địa chỉ khác và VNPay thì chuyển sang trang thanh toán', async () => {

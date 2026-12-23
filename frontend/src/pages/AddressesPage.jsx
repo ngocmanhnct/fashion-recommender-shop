@@ -2,6 +2,7 @@ import { useState } from 'react';
 import AddressForm from '../components/AddressForm';
 import AddressText from '../components/AddressText';
 import { useApiData } from '../hooks/useApiData';
+import { useToast } from '../hooks/useToast';
 import { createAddress, deleteAddress, listAddresses, updateAddress } from '../services/addressApi';
 import { getErrorMessage } from '../services/errorMessage';
 
@@ -13,18 +14,21 @@ function AddressesPage() {
   const { data, lastData, error, reload } = useApiData('addresses', listAddresses);
   // null: không mở form; 'new': thêm mới; số: đang sửa địa chỉ có mã đó.
   const [editing, setEditing] = useState(null);
+  const showToast = useToast();
   const [actionError, setActionError] = useState('');
   const addresses = data ?? lastData;
 
-  const handleSaved = () => {
+  const handleSaved = (message) => {
     setEditing(null);
+    showToast(message);
     reload();
   };
 
-  const run = async (action) => {
+  const run = async (action, successMessage) => {
     setActionError('');
     try {
       await action();
+      showToast(successMessage);
       reload();
     } catch (err) {
       setActionError(getErrorMessage(err, 'Không cập nhật được sổ địa chỉ'));
@@ -33,11 +37,14 @@ function AddressesPage() {
 
   const handleDelete = async (address) => {
     if (!window.confirm(`Xóa địa chỉ của ${address.recipientName}?`)) return;
-    await run(() => deleteAddress(address.id));
+    await run(() => deleteAddress(address.id), 'Đã xóa địa chỉ');
   };
 
   const handleSetDefault = async (address) => {
-    await run(() => updateAddress(address.id, { ...address, isDefault: true }));
+    await run(
+      () => updateAddress(address.id, { ...address, isDefault: true }),
+      'Đã đổi địa chỉ mặc định'
+    );
   };
 
   return (
@@ -66,7 +73,9 @@ function AddressesPage() {
                 <AddressForm
                   initial={address}
                   submitLabel="Lưu thay đổi"
-                  onSubmit={(values) => updateAddress(address.id, values).then(handleSaved)}
+                  onSubmit={(values) =>
+                    updateAddress(address.id, values).then(() => handleSaved('Đã lưu địa chỉ'))
+                  }
                   onCancel={() => setEditing(null)}
                 />
               </li>
@@ -109,7 +118,9 @@ function AddressesPage() {
             <h2>Thêm địa chỉ</h2>
             <AddressForm
               submitLabel="Thêm địa chỉ"
-              onSubmit={(values) => createAddress(values).then(handleSaved)}
+              onSubmit={(values) =>
+                createAddress(values).then(() => handleSaved('Đã thêm địa chỉ'))
+              }
               onCancel={() => setEditing(null)}
             />
           </div>
