@@ -7,7 +7,7 @@ const LINKS = [
   { to: '/profile', icon: 'user', label: 'Thông tin tài khoản' },
   { to: '/orders', icon: 'receipt', label: 'Đơn đã đặt' },
   { to: '/addresses', icon: 'pin', label: 'Địa chỉ nhận hàng' },
-  { to: '/wishlist', icon: 'heart', label: 'Món đã lưu' },
+  { to: '/wishlist', icon: 'heart', label: 'Sản phẩm yêu thích' },
   { to: '/offers', icon: 'ticket', label: 'Mã của tôi' },
 ];
 
