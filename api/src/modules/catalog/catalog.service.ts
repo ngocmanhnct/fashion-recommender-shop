@@ -32,6 +32,9 @@ export const BOUGHT_TOGETHER = 'Thường được mua cùng sản phẩm trong 
 export const PRODUCT_SORTS = ['POPULAR', 'NEWEST', 'PRICE_ASC', 'PRICE_DESC'] as const;
 export type ProductSort = (typeof PRODUCT_SORTS)[number];
 
+/** Số danh mục lọc được trong 1 lần tìm: đủ cho nhóm lớn nhất trên menu. */
+const MAX_CATEGORY_IDS = 50;
+
 /** Thứ tự "phổ biến": bán chạy trước, hòa thì theo vị trí trong danh mục, rồi theo mã. */
 export const POPULAR_ORDER: ProductSortSpec = { soldCount: -1, categoryRank: 1, _id: 1 };
 
@@ -44,7 +47,8 @@ const SORTS: Record<ProductSort, ProductSortSpec> = {
 
 export interface SearchCriteria {
   keyword: string | null;
-  categoryId: number | null;
+  /** Sản phẩm thuộc 1 trong các danh mục này; rỗng = không lọc. */
+  categoryIds: number[];
   brandId: number | null;
   minPrice: number | null;
   maxPrice: number | null;
@@ -180,6 +184,9 @@ function validate(c: SearchCriteria): void {
   if (c.minRating !== null && (c.minRating < 1 || c.minRating > 5)) {
     throw new InvalidRequestError('Mức đánh giá phải từ 1 đến 5 sao');
   }
+  if (c.categoryIds.length > MAX_CATEGORY_IDS) {
+    throw new InvalidRequestError(`Lọc tối đa ${MAX_CATEGORY_IDS} danh mục một lần`);
+  }
   if (c.page < 0 || c.page > MAX_PAGE) {
     throw new InvalidRequestError(`Số trang phải từ 0 đến ${MAX_PAGE}`);
   }
@@ -205,7 +212,7 @@ export const catalogService = {
       if (terms.length === 0) return pageOf([], c.page, c.size, 0);
       and.push(...(await termConditions(terms)));
     }
-    if (c.categoryId !== null) filter.categoryId = c.categoryId;
+    if (c.categoryIds.length) filter.categoryId = { $in: c.categoryIds };
     if (c.brandId !== null) filter.brandId = c.brandId;
     if (c.minPrice !== null || c.maxPrice !== null) {
       const range: Record<string, number> = {};

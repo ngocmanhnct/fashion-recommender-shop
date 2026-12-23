@@ -1,9 +1,9 @@
 import type { Request, Response } from 'express';
 import { currentAccountId } from '../../core/auth/guards.js';
-import { AppError } from '../../core/http/errors.js';
 import {
   boolParam,
   enumParam,
+  intList,
   optionalInt,
   optionalString,
   pageParams,
@@ -36,7 +36,7 @@ export const catalogController = {
     res.json(
       await catalogService.search({
         keyword: optionalString(req, 'keyword'),
-        categoryId: optionalInt(req, 'categoryId'),
+        categoryIds: intList(req, 'categoryId'),
         brandId: optionalInt(req, 'brandId'),
         minPrice: optionalInt(req, 'minPrice'),
         maxPrice: optionalInt(req, 'maxPrice'),
@@ -57,16 +57,7 @@ export const catalogController = {
     res.json(await catalogService.related(idParam(req)));
   },
   async boughtTogether(req: Request, res: Response) {
-    const raw = req.query.productIds;
-    const parts = (Array.isArray(raw) ? raw : raw === undefined ? [] : [raw])
-      .flatMap((v) => String(v).split(','))
-      .map((v) => v.trim())
-      .filter(Boolean);
-    const ids = parts.map(Number);
-    if (ids.some((id) => !Number.isSafeInteger(id))) {
-      throw new AppError(400, 'Giá trị của tham số productIds không hợp lệ');
-    }
-    res.json(await catalogService.boughtTogether(ids));
+    res.json(await catalogService.boughtTogether(intList(req, 'productIds')));
   },
   async recordView(req: Request, res: Response) {
     await viewService.recordView(currentAccountId(req), idParam(req));

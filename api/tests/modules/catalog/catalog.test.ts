@@ -150,6 +150,27 @@ describe('trang người dùng', () => {
     await api().get('/api/products?size=100').expect(400);
   });
 
+  it('lọc theo nhiều danh mục cùng lúc', async () => {
+    const a = await createProduct({ name: 'Áo thun' });
+    const b = await createProduct({ name: 'Áo khoác' });
+    await createProduct({ name: 'Giày' });
+    const ids = async (query: string) => {
+      const res = await api().get(`/api/products?${query}`).expect(200);
+      return res.body.content
+        .map((p: { id: number }) => p.id)
+        .sort((x: number, y: number) => x - y);
+    };
+    const [x, y] = [a.category.id, b.category.id];
+    expect(await ids(`categoryId=${x}`)).toEqual([a.id]);
+    expect(await ids(`categoryId=${x},${y}`)).toEqual([a.id, b.id]);
+    expect(await ids(`categoryId=${x}&categoryId=${y}`)).toEqual([a.id, b.id]);
+    expect(await ids(`categoryId=${x},${y}&keyword=thun`)).toEqual([a.id]);
+    expect(await ids('categoryId=')).toHaveLength(3);
+    await api().get(`/api/products?categoryId=${x},abc`).expect(400);
+    const tooMany = Array.from({ length: 51 }, (_, i) => i + 1).join(',');
+    await api().get(`/api/products?categoryId=${tooMany}`).expect(400);
+  });
+
   const names = async (keyword: string) => {
     const res = await api().get('/api/products').query({ keyword }).expect(200);
     return res.body.content.map((p: { name: string }) => p.name).sort();

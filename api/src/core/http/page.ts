@@ -45,6 +45,20 @@ export function optionalInt(req: Request, name: string): number | null {
   return value;
 }
 
+/** Đọc tham số danh sách số nguyên ("1,2" hoặc lặp lại tham số), bỏ trùng; sai kiểu thì 400. */
+export function intList(req: Request, name: string): number[] {
+  const raw = req.query[name];
+  const values = (Array.isArray(raw) ? raw : raw === undefined ? [] : [raw])
+    .flatMap((v) => String(v).split(','))
+    .map((v) => v.trim())
+    .filter(Boolean)
+    .map(Number);
+  if (values.some((v) => !Number.isSafeInteger(v))) {
+    throw new AppError(400, `Giá trị của tham số ${name} không hợp lệ`);
+  }
+  return [...new Set(values)];
+}
+
 /** Đọc tham số chuỗi tùy chọn trên query. */
 export function optionalString(req: Request, name: string): string | null {
   const raw = req.query[name];

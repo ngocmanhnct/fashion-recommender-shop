@@ -15,7 +15,7 @@ Website bán hàng thời trang tích hợp Machine Learning (gợi ý mua hàng
 **US-01: Xem danh mục sản phẩm** Là khách (đã hoặc chưa đăng nhập), tôi muốn xem danh sách sản phẩm theo danh mục, để duyệt các lựa chọn phù hợp. Tiêu chí chấp nhận:
 
 - Xem được danh sách sản phẩm không cần đăng nhập  
-- Lọc được theo danh mục, khoảng giá, thương hiệu, mức đánh giá  
+- Lọc được theo danh mục hoặc cả nhóm danh mục (ví dụ mọi loại áo), khoảng giá, thương hiệu, mức đánh giá  
 - Sắp xếp được theo giá, mới nhất, phổ biến  
 - Phân trang hoặc cuộn vô hạn khi danh sách dài
 
