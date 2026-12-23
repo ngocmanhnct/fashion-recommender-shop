@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import OrderContent from '../../components/OrderContent';
 import PaymentInfo from '../../components/PaymentInfo';
 import { useApiData } from '../../hooks/useApiData';
+import { useConfirm } from '../../hooks/useConfirm';
 import { useToast } from '../../hooks/useToast';
 import { getErrorMessage } from '../../services/errorMessage';
 import {
@@ -33,6 +34,7 @@ function AdminOrderDetail({ id }) {
   // Đơn sau khi đổi trạng thái (backend trả về bản mới), dùng thay dữ liệu đã tải.
   const [updated, setUpdated] = useState(null);
   const [saving, setSaving] = useState(false);
+  const confirm = useConfirm();
   const showToast = useToast();
   const [actionError, setActionError] = useState('');
   const detail = updated ?? data;
@@ -55,9 +57,17 @@ function AdminOrderDetail({ id }) {
   const handleChange = async (status) => {
     const question =
       status === 'CANCELLED'
-        ? `Hủy đơn #${order.id}? Tồn kho của các sản phẩm trong đơn sẽ được hoàn lại.`
-        : `Chuyển đơn #${order.id} sang "${ORDER_STATUS_LABELS[status]}"?`;
-    if (!window.confirm(question)) return;
+        ? {
+            title: `Hủy đơn #${order.id}?`,
+            message: 'Tồn kho của các sản phẩm trong đơn sẽ được hoàn lại.',
+            confirmLabel: 'Hủy đơn',
+            danger: true,
+          }
+        : {
+            title: `Chuyển đơn #${order.id} sang "${ORDER_STATUS_LABELS[status]}"?`,
+            confirmLabel: 'Chuyển',
+          };
+    if (!(await confirm(question))) return;
     setActionError('');
     setSaving(true);
     try {
@@ -75,8 +85,13 @@ function AdminOrderDetail({ id }) {
   };
 
   const handleCompleteRefund = async () => {
-    const question = `Xác nhận đã hoàn tiền thủ công cho đơn #${order.id} (đã chuyển khoản cho khách)?`;
-    if (!window.confirm(question)) return;
+    const question = {
+      title: `Đã hoàn tiền thủ công cho đơn #${order.id}?`,
+      message: 'Chỉ xác nhận khi đã chuyển khoản cho khách.',
+      confirmLabel: 'Đã hoàn tiền',
+      cancelLabel: 'Chưa',
+    };
+    if (!(await confirm(question))) return;
     setActionError('');
     setSaving(true);
     try {

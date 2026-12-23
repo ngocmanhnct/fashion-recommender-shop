@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import VoucherAdminPage from '../../src/pages/admin/VoucherAdminPage';
 import * as voucherAdminApi from '../../src/services/voucherAdminApi';
+import { answerConfirm } from '../confirmDialog';
 import { authValue, renderWithContext, users } from '../renderWithContext';
 
 vi.mock('../../src/services/voucherAdminApi');
@@ -50,7 +51,6 @@ function renderPage(path = '/admin/vouchers') {
 describe('VoucherAdminPage', () => {
   beforeEach(() => {
     vi.mocked(voucherAdminApi.searchVouchers).mockResolvedValue(page([ACTIVE, DISABLED]));
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
   it('liệt kê mã với mức giảm, điều kiện, lượt dùng và tình trạng', async () => {
@@ -143,7 +143,7 @@ describe('VoucherAdminPage', () => {
     renderPage();
     const row = (await screen.findByText('CHAOBAN10')).closest('tr');
     await userEvent.click(within(row).getByRole('button', { name: 'Ngừng' }));
-    expect(window.confirm).toHaveBeenCalled();
+    await answerConfirm('Ngừng');
     expect(voucherAdminApi.setVoucherActive).toHaveBeenCalledWith(1, false);
     expect(await screen.findByRole('status')).toHaveTextContent('Đã ngừng mã CHAOBAN10');
 
@@ -152,13 +152,13 @@ describe('VoucherAdminPage', () => {
     expect(voucherAdminApi.setVoucherActive).toHaveBeenCalledWith(2, true);
     expect(await screen.findByRole('status')).toHaveTextContent('Đã bật lại mã GIAM30K');
 
-    vi.mocked(window.confirm).mockReturnValue(false);
     await userEvent.click(within(row).getByRole('button', { name: 'Ngừng' }));
+    await answerConfirm('Không');
     expect(voucherAdminApi.setVoucherActive).toHaveBeenCalledTimes(2);
 
-    vi.mocked(window.confirm).mockReturnValue(true);
     vi.mocked(voucherAdminApi.setVoucherActive).mockRejectedValue({ response: { status: 500 } });
     await userEvent.click(within(row).getByRole('button', { name: 'Ngừng' }));
+    await answerConfirm('Ngừng');
     expect(await screen.findByRole('alert')).toHaveTextContent('Không đổi được tình trạng mã');
   });
 

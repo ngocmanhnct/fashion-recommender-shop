@@ -117,7 +117,7 @@ describe('ProductCard', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Thêm vào giỏ/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Thử lại' }));
     expect(getProduct).toHaveBeenCalledTimes(2);
-    await userEvent.click(document.querySelector('.quick-add-backdrop'));
+    await userEvent.click(document.querySelector('.modal-backdrop'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

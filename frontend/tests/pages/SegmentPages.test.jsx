@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SegmentDetailPage from '../../src/pages/admin/SegmentDetailPage';
 import SegmentPage from '../../src/pages/admin/SegmentPage';
 import * as customerAdminApi from '../../src/services/customerAdminApi';
+import { answerConfirm } from '../confirmDialog';
 import { renderWithContext } from '../renderWithContext';
 
 vi.mock('../../src/services/customerAdminApi', async (importOriginal) => ({
@@ -342,7 +343,6 @@ describe('SegmentDetailPage', () => {
     customerAdminApi.getCampaigns.mockResolvedValue([running]);
     customerAdminApi.stopCampaign.mockRejectedValueOnce({ response: { status: 500 } });
     customerAdminApi.stopCampaign.mockResolvedValueOnce({ ...running, autoEnabled: false });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderProfile();
     const auto = (await screen.findByRole('heading', { name: 'Tự tặng cho khách mới vào nhóm' }))
       .parentElement;
@@ -358,20 +358,22 @@ describe('SegmentDetailPage', () => {
     expect(rows[1]).toHaveTextContent('Đang chạy, mỗi khách 7 ngày');
 
     await user.click(within(auto).getByRole('button', { name: 'Dừng tự tặng' }));
+    await answerConfirm('Dừng tự tặng');
     expect(await screen.findByText('Không dừng được chương trình')).toBeInTheDocument();
     await user.click(within(auto).getByRole('button', { name: 'Dừng tự tặng' }));
+    await answerConfirm('Dừng tự tặng');
     expect(customerAdminApi.stopCampaign).toHaveBeenLastCalledWith(8);
     expect(await screen.findByRole('status')).toHaveTextContent('Đã dừng tự tặng mã LOYAL-TUDONG');
   });
 
-  it('bấm hủy khi được hỏi thì không dừng chương trình', async () => {
+  it('chọn Không khi được hỏi thì không dừng chương trình', async () => {
     const user = userEvent.setup();
     customerAdminApi.getCampaigns.mockResolvedValue([
       { ...CAMPAIGN, target: 'AUTO', autoEnabled: true, validDays: 7 },
     ]);
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderProfile();
     await user.click(await screen.findByRole('button', { name: 'Dừng tự tặng' }));
+    await answerConfirm('Không');
     expect(customerAdminApi.stopCampaign).not.toHaveBeenCalled();
   });
 

@@ -5,6 +5,7 @@ import OrderDetailPage from '../../src/pages/OrderDetailPage';
 import * as orderApi from '../../src/services/orderApi';
 import * as reviewApi from '../../src/services/reviewApi';
 import { goToVnPay } from '../../src/services/vnpayRedirect';
+import { answerConfirm } from '../confirmDialog';
 import { authValue, renderWithContext, users } from '../renderWithContext';
 
 vi.mock('../../src/services/orderApi');
@@ -49,7 +50,6 @@ function renderPage({ id = '55', state } = {}) {
 describe('OrderDetailPage', () => {
   beforeEach(() => {
     vi.mocked(orderApi.getOrder).mockResolvedValue(ORDER);
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
   it('khách tự hủy đơn còn chờ xử lý', async () => {
@@ -64,6 +64,7 @@ describe('OrderDetailPage', () => {
       '/products/3'
     );
     await userEvent.click(screen.getByRole('button', { name: 'Hủy đơn hàng' }));
+    await answerConfirm('Hủy đơn');
     expect(orderApi.cancelOrder).toHaveBeenCalledWith(55);
     expect(await screen.findByRole('status')).toHaveTextContent('Đã hủy đơn #55');
     expect(screen.queryByRole('button', { name: 'Hủy đơn hàng' })).not.toBeInTheDocument();
@@ -87,6 +88,7 @@ describe('OrderDetailPage', () => {
     });
     const { unmount } = renderPage();
     await userEvent.click(await screen.findByRole('button', { name: 'Hủy đơn hàng' }));
+    await answerConfirm('Hủy đơn');
     expect(await screen.findByRole('alert')).toHaveTextContent('Đơn đang giao');
     unmount();
 

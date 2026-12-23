@@ -191,7 +191,7 @@ npm run test:e2e
 - Mặc định frontend ở `http://localhost:3000` (Docker), backend ở `http://localhost:8080`; đổi bằng `E2E_BASE_URL`, `E2E_API_URL` (vd `set E2E_BASE_URL=http://localhost:5173` khi chạy `npm run dev`). `npx playwright install chromium` chỉ cần chạy 1 lần (tải trình duyệt).
 - Thiếu biến admin thì test admin bị bỏ qua trên máy; trên CI không bỏ qua.
 - Mỗi test tự tạo tài khoản khách mới (email `@e2e.test`, mật khẩu ngẫu nhiên) và chuẩn bị dữ liệu qua REST API (`e2e/helpers.js`); chỉ bước đang kiểm tra mới đi qua giao diện. Nhờ vậy test chạy song song, chạy lại nhiều lần trên cùng CSDL vẫn đúng. Mỗi lần chạy đặt vài đơn COD thật nên tồn kho sản phẩm được chọn giảm dần: chạy trên CSDL dev chứ không trên dữ liệu cần giữ.
-- Tìm phần tử theo cách người dùng thấy như Mục 2.5; hộp `window.confirm` phải được chấp nhận bằng `page.once('dialog', (d) => d.accept())` (Playwright mặc định bấm Hủy).
+- Tìm phần tử theo cách người dùng thấy như Mục 2.5; hộp hỏi lại (`ConfirmDialog`) tìm bằng `page.getByRole('alertdialog')` rồi bấm nút bên trong; ở Vitest dùng `answerConfirm` (`tests/confirmDialog.js`).
 - Test đỏ: báo cáo ở `frontend/playwright-report/` (`npx playwright show-report`), ảnh chụp và trace ở `frontend/test-results/` (`npx playwright show-trace <file trace.zip>`). Trên CI, 2 thư mục này là artifact `playwright-report` của job "Docker images".
 
 ---

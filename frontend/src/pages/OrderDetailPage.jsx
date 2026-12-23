@@ -6,6 +6,7 @@ import OrderItemReview from '../components/OrderItemReview';
 import PaymentInfo from '../components/PaymentInfo';
 import { useApiData } from '../hooks/useApiData';
 import { useAuth } from '../hooks/useAuth';
+import { useConfirm } from '../hooks/useConfirm';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/errorMessage';
 import { cancelOrder, getOrder } from '../services/orderApi';
@@ -39,6 +40,7 @@ function OrderDetail({ id }) {
   const [cancelError, setCancelError] = useState('');
   const [paying, setPaying] = useState(false);
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const showToast = useToast();
   const order = updated ?? data;
   const { user } = useAuth();
@@ -67,7 +69,8 @@ function OrderDetail({ id }) {
   };
 
   const handleCancel = async () => {
-    if (!window.confirm(`Hủy đơn #${order.id}?`)) return;
+    const title = `Hủy đơn #${order.id}?`;
+    if (!(await confirm({ title, confirmLabel: 'Hủy đơn', danger: true }))) return;
     setCancelError('');
     setCancelling(true);
     try {

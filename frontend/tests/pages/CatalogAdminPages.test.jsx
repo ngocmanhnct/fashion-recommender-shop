@@ -5,6 +5,7 @@ import BrandAdminPage from '../../src/pages/admin/BrandAdminPage';
 import CategoryAdminPage from '../../src/pages/admin/CategoryAdminPage';
 import { brandAdminApi, categoryAdminApi } from '../../src/services/adminCatalogApi';
 import * as catalogApi from '../../src/services/catalogApi';
+import { answerConfirm } from '../confirmDialog';
 import { authValue, renderWithContext, users } from '../renderWithContext';
 
 vi.mock('../../src/services/adminCatalogApi');
@@ -16,7 +17,6 @@ describe('Trang quản lý danh mục, thương hiệu', () => {
   beforeEach(() => {
     vi.mocked(catalogApi.getCategories).mockResolvedValue([{ id: 1, name: 'Balo' }]);
     vi.mocked(catalogApi.getBrands).mockResolvedValue([]);
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
   it('thêm, đổi tên, xóa danh mục rồi tải lại danh sách', async () => {
@@ -38,7 +38,7 @@ describe('Trang quản lý danh mục, thương hiệu', () => {
     expect(categoryAdminApi.rename).toHaveBeenCalledWith(1, 'Balo nữ');
 
     await userEvent.click(within(row).getByRole('button', { name: 'Xóa' }));
-    expect(window.confirm).toHaveBeenCalledWith('Xóa danh mục "Balo"?');
+    expect(await answerConfirm('Xóa')).toContain('Xóa danh mục "Balo"?');
     expect(categoryAdminApi.remove).toHaveBeenCalledWith(1);
     await waitFor(() => expect(catalogApi.getCategories).toHaveBeenCalledTimes(4));
   });
@@ -50,6 +50,7 @@ describe('Trang quản lý danh mục, thương hiệu', () => {
     vi.mocked(catalogApi.getBrands).mockResolvedValue([{ id: 4, name: 'Adidas' }]);
     renderPage(<BrandAdminPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'Xóa' }));
+    await answerConfirm('Xóa');
     expect(await screen.findByText('Thương hiệu còn sản phẩm')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Thêm' }));

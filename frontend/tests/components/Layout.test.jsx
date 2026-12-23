@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Layout from '../../src/components/Layout';
 import * as catalogApi from '../../src/services/catalogApi';
+import { answerConfirm } from '../confirmDialog';
 import { authValue, cartValue, renderWithContext, users } from '../renderWithContext';
 
 vi.mock('../../src/services/catalogApi');
@@ -63,10 +64,7 @@ describe('Layout', () => {
     renderLayout({ auth, cart: cartValue({ mode: 'account' }) });
     expect(screen.getByText('Xin chào, Khách Thử')).toBeInTheDocument();
     const header = screen.getByRole('navigation', { name: 'Tài khoản' });
-    expect(within(header).getByRole('link', { name: 'Yêu thích' })).toHaveAttribute(
-      'href',
-      '/wishlist'
-    );
+    expect(within(header).queryByRole('link', { name: 'Yêu thích' })).not.toBeInTheDocument();
     expect(within(header).getByRole('link', { name: 'Đơn hàng' })).toHaveAttribute(
       'href',
       '/orders'
@@ -76,12 +74,32 @@ describe('Layout', () => {
     // Đăng xuất nằm trong bảng mở ra từ lời chào.
     expect(within(header).queryByRole('button', { name: 'Đăng xuất' })).not.toBeInTheDocument();
     await userEvent.click(within(header).getByRole('button', { name: 'Xin chào, Khách Thử' }));
+    // Hỏi lại trước: chọn Không thì vẫn đăng nhập, ở nguyên trang, con trỏ về lời chào.
+    const greeting = within(header).getByRole('button', { name: 'Xin chào, Khách Thử' });
     await userEvent.click(within(header).getByRole('button', { name: 'Đăng xuất' }));
-    expect(auth.logout).toHaveBeenCalled();
-    expect(screen.getByTestId('location')).toHaveTextContent('/');
+    expect(await answerConfirm('Không')).toContain('Bạn có muốn đăng xuất không?');
+    expect(auth.logout).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('location')).not.toBeInTheDocument();
+    expect(greeting).toHaveFocus();
+
+    await userEvent.click(greeting);
+    await userEvent.click(within(header).getByRole('button', { name: 'Đăng xuất' }));
+    await answerConfirm('Đăng xuất');
+    expect(auth.logout).toHaveBeenCalledOnce();
+    expect(screen.getByTestId('location').textContent.trim()).toBe('/');
   });
 
-  it('bảng tài khoản có hồ sơ, ưu đãi, sổ địa chỉ; Esc, bấm ra ngoài, chọn mục thì đóng', async () => {
+  it('lối tắt của khách hàng xếp theo thứ tự đơn hàng, giỏ hàng, lời chào', () => {
+    renderLayout({
+      auth: authValue({ user: users.CUSTOMER }),
+      cart: cartValue({ mode: 'account' }),
+    });
+    const header = screen.getByRole('navigation', { name: 'Tài khoản' });
+    const labels = [...header.querySelectorAll('.icon-link')].map((item) => item.textContent);
+    expect(labels).toEqual(['Đơn hàng', 'Giỏ hàng', 'Xin chào, Khách Thử']);
+  });
+
+  it('bảng tài khoản có hồ sơ, yêu thích, ưu đãi, sổ địa chỉ; Esc, bấm ra ngoài, chọn mục thì đóng', async () => {
     renderLayout({
       auth: authValue({ user: users.CUSTOMER }),
       cart: cartValue({ mode: 'account' }),
@@ -93,6 +111,10 @@ describe('Layout', () => {
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(within(header).getByRole('link', { name: 'Hồ sơ' })).toHaveAttribute('href', '/profile');
+    expect(within(header).getByRole('link', { name: 'Yêu thích' })).toHaveAttribute(
+      'href',
+      '/wishlist'
+    );
     expect(within(header).getByRole('link', { name: 'Ưu đãi' })).toHaveAttribute('href', '/offers');
 
     await userEvent.keyboard('{Escape}');

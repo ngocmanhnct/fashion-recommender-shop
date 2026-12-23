@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import OrderAdminDetailPage from '../../src/pages/admin/OrderAdminDetailPage';
 import * as orderAdminApi from '../../src/services/orderAdminApi';
+import { answerConfirm } from '../confirmDialog';
 import { authValue, renderWithContext, users } from '../renderWithContext';
 
 vi.mock('../../src/services/orderAdminApi');
@@ -52,7 +53,6 @@ function renderPage(id = '55') {
 describe('OrderAdminDetailPage', () => {
   beforeEach(() => {
     vi.mocked(orderAdminApi.getAdminOrder).mockResolvedValue(DETAIL);
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
   it('chuyển đơn sang trạng thái kế tiếp sau khi xác nhận', async () => {
@@ -68,7 +68,7 @@ describe('OrderAdminDetailPage', () => {
       '/admin/customers/7'
     );
     await userEvent.click(screen.getByRole('button', { name: /^Chuyển sang/ }));
-    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('Chuyển đơn #55 sang'));
+    expect(await answerConfirm('Chuyển')).toContain('Chuyển đơn #55 sang "Đang xử lý"?');
     expect(orderAdminApi.changeOrderStatus).toHaveBeenCalledWith(55, 'PROCESSING');
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Đã chuyển đơn #55 sang "Đang xử lý"'
@@ -79,16 +79,16 @@ describe('OrderAdminDetailPage', () => {
   });
 
   it('không xác nhận thì không đổi; hủy đơn lỗi thì hiện lỗi', async () => {
-    vi.mocked(window.confirm).mockReturnValueOnce(false);
     vi.mocked(orderAdminApi.changeOrderStatus).mockRejectedValue({
       response: { status: 409, data: { detail: 'Đơn đã giao, không hủy được' } },
     });
     renderPage();
     await userEvent.click(await screen.findByRole('button', { name: /^Chuyển sang/ }));
+    await answerConfirm('Không');
     expect(orderAdminApi.changeOrderStatus).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole('button', { name: 'Hủy đơn' }));
-    expect(window.confirm).toHaveBeenLastCalledWith(expect.stringContaining('Tồn kho'));
+    expect(await answerConfirm('Hủy đơn')).toContain('Tồn kho');
     expect(orderAdminApi.changeOrderStatus).toHaveBeenCalledWith(55, 'CANCELLED');
     expect(await screen.findByRole('alert')).toHaveTextContent('Đơn đã giao, không hủy được');
   });
@@ -128,6 +128,7 @@ describe('OrderAdminDetailPage', () => {
     renderPage();
     expect(await screen.findByText('VNPay từ chối')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /hoàn tiền thủ công/ }));
+    await answerConfirm('Đã hoàn tiền');
     expect(orderAdminApi.completeRefundManually).toHaveBeenCalledWith(55);
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Đã xác nhận hoàn tiền cho đơn #55'

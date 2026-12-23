@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import Pagination from '../../components/Pagination';
 import VoucherForm from '../../components/VoucherForm';
 import { useApiData } from '../../hooks/useApiData';
+import { useConfirm } from '../../hooks/useConfirm';
 import { useToast } from '../../hooks/useToast';
 import { getErrorMessage } from '../../services/errorMessage';
 import { formatPrice } from '../../services/format';
@@ -41,6 +42,7 @@ function VoucherAdminPage() {
   const result = data ?? lastData;
   // null: không mở biểu mẫu; 'new': tạo mã; còn lại là mã đang sửa.
   const [editing, setEditing] = useState(null);
+  const confirm = useConfirm();
   const showToast = useToast();
   const [actionError, setActionError] = useState('');
 
@@ -66,8 +68,14 @@ function VoucherAdminPage() {
 
   const handleToggle = async (voucher) => {
     const active = !voucher.active;
-    if (!active && !window.confirm(`Ngừng áp dụng mã ${voucher.code}? Đơn đã đặt không đổi.`)) {
-      return;
+    if (!active) {
+      const accepted = await confirm({
+        title: `Ngừng áp dụng mã ${voucher.code}?`,
+        message: 'Đơn đã đặt không đổi.',
+        confirmLabel: 'Ngừng',
+        danger: true,
+      });
+      if (!accepted) return;
     }
     setActionError('');
     try {

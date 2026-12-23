@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useConfirm } from '../hooks/useConfirm';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/errorMessage';
 
@@ -12,6 +13,7 @@ function NamedResourceManager({ title, noun, loadAll, api }) {
   const [editingId, setEditingId] = useState(null);
   const [editingName, setEditingName] = useState('');
   const [error, setError] = useState('');
+  const confirm = useConfirm();
   const showToast = useToast();
   const editInputRef = useRef(null);
 
@@ -59,9 +61,9 @@ function NamedResourceManager({ title, noun, loadAll, api }) {
   };
 
   const handleDelete = async (item) => {
-    if (window.confirm(`Xóa ${noun} "${item.name}"?`)) {
-      await run(() => api.remove(item.id), `Đã xóa ${noun} "${item.name}"`);
-    }
+    const title = `Xóa ${noun} "${item.name}"?`;
+    if (!(await confirm({ title, confirmLabel: 'Xóa', danger: true }))) return;
+    await run(() => api.remove(item.id), `Đã xóa ${noun} "${item.name}"`);
   };
 
   return (

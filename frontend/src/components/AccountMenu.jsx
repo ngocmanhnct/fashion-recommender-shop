@@ -3,8 +3,8 @@ import { Link, useLocation } from 'react-router';
 import Icon from './Icon';
 
 /**
- * Lời chào trên thanh trên cùng (màn hình rộng), bấm vào thì mở bảng nhỏ: hồ sơ, ưu đãi, sổ địa
- * chỉ, đăng xuất. Esc, bấm ra ngoài hay chuyển trang thì đóng.
+ * Lời chào trên thanh trên cùng (màn hình rộng), bấm vào thì mở bảng nhỏ: hồ sơ, yêu thích, ưu
+ * đãi, sổ địa chỉ, đăng xuất. Esc, bấm ra ngoài hay chuyển trang thì đóng.
  */
 function AccountMenu({ user, onLogout }) {
   const location = useLocation();
@@ -32,6 +32,13 @@ function AccountMenu({ user, onLogout }) {
     }
   };
 
+  // Đóng bảng và đưa con trỏ về lời chào trước khi hỏi: chọn "Không" thì con trỏ quay lại đúng đó.
+  const handleLogout = () => {
+    buttonRef.current?.focus();
+    close();
+    onLogout();
+  };
+
   return (
     <div className="account-menu" ref={rootRef} onKeyDown={handleKeyDown}>
       <button
@@ -56,6 +63,12 @@ function AccountMenu({ user, onLogout }) {
         {user.role === 'CUSTOMER' && (
           <>
             <li>
+              <Link to="/wishlist" onClick={close}>
+                <Icon name="heart" size={18} />
+                Yêu thích
+              </Link>
+            </li>
+            <li>
               <Link to="/offers" onClick={close}>
                 <Icon name="ticket" size={18} />
                 Ưu đãi
@@ -70,7 +83,7 @@ function AccountMenu({ user, onLogout }) {
           </>
         )}
         <li>
-          <button type="button" onClick={onLogout}>
+          <button type="button" onClick={handleLogout}>
             <Icon name="logout" size={18} />
             Đăng xuất
           </button>

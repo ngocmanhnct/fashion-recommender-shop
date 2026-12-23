@@ -11,6 +11,7 @@ import './index.css';
 import App from './App.jsx';
 import AuthProvider from './context/AuthProvider';
 import CartProvider from './context/CartProvider';
+import ConfirmProvider from './context/ConfirmProvider';
 import ToastProvider from './context/ToastProvider';
 import WishlistProvider from './context/WishlistProvider';
 
@@ -21,7 +22,9 @@ createRoot(document.getElementById('root')).render(
         <AuthProvider>
           <CartProvider>
             <WishlistProvider>
-              <App />
+              <ConfirmProvider>
+                <App />
+              </ConfirmProvider>
             </WishlistProvider>
           </CartProvider>
         </AuthProvider>

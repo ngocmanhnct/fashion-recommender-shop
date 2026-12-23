@@ -38,9 +38,9 @@ test.describe('Quản trị đơn hàng', () => {
     await expect(page.getByRole('heading', { name: `Đơn #${order.id}` })).toBeVisible();
     await expect(page.locator('.order-card-head .status')).toHaveText('Chờ xử lý');
 
-    // Trang hỏi lại bằng hộp xác nhận của trình duyệt trước khi đổi trạng thái.
-    page.once('dialog', (dialog) => dialog.accept());
+    // Trang hỏi lại trước khi đổi trạng thái.
     await page.getByRole('button', { name: 'Chuyển sang “Đang xử lý”' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Chuyển' }).click();
 
     await expect(page.locator('.order-card-head .status')).toHaveText('Đang xử lý');
     await expect(page.getByRole('button', { name: 'Chuyển sang “Đang giao”' })).toBeVisible();

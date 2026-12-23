@@ -6,6 +6,7 @@ import ProductListPage from '../../src/pages/admin/ProductListPage';
 import * as catalogApi from '../../src/services/catalogApi';
 import * as orderAdminApi from '../../src/services/orderAdminApi';
 import * as productAdminApi from '../../src/services/productAdminApi';
+import { answerConfirm } from '../confirmDialog';
 import { authValue, renderWithContext, users } from '../renderWithContext';
 
 vi.mock('../../src/services/orderAdminApi');
@@ -74,7 +75,6 @@ describe('trang danh sách quản trị (issue #104)', () => {
   });
 
   it('ngừng bán sản phẩm xong thì báo và tải lại danh sách', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     vi.mocked(productAdminApi.deleteProduct).mockResolvedValue();
     vi.mocked(productAdminApi.searchProducts).mockResolvedValue({
       ...emptyPage,
@@ -83,6 +83,7 @@ describe('trang danh sách quản trị (issue #104)', () => {
     });
     renderWithContext(<ProductListPage />, { auth: authValue({ user: users.ADMIN }) });
     await userEvent.click(await screen.findByRole('button', { name: 'Xóa' }));
+    await answerConfirm('Ngừng bán');
     expect(productAdminApi.deleteProduct).toHaveBeenCalledWith(2);
     expect(await screen.findByRole('status')).toHaveTextContent('Đã ngừng bán "Giày mới"');
     expect(productAdminApi.searchProducts).toHaveBeenCalledTimes(2);

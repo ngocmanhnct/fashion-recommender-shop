@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { vi } from 'vitest';
 import { AuthContext } from '../src/context/authContext';
 import { CartContext } from '../src/context/cartContext';
+import ConfirmProvider from '../src/context/ConfirmProvider';
 import ToastProvider from '../src/context/ToastProvider';
 import { WishlistContext } from '../src/context/wishlistContext';
 
@@ -95,10 +96,12 @@ export function renderWithContext(
         <WishlistContext.Provider value={wishlist}>
           <MemoryRouter initialEntries={[entry]}>
             <ToastProvider>
-              <Routes>
-                <Route path={route} element={element} />
-                <Route path="*" element={<LocationProbe />} />
-              </Routes>
+              <ConfirmProvider>
+                <Routes>
+                  <Route path={route} element={element} />
+                  <Route path="*" element={<LocationProbe />} />
+                </Routes>
+              </ConfirmProvider>
             </ToastProvider>
           </MemoryRouter>
         </WishlistContext.Provider>

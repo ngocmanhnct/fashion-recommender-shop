@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useConfirm } from '../hooks/useConfirm';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/errorMessage';
 import { addVariant, deleteVariant, updateVariant } from '../services/productAdminApi';
@@ -23,6 +24,7 @@ function VariantManager({ productId, variationNames, variants, readOnly, onChang
   );
   const [newVariant, setNewVariant] = useState(EMPTY_VARIANT);
   const [error, setError] = useState('');
+  const confirm = useConfirm();
   const showToast = useToast();
 
   const run = async (action, successMessage) => {
@@ -47,9 +49,9 @@ function VariantManager({ productId, variationNames, variants, readOnly, onChang
     );
 
   const handleDelete = async (variant) => {
-    if (window.confirm(`Xóa biến thể ${variantLabel(variant)}?`)) {
-      await run(() => deleteVariant(productId, variant.id), 'Đã xóa biến thể');
-    }
+    const title = `Xóa biến thể ${variantLabel(variant)}?`;
+    if (!(await confirm({ title, confirmLabel: 'Xóa', danger: true }))) return;
+    await run(() => deleteVariant(productId, variant.id), 'Đã xóa biến thể');
   };
 
   const handleAdd = async () => {

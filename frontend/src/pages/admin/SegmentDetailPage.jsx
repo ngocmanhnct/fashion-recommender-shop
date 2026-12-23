@@ -4,6 +4,7 @@ import ShareBars from '../../components/ShareBars';
 import StatTile from '../../components/StatTile';
 import VoucherForm from '../../components/VoucherForm';
 import { useApiData } from '../../hooks/useApiData';
+import { useConfirm } from '../../hooks/useConfirm';
 import { useToast } from '../../hooks/useToast';
 import {
   createCampaign,
@@ -181,6 +182,7 @@ function SegmentProfile({ code }) {
 function NextAction({ profile, campaigns }) {
   const { suggestion, customerCount, careCount } = profile;
   const [target, setTarget] = useState(null);
+  const confirm = useConfirm();
   const showToast = useToast();
   const [autoDays, setAutoDays] = useState(String(suggestion.validDays));
   const [measure, setMeasure] = useState(DEFAULT_MEASURE);
@@ -215,9 +217,13 @@ function NextAction({ profile, campaigns }) {
   };
 
   const handleStop = async () => {
-    if (!window.confirm(`Dừng tự tặng mã ${running.voucher.code}? Khách đã nhận vẫn dùng được.`)) {
-      return;
-    }
+    const accepted = await confirm({
+      title: `Dừng tự tặng mã ${running.voucher.code}?`,
+      message: 'Khách đã nhận vẫn dùng được.',
+      confirmLabel: 'Dừng tự tặng',
+      danger: true,
+    });
+    if (!accepted) return;
     setStopError('');
     try {
       await stopCampaign(running.id);

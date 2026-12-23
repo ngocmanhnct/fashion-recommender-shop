@@ -2,6 +2,7 @@ import { useState } from 'react';
 import AddressForm from '../components/AddressForm';
 import AddressText from '../components/AddressText';
 import { useApiData } from '../hooks/useApiData';
+import { useConfirm } from '../hooks/useConfirm';
 import { useToast } from '../hooks/useToast';
 import { createAddress, deleteAddress, listAddresses, updateAddress } from '../services/addressApi';
 import { getErrorMessage } from '../services/errorMessage';
@@ -14,6 +15,7 @@ function AddressesPage() {
   const { data, lastData, error, reload } = useApiData('addresses', listAddresses);
   // null: không mở form; 'new': thêm mới; số: đang sửa địa chỉ có mã đó.
   const [editing, setEditing] = useState(null);
+  const confirm = useConfirm();
   const showToast = useToast();
   const [actionError, setActionError] = useState('');
   const addresses = data ?? lastData;
@@ -36,7 +38,8 @@ function AddressesPage() {
   };
 
   const handleDelete = async (address) => {
-    if (!window.confirm(`Xóa địa chỉ của ${address.recipientName}?`)) return;
+    const title = `Xóa địa chỉ của ${address.recipientName}?`;
+    if (!(await confirm({ title, confirmLabel: 'Xóa', danger: true }))) return;
     await run(() => deleteAddress(address.id), 'Đã xóa địa chỉ');
   };
 

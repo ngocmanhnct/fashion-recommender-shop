@@ -290,6 +290,15 @@ textarea:disabled {
   margin-left: auto;
 }
 
+/* Vạch dọc ngăn ô tìm, đơn hàng và giỏ hàng */
+.header-divider {
+  flex-shrink: 0;
+  width: 1px;
+  height: 24px;
+  margin: 0 6px;
+  background: var(--header-border);
+}
+
 .icon-link,
 .icon-btn {
   position: relative;
@@ -2468,7 +2477,8 @@ legend {
 }
 
 /* Hộp thêm nhanh vào giỏ mở từ thẻ sản phẩm */
-.quick-add-backdrop {
+/* Khung hộp thoại dùng chung (components/Modal.jsx) */
+.modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 100;
@@ -2479,7 +2489,7 @@ legend {
   animation: notice-fade 0.2s ease-out both;
 }
 
-.quick-add {
+.modal {
   width: min(460px, 100%);
   max-height: calc(100dvh - 32px);
   padding: 20px;
@@ -2488,6 +2498,29 @@ legend {
   background: var(--surface);
   box-shadow: var(--shadow-card);
   animation: notice-in 0.28s var(--ease-out) both;
+}
+
+.confirm-dialog {
+  width: min(400px, 100%);
+}
+
+.confirm-dialog h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.confirm-dialog p {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
 }
 
 .quick-add-head {
@@ -4164,7 +4197,7 @@ body:has(.auth-layout) .toast {
 
 /* Màn hình vừa, đã đăng nhập: lời chào chiếm chỗ nên các lối tắt còn lại chỉ hiện biểu tượng */
 @media (min-width: 961px) and (max-width: 1160px) {
-  .account-menu ~ .icon-link .icon-link-label {
+  .header-actions:has(.account-menu) .icon-link-label {
     position: absolute;
     width: 1px;
     height: 1px;

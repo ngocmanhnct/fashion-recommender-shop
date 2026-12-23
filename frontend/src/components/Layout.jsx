@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useApiData } from '../hooks/useApiData';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
+import { useConfirm } from '../hooks/useConfirm';
 import { usePressRipple } from '../hooks/usePressRipple';
 import { getCategories } from '../services/catalogApi';
 import { groupCategories } from '../services/categoryGroups';
@@ -39,6 +40,7 @@ function isPromoHidden() {
  */
 function Layout() {
   const { user, logout } = useAuth();
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const location = useLocation();
   const { pathname } = location;
@@ -64,7 +66,9 @@ function Layout() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const title = 'Bạn có muốn đăng xuất không?';
+    if (!(await confirm({ title, confirmLabel: 'Đăng xuất' }))) return;
     setDrawerFor(null);
     logout();
     navigate('/');
@@ -128,13 +132,16 @@ function useLoginState() {
   return returnState(`${pathname}${search}${hash}`);
 }
 
-/** Lối tắt bên phải thanh chính: theo vai trò, kèm giỏ hàng (có số lượng) và nút đăng nhập. */
+/**
+ * Lối tắt bên phải ô tìm: đơn hàng, giỏ hàng (có số lượng), rồi lời chào hoặc nút đăng nhập. Yêu
+ * thích nằm trong bảng mở từ lời chào. Vạch dọc ngăn ô tìm, đơn hàng và giỏ hàng.
+ */
 function HeaderActions({ user, onLogout }) {
   const loginState = useLoginState();
   const { mode: cartMode, count: cartCount } = useCart();
   return (
     <nav className="header-actions" aria-label="Tài khoản">
-      {user && <AccountMenu user={user} onLogout={onLogout} />}
+      <span className="header-divider" aria-hidden="true" />
       {user?.role === 'ADMIN' && (
         <NavLink to="/admin" className="icon-link">
           <Icon name="gauge" />
@@ -143,25 +150,11 @@ function HeaderActions({ user, onLogout }) {
       )}
       {user?.role === 'CUSTOMER' && (
         <>
-          <NavLink to="/wishlist" className="icon-link">
-            <Icon name="heart" />
-            <span className="icon-link-label">Yêu thích</span>
-          </NavLink>
           <NavLink to="/orders" className="icon-link">
             <Icon name="receipt" />
             <span className="icon-link-label">Đơn hàng</span>
           </NavLink>
-        </>
-      )}
-      {!user && (
-        <>
-          <NavLink to="/login" state={loginState} className="icon-link guest-link">
-            <Icon name="user" />
-            <span className="icon-link-label">Đăng nhập</span>
-          </NavLink>
-          <NavLink to="/register" state={loginState} className="btn btn-primary guest-link">
-            Đăng ký
-          </NavLink>
+          <span className="header-divider" aria-hidden="true" />
         </>
       )}
       {cartMode !== 'none' && (
@@ -176,6 +169,18 @@ function HeaderActions({ user, onLogout }) {
           )}
         </NavLink>
       )}
+      {!user && (
+        <>
+          <NavLink to="/login" state={loginState} className="icon-link guest-link">
+            <Icon name="user" />
+            <span className="icon-link-label">Đăng nhập</span>
+          </NavLink>
+          <NavLink to="/register" state={loginState} className="btn btn-primary guest-link">
+            Đăng ký
+          </NavLink>
+        </>
+      )}
+      {user && <AccountMenu user={user} onLogout={onLogout} />}
     </nav>
   );
 }

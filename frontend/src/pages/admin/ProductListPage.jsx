@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import Pagination from '../../components/Pagination';
+import { useConfirm } from '../../hooks/useConfirm';
 import { useToast } from '../../hooks/useToast';
 import { getCategories } from '../../services/catalogApi';
 import { getErrorMessage } from '../../services/errorMessage';
@@ -8,6 +9,7 @@ import { formatPriceRange } from '../../services/format';
 import { deleteProduct, searchProducts } from '../../services/productAdminApi';
 
 function ProductListPage() {
+  const confirm = useConfirm();
   const showToast = useToast();
   const [categories, setCategories] = useState([]);
   const [filters, setFilters] = useState({ keyword: '', categoryId: '', includeDeleted: false });
@@ -50,11 +52,13 @@ function ProductListPage() {
   };
 
   const handleDelete = async (product) => {
-    if (
-      !window.confirm(`Ngừng bán sản phẩm "${product.name}"? Mã SKU của nó sẽ được giải phóng.`)
-    ) {
-      return;
-    }
+    const accepted = await confirm({
+      title: `Ngừng bán sản phẩm "${product.name}"?`,
+      message: 'Mã SKU của nó sẽ được giải phóng.',
+      confirmLabel: 'Ngừng bán',
+      danger: true,
+    });
+    if (!accepted) return;
     setError('');
     try {
       await deleteProduct(product.id);

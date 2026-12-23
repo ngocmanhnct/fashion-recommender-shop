@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AddressesPage from '../../src/pages/AddressesPage';
 import * as addressApi from '../../src/services/addressApi';
+import { answerConfirm } from '../confirmDialog';
 import { renderWithContext } from '../renderWithContext';
 
 vi.mock('../../src/services/addressApi');
@@ -23,7 +24,6 @@ describe('AddressesPage', () => {
     vi.mocked(addressApi.createAddress).mockResolvedValue(ADDRESS);
     vi.mocked(addressApi.updateAddress).mockResolvedValue(ADDRESS);
     vi.mocked(addressApi.deleteAddress).mockResolvedValue();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
   it('thêm, sửa, đặt mặc định, xóa địa chỉ xong thì đều có thông báo', async () => {
@@ -42,6 +42,7 @@ describe('AddressesPage', () => {
     expect(await screen.findByText('Đã thêm địa chỉ')).toBeInTheDocument();
 
     await click('Xóa');
+    await answerConfirm('Xóa');
     expect(addressApi.deleteAddress).toHaveBeenCalledWith(2);
     expect(await screen.findByText('Đã xóa địa chỉ')).toBeInTheDocument();
   });
@@ -52,6 +53,7 @@ describe('AddressesPage', () => {
     });
     renderWithContext(<AddressesPage />, { path: '/addresses' });
     await userEvent.click(await screen.findByRole('button', { name: 'Xóa' }));
+    await answerConfirm('Xóa');
     expect(await screen.findByRole('alert')).toHaveTextContent('Lỗi máy chủ');
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });

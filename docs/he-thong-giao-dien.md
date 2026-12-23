@@ -50,9 +50,10 @@ nhạt: `--shadow-soft` cho khối đứng yên, `--shadow-card` cho thẻ khi r
 ## Bố cục
 
 - **Thanh trên cùng** (`components/Layout.jsx`, dính trên đầu khi cuộn): dải thông báo miễn phí vận
-  chuyển (`PromoBar.jsx`, nút ✕ ẩn trong phiên), thanh chính (logo, ô tìm, "Xin chào, <tên>", Yêu
-  thích, Đơn hàng, Giỏ hàng hoặc Quản trị, Đăng nhập). Bấm lời chào thì mở bảng
-  Hồ sơ, Ưu đãi, Sổ địa chỉ, Đăng xuất (`AccountMenu.jsx`). Từ 961 đến 1160px, khi đã đăng nhập, các
+  chuyển (`PromoBar.jsx`, nút ✕ ẩn trong phiên), thanh chính (logo, ô tìm, Đơn hàng, Giỏ hàng,
+  "Xin chào, <tên>"; quản trị viên thấy Quản trị thay các lối tắt mua hàng, khách chưa đăng
+  nhập thấy Giỏ hàng, Đăng nhập, Đăng ký). Vạch dọc `.header-divider` ngăn ô tìm, Đơn hàng, Giỏ hàng. Bấm lời chào thì mở bảng
+  Hồ sơ, Yêu thích, Ưu đãi, Sổ địa chỉ, Đăng xuất (`AccountMenu.jsx`); đăng xuất thì hỏi lại trước. Từ 961 đến 1160px, khi đã đăng nhập, các
   lối tắt chỉ còn biểu tượng. Ẩn dải thông báo thì `--header-height` giảm 36px (`.is-promo-hidden`).
 - **Menu danh mục** (`components/CategoryMenu.jsx`): chỉ có ở trang danh sách sản phẩm `/products`, nằm
   dưới thanh trên cùng và cuộn theo trang (không dính); danh mục gom thành 9 nhóm theo từ đầu tên
@@ -126,6 +127,9 @@ chung ảnh `frontend/public/favicon.png`.
 - Thao tác xong thì báo bằng `useToast()` (`components/Toast.jsx`: góc phải trên, tự tắt, mỗi lúc 1 thông
   báo), không in dòng thành công trong trang; hộp thoại thì đóng luôn. Lỗi vẫn hiện cạnh chỗ thao tác
   (`.alert-error`).
+- Hỏi lại trước khi xóa, hủy, đăng xuất: `useConfirm()` (`components/ConfirmDialog.jsx`), không dùng
+  `window.confirm`, `alert`. Thao tác xóa, hủy, dừng thì đặt `danger: true`. Hộp thoại có nội dung khác
+  thì bọc trong `components/Modal.jsx` (khóa trang phía sau, Esc, bấm nền tối để đóng).
 - Khối có tiêu đề: `.product-section` + `.section-header` (tiêu đề bên trái, liên kết "Xem tất cả"
   bên phải).
 - Hiệu ứng mới đặt trong mục "Hiệu ứng" cuối `index.css` và phải tắt được bằng
