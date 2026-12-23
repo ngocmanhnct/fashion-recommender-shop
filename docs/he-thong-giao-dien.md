@@ -50,7 +50,7 @@ từng trang. Thêm biến màu mới thì khai cả 2 khối.
 
 - Nền tím có chữ trắng luôn dùng `--primary-fill`, chữ và biểu tượng tím dùng `--primary`. Ở giao diện
   sáng 2 biến bằng nhau nên dùng nhầm chỉ lộ ra ở giao diện tối. Nút trắng trên nền tím dùng `--on-primary`.
-- Công tắc `components/ThemeSwitch.jsx` nằm trên thanh trên cùng, ở trang đăng nhập, đăng ký thì ở góc
+- Công tắc `components/ThemeSwitch.jsx` nằm ngoài cùng bên phải thanh trên cùng, ở trang đăng nhập, đăng ký thì ở góc
   phải trên. Chưa bấm thì theo cài đặt của máy, bấm rồi thì nhớ trong `localStorage` (`services/theme.js`).
 - `index.html` có đoạn script đặt `data-theme` trước khi trang vẽ, dùng chung khóa với `services/theme.js`.
 - Ảnh H&M dính sẵn nền trắng nên vẫn là khung sáng trong thẻ tối, chỉ hạ độ sáng 10% (`--photo-filter`).

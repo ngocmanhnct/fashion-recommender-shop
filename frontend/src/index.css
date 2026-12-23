@@ -434,7 +434,11 @@ textarea:disabled {
   flex: none;
   width: 56px;
   height: 30px;
-  margin: 0 8px;
+  /* Màn hình rộng hơn .container (1280px): đẩy ra sát mép phải màn hình, các mục còn lại vẫn thẳng
+     hàng với nội dung trang (60px = bề ngang công tắc + khoảng cách 4px) */
+  --side-gap: max(0px, (100vw - 1280px) / 2);
+  margin-right: calc(-1 * var(--side-gap));
+  margin-left: max(12px, var(--side-gap) - 60px);
   border-radius: var(--radius-pill);
   cursor: pointer;
 }
@@ -4644,7 +4648,7 @@ body:has(.auth-layout) .toast {
   }
 
   .theme-switch {
-    margin: 0;
+    margin-left: 0;
   }
 
   .footer-grid {

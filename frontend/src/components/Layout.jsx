@@ -134,8 +134,8 @@ function useLoginState() {
 }
 
 /**
- * Lối tắt bên phải ô tìm: đơn hàng, giỏ hàng (có số lượng), công tắc sáng/tối, rồi lời chào hoặc nút
- * đăng nhập. Yêu thích nằm trong bảng mở từ lời chào. Vạch dọc ngăn ô tìm, đơn hàng và giỏ hàng.
+ * Lối tắt bên phải ô tìm: đơn hàng, giỏ hàng (có số lượng), lời chào hoặc nút đăng nhập, ngoài cùng
+ * là công tắc sáng/tối. Yêu thích nằm trong bảng mở từ lời chào. Vạch dọc ngăn ô tìm, đơn hàng và giỏ hàng.
  */
 function HeaderActions({ user, onLogout }) {
   const loginState = useLoginState();
@@ -170,7 +170,6 @@ function HeaderActions({ user, onLogout }) {
           )}
         </NavLink>
       )}
-      <ThemeSwitch />
       {!user && (
         <>
           <NavLink to="/login" state={loginState} className="icon-link guest-link">
@@ -183,6 +182,7 @@ function HeaderActions({ user, onLogout }) {
         </>
       )}
       {user && <AccountMenu user={user} onLogout={onLogout} />}
+      <ThemeSwitch />
     </nav>
   );
 }
