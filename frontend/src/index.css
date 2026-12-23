@@ -2350,17 +2350,6 @@ legend {
   animation: card-in 0.45s var(--ease-out) both;
 }
 
-.wishlist-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.wishlist-item .product-card {
-  height: auto;
-  flex: 1;
-}
-
 .wishlist-action {
   margin-top: 12px;
 }

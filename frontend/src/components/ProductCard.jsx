@@ -15,9 +15,8 @@ import QuickAddDialog from './QuickAddDialog';
  * onClick: gọi khi khách mở sản phẩm, tức bấm vào thẻ hoặc mở hộp thêm vào giỏ (ghi lượt bấm gợi
  * ý), không bắt buộc.
  * isNew: hiện nhãn "Mới" (sản phẩm vừa vào danh sách gợi ý), không bắt buộc.
- * showWish: false thì ẩn trái tim (trang Yêu thích đã có nút bỏ riêng).
  */
-function ProductCard({ product, reason, onClick, isNew = false, showWish = true }) {
+function ProductCard({ product, reason, onClick, isNew = false }) {
   const { mode: cartMode } = useCart();
   const hasRating = product.ratingAverage != null;
   const hasSold = product.soldCount > 0;
@@ -56,7 +55,7 @@ function ProductCard({ product, reason, onClick, isNew = false, showWish = true 
           {reason && <span className="product-card-reason">{reason}</span>}
         </span>
       </Link>
-      {showWish && <CardWishButton product={product} />}
+      <CardWishButton product={product} />
       {canBuy && <CardCartButton product={product} ready={cartMode !== null} onOpen={onClick} />}
     </div>
   );

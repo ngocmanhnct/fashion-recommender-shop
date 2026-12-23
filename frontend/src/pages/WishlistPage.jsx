@@ -1,54 +1,28 @@
-import { useState } from 'react';
 import { Link } from 'react-router';
 import EmptyState from '../components/EmptyState';
 import ProductCard from '../components/ProductCard';
 import { useApiData } from '../hooks/useApiData';
-import { useWishlist } from '../hooks/useWishlist';
 import { getErrorMessage } from '../services/errorMessage';
 import { getWishlist } from '../services/wishlistApi';
 
 /**
- * Trang "Yêu thích" (US-14): các sản phẩm khách hàng đã lưu, thêm sau đứng trước, mỗi sản phẩm có
- * nút bỏ khỏi danh sách. Sản phẩm hết hàng vẫn hiện (thẻ ghi "Hết hàng"), sản phẩm đã ngừng bán
+ * Trang "Yêu thích" (US-14): các sản phẩm khách hàng đã lưu, thêm sau đứng trước, bấm trái tim đỏ
+ * trên thẻ để bỏ yêu thích. Sản phẩm vừa bỏ vẫn hiện với trái tim chưa tô (bấm lại để thích lại),
+ * lần tải trang sau mới mất. Sản phẩm hết hàng vẫn hiện (thẻ ghi "Hết hàng"), sản phẩm đã ngừng bán
  * thì không.
  */
 function WishlistPage() {
   const { data, error, loading, reload } = useApiData('wishlist', getWishlist);
-  const { setLiked } = useWishlist();
-  // Mã các sản phẩm vừa bỏ khỏi danh sách, ẩn ngay không cần tải lại.
-  const [removed, setRemoved] = useState(() => new Set());
-  const [removeError, setRemoveError] = useState('');
-
-  const remove = async (productId) => {
-    setRemoveError('');
-    try {
-      await setLiked(productId, false);
-      setRemoved((prev) => new Set(prev).add(productId));
-    } catch (err) {
-      setRemoveError(getErrorMessage(err, 'Không bỏ được sản phẩm khỏi danh sách yêu thích'));
-    }
-  };
 
   return (
     <div>
       <h1>Sản phẩm yêu thích</h1>
-      {removeError && (
-        <p className="alert alert-error" role="alert">
-          {removeError}
-        </p>
-      )}
-      <WishlistContent
-        items={data?.filter((item) => !removed.has(item.product.id))}
-        loading={loading}
-        error={error}
-        onRetry={reload}
-        onRemove={remove}
-      />
+      <WishlistContent items={data} loading={loading} error={error} onRetry={reload} />
     </div>
   );
 }
 
-function WishlistContent({ items, loading, error, onRetry, onRemove }) {
+function WishlistContent({ items, loading, error, onRetry }) {
   if (loading) return <p className="muted">Đang tải danh sách yêu thích...</p>;
   if (error) {
     return (
@@ -74,16 +48,8 @@ function WishlistContent({ items, loading, error, onRetry, onRemove }) {
     <div className="product-grid-container">
       <ul className="product-grid">
         {items.map(({ product }) => (
-          <li key={product.id} className="wishlist-item">
-            <ProductCard product={product} showWish={false} />
-            <button
-              type="button"
-              className="btn-link small"
-              onClick={() => onRemove(product.id)}
-              aria-label={`Bỏ ${product.name} khỏi danh sách yêu thích`}
-            >
-              Bỏ yêu thích
-            </button>
+          <li key={product.id}>
+            <ProductCard product={product} />
           </li>
         ))}
       </ul>
