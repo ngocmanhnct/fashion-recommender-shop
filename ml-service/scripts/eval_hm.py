@@ -50,7 +50,7 @@ như trên cửa hàng; độ tuổi từng nhóm; độ ổn định (huấn lu
 khách bằng ARI); kiểm tra trên tương lai: phân nhóm bằng dữ liệu trước SEGMENT_HOLDOUT_DAYS ngày
 cuối, đo tỷ lệ khách từng nhóm mua lại và mức chi trong những ngày đó.
 
-Chạy trong ml-service/ (không cần MySQL; đọc hết tệp 3,5 GB mất vài phút):
+Chạy trong ml-service/ (không cần MongoDB; đọc hết tệp 3,5 GB mất vài phút):
     uv run python -m scripts.eval_hm
     uv run python -m scripts.eval_hm --products shoes-bags-accessories
     uv run python -m scripts.eval_hm --data-size

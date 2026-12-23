@@ -19,7 +19,7 @@ SURVEY_LIMIT = 8
 
 
 class CamelModel(BaseModel):
-    """Đọc/ghi JSON theo camelCase như backend Java."""
+    """Đọc/ghi JSON theo camelCase như backend."""
 
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
@@ -60,8 +60,7 @@ class SurveyRecommendationRequest(CamelModel):
 
 def _model(request: Request) -> Recommender:
     """Mô hình hiện tại; 503 nếu chưa có sản phẩm nào để gợi ý."""
-    with request.app.state.engine.connect() as conn:
-        model = request.app.state.model_cache.get(conn)
+    model = request.app.state.model_cache.get(request.app.state.db)
     if model is None:
         raise HTTPException(status_code=503, detail="Chưa có sản phẩm nào để gợi ý")
     return model

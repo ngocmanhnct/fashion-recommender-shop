@@ -1,6 +1,6 @@
 # Tiến độ chuyển backend sang Express + MongoDB
 
-Cập nhật: 23/12/2026. Đã xong Giai đoạn 0–5 trên 8 giai đoạn. Code mới nằm trong `api/`; giai đoạn 0–5 đã commit trên nhánh `huy_dev`. Thiết kế chi tiết ở `docs/superpowers/specs/2026-12-19-express-mongo-design.md`.
+Cập nhật: 23/12/2026. Đã xong Giai đoạn 0–6 trên 8 giai đoạn. Code mới nằm trong `api/` và `ml-service/`; giai đoạn 0–5 đã commit trên nhánh `huy_dev`, giai đoạn 6 chưa commit. Thiết kế chi tiết ở `docs/superpowers/specs/2026-12-19-express-mongo-design.md`.
 
 ## Quyết định đã chốt
 
@@ -18,7 +18,7 @@ Cập nhật: 23/12/2026. Đã xong Giai đoạn 0–5 trên 8 giai đoạn. Cod
 
 ## Đã làm
 
-Kết quả kiểm tra lần cuối (trong `api/`): `npx tsc --noEmit` không lỗi, `npx eslint .` không lỗi, `npx prettier --check .` đạt, `npx vitest run` 94/94 test đạt.
+Kết quả kiểm tra lần cuối (trong `api/`): `npx tsc --noEmit` không lỗi, `npx eslint .` không lỗi, `npx prettier --check .` đạt, `npx vitest run` 94/94 test đạt. Trong `ml-service/`: `uv run ruff check .` không lỗi, `uv run pytest` 233 test đạt.
 
 ### Giai đoạn 0: nền tảng
 
@@ -89,14 +89,25 @@ Kết quả kiểm tra lần cuối (trong `api/`): `npx tsc --noEmit` không l�
   - Lưu khảo sát (`PUT /api/survey/me`) trả 500 khi chạy trong giao dịch thật, vì dùng lệnh `count` bị MongoDB cấm trong giao dịch.
   - Tham số ngày không có thật (`2031-13-01`) trả 500 thay vì 400.
 
+### Giai đoạn 6: ml-service
+
+- Thay SQLAlchemy, PyMySQL bằng pymongo; kết nối qua `MONGODB_URI` như backend. Thuật toán gợi ý, xếp hạng, phân nhóm giữ nguyên.
+- Đọc và tính ngoài giao dịch, chỉ bước ghi kết quả nằm trong giao dịch (MongoDB hủy giao dịch quá 60 giây). Giờ UTC trong CSDL đổi sang giờ Việt Nam ngay khi đọc (`app/clock.py`).
+- Khóa `GET_LOCK` của MySQL thay bằng khóa có hạn 30 giây trong `worker_lock`; tiến trình chết thì bản khác tự lấy lại khóa.
+- Vector sản phẩm chỉ dựng lại khi tên, mô tả, danh mục, thương hiệu, giá đổi thật, vì đơn nào cũng làm `updatedAt` của sản phẩm đổi. Thêm chỉ mục `updatedAt` cho `product`, `orders` trong `api/`.
+- Dữ liệu mô phỏng ghi đúng model của backend và tính lại số đã bán, điểm đánh giá lưu sẵn trên sản phẩm. Notebook EDA đọc MongoDB.
+- Test tự bật `mongod` tạm, không đụng CSDL dev.
+- Chạy thử 2 service thật trên mongod tạm: 306 khách mô phỏng, 560 yêu cầu tính lại xử lý hết, 0 lỗi; thêm 1 món vào giỏ thì gợi ý đổi sau khoảng 4 giây.
+- Với danh mục H&M, seed mặc định, phân nhóm ra 3 nhóm (Silhouette 0,44, ARI 0,40); seed 2027 ra 5 nhóm. Đã so R/F/M đọc từ MongoDB với giá trị tính trong bộ nhớ: khớp hoàn toàn.
+
 ## Chưa làm
 
 | Giai đoạn | Nội dung |
 |---|---|
-| 6. ml-service | Đổi hàng đợi tính lại, gợi ý, phân nhóm, dữ liệu mô phỏng và test từ MySQL sang MongoDB |
 | 7. Chuyển hẳn | Dockerfile cho `api/`, docker-compose có MongoDB, CI, staging; chạy test E2E Playwright; xóa `backend/` và tài liệu cũ; viết lại `CLAUDE.md` |
 
 ## Lưu ý
 
 - Test chạy trên `mongodb-memory-server`. Ngày 23/12 đã chạy thử server thật trên một mongod tạm (nạp 4.212 sản phẩm, đăng ký, đặt hàng, giao hàng, xem bảng điều khiển); chưa thử với Docker.
+- Đến khi xong giai đoạn 7, `docker-compose.yml` và CI vẫn cấp MySQL nên không chạy được ml-service trên nhánh này.
 - Frontend chưa đổi gì; nó sẽ dùng được `api/` khi giai đoạn 7 thay `backend/` trong docker-compose.

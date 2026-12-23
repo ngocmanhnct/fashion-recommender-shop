@@ -13,7 +13,7 @@ Chỉ số ở K sản phẩm đầu: tỷ lệ trúng (có ít nhất 1 sản p
 độ phủ (tỷ lệ sản phẩm trong danh mục từng được gợi ý). Tồn kho không xét (coi như còn hàng) để
 sản phẩm hết hàng hôm nay không làm sai kết quả quá khứ.
 
-Chạy: `uv run python -m app.recommendation.evaluate` (trong ml-service/, cần MySQL như khi chạy
+Chạy: `uv run python -m app.recommendation.evaluate` (trong ml-service/, cần MongoDB như khi chạy
 ml-service). Thêm `--grid` để thử nhiều bộ trọng số.
 """
 
@@ -27,10 +27,11 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
-from sqlalchemy import Connection, Engine, text
+from pymongo.database import Database
 
+from app.clock import to_local
 from app.config import Settings
-from app.db import create_db_engine
+from app.db import connect
 from app.recommendation import data
 from app.recommendation.copurchase import build_copurchase
 from app.recommendation.data import Order, ProductStats, SurveyProfile, UserSignals, load_orders
@@ -75,13 +76,11 @@ class Dataset:
     bị giấu trở đi của khách cần đoán: lượt xem đó lộ sản phẩm cần đoán."""
 
 
-def load_views(conn: Connection) -> dict[int, list[tuple[int, datetime]]]:
+def load_views(db: Database) -> dict[int, list[tuple[int, datetime]]]:
     """Lượt xem theo tài khoản."""
     views: dict[int, list[tuple[int, datetime]]] = defaultdict(list)
-    for account_id, product_id, viewed_at in conn.execute(
-        text("SELECT account_id, product_id, viewed_at FROM product_view_log")
-    ):
-        views[account_id].append((product_id, viewed_at))
+    for row in db.product_view_log.find({}, {"accountId": 1, "productId": 1, "viewedAt": 1}):
+        views[int(row["accountId"])].append((int(row["productId"]), to_local(row["viewedAt"])))
     return views
 
 
@@ -144,17 +143,16 @@ def split(
     return Dataset(behaviour, cold_start, PurchasePairs(train), sold, train, seen_views)
 
 
-def load_dataset(conn: Connection) -> tuple[Dataset, list, dict[int, str]]:
+def load_dataset(db: Database) -> tuple[Dataset, list, dict[int, str]]:
     """Đọc dữ liệu từ CSDL và chia; trả về thêm danh mục sản phẩm và tên thương hiệu."""
     surveys = {}
-    for (account_id,) in conn.execute(
-        text("SELECT account_id FROM survey_result WHERE status = 'COMPLETED'")
-    ):
-        survey = data.load_survey(conn, account_id)
+    for row in db.survey_result.find({"status": "COMPLETED"}, {"_id": 1}).sort("_id", 1):
+        account_id = int(row["_id"])
+        survey = data.load_survey(db, account_id)
         if survey is not None:
             surveys[account_id] = survey
-    dataset = split(load_orders(conn), load_views(conn), surveys)
-    return dataset, data.load_catalog(conn), data.load_brand_names(conn)
+    dataset = split(load_orders(db), load_views(db), surveys)
+    return dataset, data.load_catalog(db), data.load_brand_names(db)
 
 
 # ---- chỉ số ----
@@ -243,12 +241,11 @@ BEHAVIOUR_METHODS = {
 """Các cách so sánh trên khách có hành vi: từng nguồn riêng và hybrid."""
 
 
-def run(engine: Engine, grid: bool, out=None) -> dict[str, Scores]:
+def run(db: Database, grid: bool, out=None) -> dict[str, Scores]:
     """Chạy đánh giá và in bảng kết quả. Trả về chỉ số theo tên cách gợi ý."""
     out = out or sys.stdout
     started = time.perf_counter()
-    with engine.connect() as conn:
-        dataset, items, brands = load_dataset(conn)
+    dataset, items, brands = load_dataset(db)
     base = build_model(dataset, items, brands)
     size = len(items)
     results: dict[str, Scores] = {}
@@ -371,12 +368,12 @@ def print_recency_grid(behaviour: Callable[[Weights], Scores], out) -> None:
         )
 
 
-def main(argv: list[str] | None = None, engine: Engine | None = None) -> int:
+def main(argv: list[str] | None = None, db: Database | None = None) -> int:
     """Điểm vào dòng lệnh."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--grid", action="store_true", help="thử nhiều bộ trọng số")
     args = parser.parse_args(argv)
-    run(engine or create_db_engine(Settings.from_env()), args.grid)
+    run(connect(Settings.from_env()) if db is None else db, args.grid)
     return 0
 
 

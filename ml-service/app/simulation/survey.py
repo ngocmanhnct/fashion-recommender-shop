@@ -1,4 +1,4 @@
-"""Đi cây câu hỏi khảo sát lần đầu (migration V5, V11) như khách thật, để lưu kết quả mô phỏng.
+"""Đi cây câu hỏi khảo sát lần đầu như khách thật, để lưu kết quả mô phỏng.
 
 Cây câu hỏi đọc từ CSDL; cách gộp thông tin từ đáp án và lọc danh mục theo giới tính làm giống
 SurveyService của backend, nên trang /survey của khách mô phỏng hiện đúng hồ sơ đã lưu.
@@ -9,7 +9,7 @@ import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from sqlalchemy import Connection, bindparam, text
+from pymongo.database import Database
 
 from app.simulation.catalog import Catalog, category_gender
 
@@ -73,46 +73,48 @@ class SurveyOutcome:
     price_max: int | None
 
 
-def load_tree(conn: Connection) -> SurveyTree:
-    """Đọc toàn bộ câu hỏi, đáp án và danh mục của đáp án."""
-    questions: dict[int, Question] = {}
-    for qid, code, answer_type, max_choices, next_id, mode in conn.execute(
-        text(
-            "SELECT id, code, answer_type, max_choices, next_question_id, category_mode "
-            "FROM survey_question ORDER BY id"
+def load_tree(db: Database) -> SurveyTree:
+    """Đọc toàn bộ câu hỏi kèm đáp án và danh mục của đáp án (backend nạp lúc khởi động)."""
+    questions = [
+        Question(
+            id=int(q["_id"]),
+            code=q["code"],
+            answer_type=q["answerType"],
+            max_choices=int(q["maxChoices"]),
+            next_question_id=_integer(q.get("nextQuestionId")),
+            category_mode=q["categoryMode"],
+            options={
+                o["code"]: _option(o)
+                for o in sorted(q["options"], key=lambda o: (o["displayOrder"], o["id"]))
+            },
         )
-    ):
-        questions[qid] = Question(qid, code, answer_type, max_choices, next_id, mode)
-    options: dict[int, Option] = {}
-    for row in conn.execute(
-        text(
-            "SELECT id, question_id, code, next_question_id, purpose, gender, style, price_min, "
-            "price_max, price_flexible, brand_loyalty, min_rating, keywords "
-            "FROM survey_option ORDER BY question_id, display_order"
-        )
-    ):
-        oid, qid, code, next_id, purpose, gender, style, pmin, pmax, flexible, loyalty = row[:11]
-        rating, keywords = row[11:]
-        option = Option(
-            code,
-            next_id,
-            purpose,
-            gender,
-            style,
-            None if pmin is None else int(pmin),
-            None if pmax is None else int(pmax),
-            None if flexible is None else bool(flexible),
-            loyalty,
-            None if rating is None else float(rating),
-            keywords,
-        )
-        options[oid] = option
-        questions[qid].options[code] = option
-    for oid, name in conn.execute(
-        text("SELECT option_id, category_name FROM survey_option_category ORDER BY category_name")
-    ):
-        options[oid].category_names.append(name)
-    return SurveyTree({q.code: q for q in questions.values()}, questions)
+        for q in db.survey_question.find({}).sort("_id", 1)
+    ]
+    return SurveyTree({q.code: q for q in questions}, {q.id: q for q in questions})
+
+
+def _integer(value: float | None) -> int | None:
+    """Số nguyên, hoặc None nếu trống."""
+    return None if value is None else int(value)
+
+
+def _option(o: dict) -> Option:
+    """Đáp án nhúng trong câu hỏi."""
+    rating = o.get("minRating")
+    return Option(
+        code=o["code"],
+        next_question_id=_integer(o.get("nextQuestionId")),
+        purpose=o.get("purpose"),
+        gender=o.get("gender"),
+        style=o.get("style"),
+        price_min=_integer(o.get("priceMin")),
+        price_max=_integer(o.get("priceMax")),
+        price_flexible=o.get("priceFlexible"),
+        brand_loyalty=o.get("brandLoyalty"),
+        min_rating=None if rating is None else float(rating),
+        keywords=o.get("keywords"),
+        category_names=sorted(o["categories"]),
+    )
 
 
 Chooser = Callable[[Question, list[int]], list[str] | int | None]
@@ -122,19 +124,29 @@ Tham số thứ 2 là các danh mục đã gộp tới lúc đó (để biết t
 """
 
 
-_BRAND_CHOICES = text(
-    "SELECT b.id FROM product p JOIN brand b ON b.id = p.brand_id "
-    "WHERE p.category_id IN :ids AND p.deleted_at IS NULL "
-    "GROUP BY b.id, b.name ORDER BY COUNT(p.id) DESC, b.name ASC LIMIT :limit"
-).bindparams(bindparam("ids", expanding=True))
-
-
-def brand_choices(conn: Connection, category_ids: list[int]) -> list[int]:
-    """Thương hiệu backend đề nghị ở câu chọn thương hiệu (BrandRepository.findTopInCategories)."""
+def brand_choices(db: Database, category_ids: list[int]) -> list[int]:
+    """Thương hiệu backend đề nghị ở câu chọn thương hiệu (SurveyService): nhiều sản phẩm trước,
+    bằng nhau thì theo tên."""
     if not category_ids:
         return []
-    rows = conn.execute(_BRAND_CHOICES, {"ids": category_ids, "limit": BRAND_CHOICE_LIMIT})
-    return [bid for (bid,) in rows]
+    counts = {
+        int(r["_id"]): int(r["n"])
+        for r in db.product.aggregate(
+            [
+                {
+                    "$match": {
+                        "categoryId": {"$in": category_ids},
+                        "deletedAt": None,
+                        "brandId": {"$ne": None},
+                    }
+                },
+                {"$group": {"_id": "$brandId", "n": {"$sum": 1}}},
+            ]
+        )
+    }
+    brands = db.brand.find({"_id": {"$in": list(counts)}}, {"nameKey": 1})
+    ranked = sorted((-counts[int(b["_id"])], b["nameKey"], int(b["_id"])) for b in brands)
+    return [brand_id for _, _, brand_id in ranked[:BRAND_CHOICE_LIMIT]]
 
 
 def walk(tree: SurveyTree, catalog: Catalog, choose: Chooser) -> SurveyOutcome:
@@ -235,7 +247,7 @@ def _category_ids(catalog: Catalog, state: dict) -> list[int]:
     return sorted(cid for cid, name in catalog.categories.items() if name in names)
 
 
-def make_runner(conn: Connection, tree: SurveyTree, catalog: Catalog) -> Callable:
+def make_runner(db: Database, tree: SurveyTree, catalog: Catalog) -> Callable:
     """Hàm đi khảo sát cho 1 khách mô phỏng, chọn đáp án khớp với hồ sơ ẩn của khách.
 
     Chọn theo thông tin của đáp án (giới tính, phong cách, khoảng giá...) chứ không theo mã cố
@@ -247,7 +259,7 @@ def make_runner(conn: Connection, tree: SurveyTree, catalog: Catalog) -> Callabl
 
         def choose(question: Question, category_ids: list[int]) -> list[str] | int | None:
             if question.answer_type == "BRAND":
-                offered = brand_choices(conn, category_ids)
+                offered = brand_choices(db, category_ids)
                 favourites = [b for b in offered if b in customer.favourite_brands]
                 if favourites:
                     return favourites[0]

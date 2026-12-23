@@ -1,112 +1,137 @@
-"""Fixture dùng chung: CSDL MySQL riêng cho test của ml-service.
+"""Fixture dùng chung: MongoDB riêng cho test của ml-service.
 
-Test tạo lại CSDL `fashionshop_mltest` mỗi lần chạy và chạy đúng các file migration Flyway của
-backend, nên schema giống hệt CSDL thật mà không đụng dữ liệu máy dev. Kết nối theo cùng biến môi
-trường với backend (DB_HOST, MYSQL_ROOT_PASSWORD...). Không có MySQL thì các test cần CSDL được bỏ
-qua; CI đặt ML_TEST_REQUIRE_DB=1 để thiếu MySQL là báo lỗi thay vì bỏ qua.
+Mặc định mỗi lần chạy pytest tự bật 1 tiến trình `mongod` tạm (replica set 1 node, thư mục dữ liệu
+tạm, cổng trống) rồi tắt khi xong, nên không đụng CSDL dev và nhiều lần chạy song song không đụng
+nhau. Tìm `mongod` trong PATH, rồi trong bản mà test của `api/` đã tải (`npm test` trong api/). Đặt
+ML_TEST_MONGODB_URI để dùng máy chủ có sẵn (vd service container của CI). Không có cái nào thì các
+test cần CSDL được bỏ qua; ML_TEST_REQUIRE_DB=1 thì báo lỗi thay vì bỏ qua.
 """
 
 import os
-import re
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
+import uuid
 from collections.abc import Iterator
 from pathlib import Path
 
-import pymysql
 import pytest
-from sqlalchemy import Engine, text
+from pymongo import MongoClient
+from pymongo.database import Database
 
-from app.config import Settings
-from app.db import create_db_engine
-from tests.db_helpers import EMPTY_DB, TEST_DB
+API_DIR = Path(__file__).resolve().parents[2] / "api"
+BINARY_DIRS = (
+    API_DIR / "node_modules/.cache/mongodb-memory-server",
+    Path.home() / ".cache/mongodb-binaries",
+)
 
-MIGRATIONS = Path(__file__).resolve().parents[2] / "backend/src/main/resources/db/migration"
+# Các ràng buộc duy nhất của backend (api/src/modules/*/*.model.ts) mà ml-service có thể vi phạm.
+UNIQUE_INDEXES = {
+    "account": ["email"],
+    "orders": ["idempotencyKey"],
+    "review": ["accountId", "productId"],
+    "cart_item": ["accountId", "variantId"],
+    "wishlist_item": ["accountId", "productId"],
+    "customer_segment": ["code"],
+    "recompute_request": ["accountId", "taskType"],
+}
 
 
-def _migration_files() -> list[Path]:
-    """Các file V<n>__*.sql theo đúng thứ tự Flyway chạy (số phiên bản tăng dần)."""
-    files = MIGRATIONS.glob("V*__*.sql")
-    return sorted(files, key=lambda f: int(re.match(r"V(\d+)__", f.name).group(1)))
+def _find_mongod() -> str | None:
+    """Đường dẫn chương trình mongod, None nếu máy không có."""
+    found = shutil.which("mongod")
+    if found:
+        return found
+    for folder in BINARY_DIRS:
+        for file in sorted(folder.glob("mongod*"), reverse=True):
+            if not file.name.endswith(".md5"):
+                return str(file)
+    return None
 
 
-def _admin_connection(settings: Settings) -> pymysql.Connection:
-    """Kết nối quản trị (chưa chọn CSDL), cho phép chạy nhiều câu lệnh trong 1 lần gửi."""
-    return pymysql.connect(
-        host=settings.db_host,
-        port=settings.db_port,
-        user=settings.db_user,
-        password=settings.db_password,
-        charset="utf8mb4",
-        # Tự commit từng câu: các INSERT dữ liệu nạp sẵn ở cuối migration (vd cây khảo sát của V5)
-        # không có câu DDL nào sau chúng để commit hộ, đóng kết nối là mất.
-        autocommit=True,
-        client_flag=pymysql.constants.CLIENT.MULTI_STATEMENTS,
-        connect_timeout=5,
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def _start_replica_set(port: int) -> None:
+    """Chờ mongod nhận kết nối, khởi tạo replica set và chờ nó thành PRIMARY."""
+    client: MongoClient = MongoClient(
+        "127.0.0.1", port, directConnection=True, serverSelectionTimeoutMS=30_000
     )
-
-
-def _for_test_db(sql: str) -> str:
-    """Đổi `ALTER DATABASE fashionshop` (V1) sang CSDL test.
-
-    Flyway của backend luôn chạy trên CSDL tên fashionshop nên V1 ghi thẳng tên đó. Chạy nguyên
-    văn ở đây thì sửa CSDL dev trên máy, còn ở CI (không có CSDL fashionshop) thì báo lỗi 3503.
-    """
-    return re.sub(r"ALTER DATABASE\s+fashionshop\b", f"ALTER DATABASE {TEST_DB}", sql)
-
-
-def _run_script(cursor: pymysql.cursors.Cursor, sql: str) -> None:
-    """Chạy cả file SQL; đọc hết kết quả để lỗi ở câu lệnh sau cũng được báo."""
-    cursor.execute(_for_test_db(sql))
-    while cursor.nextset():
-        pass
-
-
-@pytest.fixture(scope="session")
-def settings() -> Settings:
-    """Cấu hình đọc từ biến môi trường như lúc ml-service chạy thật."""
-    return Settings.from_env()
-
-
-@pytest.fixture(scope="session")
-def db_engine(settings: Settings) -> Iterator[Engine]:
-    """Engine tới CSDL test đã chạy đủ migration của backend."""
     try:
-        admin = _admin_connection(settings)
-    except pymysql.err.OperationalError as exc:
-        if os.environ.get("ML_TEST_REQUIRE_DB") == "1":
-            pytest.fail(f"Không kết nối được MySQL: {exc}")
-        pytest.skip(f"Bỏ qua test cần MySQL (không kết nối được: {exc})")
-    with admin, admin.cursor() as cursor:
-        for name in (TEST_DB, EMPTY_DB):
-            cursor.execute(f"DROP DATABASE IF EXISTS {name}")
-            cursor.execute(
-                f"CREATE DATABASE {name} CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
-            )
-        cursor.execute(f"USE {TEST_DB}")
-        for migration in _migration_files():
-            _run_script(cursor, migration.read_text(encoding="utf-8"))
-    engine = create_db_engine(settings, database=TEST_DB)
-    yield engine
-    engine.dispose()
+        member = {"_id": 0, "host": f"127.0.0.1:{port}"}
+        client.admin.command("replSetInitiate", {"_id": "rs0", "members": [member]})
+        deadline = time.monotonic() + 30
+        while not client.admin.command("hello")["isWritablePrimary"]:
+            if time.monotonic() > deadline:
+                raise TimeoutError("mongod không thành PRIMARY sau 30 giây")
+            time.sleep(0.05)
+    finally:
+        client.close()
 
 
 @pytest.fixture(scope="session")
-def empty_db_engine(settings: Settings, db_engine: Engine) -> Iterator[Engine]:
-    """Engine tới 1 CSDL chưa có bảng nào (giống lúc backend chưa chạy Flyway)."""
-    engine = create_db_engine(settings, database=EMPTY_DB)
-    yield engine
-    engine.dispose()
+def mongo_uri() -> Iterator[str]:
+    """URI (kèm tên CSDL riêng của lần chạy này) tới MongoDB cho test."""
+    name = f"mltest_{uuid.uuid4().hex[:8]}"
+    external = os.environ.get("ML_TEST_MONGODB_URI")
+    if external:
+        client: MongoClient = MongoClient(external, serverSelectionTimeoutMS=10_000)
+        base, _, query = external.partition("?")
+        scheme, _, rest = base.partition("://")
+        host = rest.split("/")[0]
+        yield f"{scheme}://{host}/{name}" + (f"?{query}" if query else "")
+        client.drop_database(name)
+        client.close()
+        return
+    mongod = _find_mongod()
+    if mongod is None:
+        message = "không có mongod và không đặt ML_TEST_MONGODB_URI"
+        if os.environ.get("ML_TEST_REQUIRE_DB") == "1":
+            pytest.fail(f"Test cần MongoDB: {message}")
+        pytest.skip(f"Bỏ qua test cần MongoDB: {message}")
+    port = _free_port()
+    with tempfile.TemporaryDirectory(prefix="mltest-", ignore_cleanup_errors=True) as data:
+        process = subprocess.Popen(
+            [mongod, "--port", str(port), "--dbpath", data, "--replSet", "rs0"]
+            + ["--bind_ip", "127.0.0.1", "--quiet"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            _start_replica_set(port)
+            yield f"mongodb://127.0.0.1:{port}/{name}?replicaSet=rs0"
+        finally:
+            process.terminate()
+            process.wait(timeout=30)
+
+
+@pytest.fixture(scope="session")
+def _session_db(mongo_uri: str) -> Iterator[Database]:
+    """Kết nối dùng chung cả lần chạy, CSDL có sẵn các ràng buộc duy nhất của backend."""
+    client: MongoClient = MongoClient(mongo_uri, serverSelectionTimeoutMS=10_000)
+    database = client.get_default_database()
+    for collection, fields in UNIQUE_INDEXES.items():
+        database[collection].create_index([(f, 1) for f in fields], unique=True)
+    yield database
+    client.close()
 
 
 @pytest.fixture
-def clean_db(db_engine: Engine) -> Iterator[Engine]:
-    """Xóa dữ liệu các bảng test dùng, trước và sau mỗi test."""
+def db(_session_db: Database) -> Database:
+    """CSDL test, trống ở đầu mỗi test."""
+    for name in _session_db.list_collection_names():
+        _session_db[name].delete_many({})
+    return _session_db
 
-    def wipe() -> None:
-        with db_engine.begin() as conn:
-            conn.execute(text("DELETE FROM recompute_request"))
-            conn.execute(text("DELETE FROM recommendation"))
-            conn.execute(text("DELETE FROM account"))
 
-    wipe()
-    yield db_engine
-    wipe()
+@pytest.fixture
+def broken_db() -> Iterator[Database]:
+    """CSDL không kết nối được (cổng 1 luôn từ chối)."""
+    client: MongoClient = MongoClient("mongodb://127.0.0.1:1/x", serverSelectionTimeoutMS=100)
+    yield client.get_default_database()
+    client.close()

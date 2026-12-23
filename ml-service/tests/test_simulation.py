@@ -1,12 +1,13 @@
 import json
+import re
 from collections import Counter
-from datetime import UTC, datetime, timedelta
-from pathlib import Path
+from datetime import datetime, timedelta
 
 import bcrypt
 import pytest
-from sqlalchemy import text
+from pymongo.errors import OperationFailure
 
+from app.clock import utc_now
 from app.simulation import writer
 from app.simulation.__main__ import main, parse_args
 from app.simulation.catalog import Product, Variant, build_catalog, category_gender, variant_label
@@ -22,9 +23,10 @@ from app.simulation.personas import (
     assign_personas,
     random_phone,
 )
-from tests.db_helpers import create_account
+from tests.conftest import API_DIR
+from tests.db_helpers import add_names, add_order, add_product, create_account, seed_survey_tree
 
-NOW = datetime(2026, 10, 26, 12, tzinfo=UTC).replace(tzinfo=None)
+NOW = datetime(2026, 10, 26, 12)
 DEMO_PASSWORD = "demo-test-123"
 
 # Danh mục nhỏ cho test: tên trùng danh mục mẫu để khớp cây khảo sát (V5).
@@ -219,166 +221,127 @@ def test_demo_accounts_match_their_story(customers):
 # ---------------------------------------------------------------------------------------------
 
 
-def _wipe(engine):
-    with engine.begin() as conn:
-        writer.reset(conn)
-        conn.execute(text("DELETE FROM recompute_request"))
-        conn.execute(text("DELETE FROM account"))
-        for table in ("product_variant", "product", "brand", "category"):
-            conn.execute(text(f"DELETE FROM {table}"))
-
-
 @pytest.fixture
-def sim_db(db_engine, monkeypatch):
-    """CSDL test có danh mục nhỏ (cùng tên danh mục với dữ liệu mẫu), xóa sạch sau test."""
+def sim_db(db, monkeypatch):
+    """CSDL test có danh mục nhỏ (cùng tên danh mục với dữ liệu mẫu) và cây khảo sát thật."""
     monkeypatch.setenv("SIM_DEMO_PASSWORD", DEMO_PASSWORD)
-    _wipe(db_engine)
-    with db_engine.begin() as conn:
-        for cid, name in CATEGORIES.items():
-            conn.execute(
-                text("INSERT INTO category (id, name) VALUES (:id, :name)"),
-                {"id": cid, "name": name},
-            )
-        for bid in (1, 2, 3):
-            conn.execute(
-                text("INSERT INTO brand (id, name) VALUES (:id, :name)"),
-                {"id": bid, "name": f"Hiệu {bid}"},
-            )
-        for p in make_products():
-            conn.execute(
-                text(
-                    "INSERT INTO product (id, category_id, brand_id, name, variation_name1, "
-                    "created_at, updated_at) VALUES (:id, :c, :b, :n, :v1, NOW(), NOW())"
-                ),
-                {
-                    "id": p.id,
-                    "c": p.category_id,
-                    "b": p.brand_id,
-                    "n": p.name,
-                    "v1": "Size" if p.variants[0].label else None,
-                },
-            )
-            for v in p.variants:
-                conn.execute(
-                    text(
-                        "INSERT INTO product_variant (id, product_id, option1_value, price, stock, "
-                        "created_at, updated_at) VALUES (:id, :p, :o, :price, :stock, NOW(), NOW())"
-                    ),
-                    {"id": v.id, "p": p.id, "o": v.label, "price": v.price, "stock": v.stock},
-                )
-        # Sản phẩm đã xóa mềm: không được xuất hiện trong dữ liệu mô phỏng.
-        conn.execute(
-            text(
-                "INSERT INTO product (id, category_id, name, deleted_at, created_at, updated_at) "
-                "VALUES (9999, 1, 'Đã xóa', NOW(), NOW(), NOW())"
-            )
-        )
-        conn.execute(
-            text(
-                "INSERT INTO product_variant (product_id, price, stock, created_at, updated_at) "
-                "VALUES (9999, 1000, 5, NOW(), NOW())"
-            )
-        )
-    yield db_engine
-    _wipe(db_engine)
-
-
-def counts(engine):
-    with engine.connect() as conn:
-        return writer.summary(conn)
+    add_names(db, "category", CATEGORIES)
+    add_names(db, "brand", {i: f"Hiệu {i}" for i in (1, 2, 3)})
+    for p in make_products():
+        variants = [(v.id, v.price, v.stock, v.label) for v in p.variants]
+        add_product(db, p.id, p.category_id, p.brand_id, p.name, variants)
+    # Sản phẩm đã xóa mềm: không được xuất hiện trong dữ liệu mô phỏng.
+    add_product(db, 9999, 1, None, "Đã xóa", [(9999, 1000, 5, None)], deletedAt=utc_now())
+    seed_survey_tree(db)
+    return db
 
 
 def test_main_writes_data_and_rerun_replaces_it(sim_db, capsys):
-    with sim_db.begin() as conn:
-        real = create_account(conn, "that@test.vn")
+    real = create_account(sim_db, "that@test.vn")
 
-    assert main(["--customers", "40", "--seed", "5"], engine=sim_db) == 0
-    first = counts(sim_db)
+    assert main(["--customers", "40", "--seed", "5"], db=sim_db) == 0
+    first = writer.summary(sim_db)
     assert first["account"] == 40 + len(DEMO_ACCOUNTS)
     for table in ("orders", "product_view_log", "product_event_log", "review", "survey_result"):
         assert first[table] > 0, table
     out = capsys.readouterr().out
     assert "mật khẩu SIM_DEMO_PASSWORD" in out and "demo.vip@mophong.test" in out
 
-    assert main(["--customers", "40", "--seed", "5"], engine=sim_db) == 0
-    assert counts(sim_db)["account"] == first["account"]
+    assert main(["--customers", "40", "--seed", "5"], db=sim_db) == 0
+    assert writer.summary(sim_db)["account"] == first["account"]
     assert "Đã xóa 46 tài khoản" in capsys.readouterr().out
 
-    assert main(["--reset-only"], engine=sim_db) == 0
-    assert all(n == 0 for n in counts(sim_db).values())
-    with sim_db.connect() as conn:
-        assert conn.execute(text("SELECT id FROM account")).scalars().all() == [real]
+    assert main(["--reset-only"], db=sim_db) == 0
+    assert all(n == 0 for n in writer.summary(sim_db).values())
+    assert sim_db.account.distinct("_id") == [real]
 
 
 def test_written_rows_are_consistent(sim_db):
-    assert main(["--customers", "40", "--seed", "9"], engine=sim_db) == 0
-    with sim_db.connect() as conn:
+    assert main(["--customers", "40", "--seed", "9"], db=sim_db) == 0
+    orders = {o["_id"]: o for o in sim_db.orders.find()}
+    for o in orders.values():
+        assert sum(i["lineTotal"] for i in o["items"]) == o["subtotalAmount"]
+        assert o["totalAmount"] == o["subtotalAmount"] + o["shippingFee"]
+        if o["paymentMethod"] == "ONLINE":
+            # Mã tham chiếu bắt đầu bằng mã đơn; đơn COD không có trạng thái thanh toán.
+            assert o["paymentStatus"] == "PAID" and o["paymentTxnRef"].startswith(str(o["_id"]))
+        else:
+            assert o["paymentStatus"] is None and o["paymentTxnRef"] is None
+        assert (o["deliveredAt"] is not None) == (o["status"] == "DELIVERED")
+    assert sim_db.product_view_log.count_documents({"productId": 9999}) == 0
+    # Đánh giá trỏ đúng dòng đơn đã giao của chính khách đó.
+    for r in sim_db.review.find():
+        order = orders[r["orderId"]]
+        item = next(i for i in order["items"] if i["_id"] == r["orderItemId"])
+        assert order["accountId"] == r["accountId"] and order["status"] == "DELIVERED"
+        assert item["productId"] == r["productId"]
+    # Yêu cầu tính lại: gợi ý cho mọi khách, phân nhóm cho khách có đơn đã giao.
+    tasks = Counter(r["taskType"] for r in sim_db.recompute_request.find())
+    assert tasks["RECOMMENDATION"] == 40 + len(DEMO_ACCOUNTS)
+    delivered = {o["accountId"] for o in orders.values() if o["status"] == "DELIVERED"}
+    assert tasks["SEGMENT_ASSIGN"] == len(delivered)
 
-        def q(sql):
-            return conn.execute(text(sql)).all()
 
-        # Tổng tiền đơn = tổng dòng + phí ship; không dùng sản phẩm đã xóa.
-        assert not q(
-            "SELECT o.id FROM orders o JOIN order_item i ON i.order_id = o.id GROUP BY o.id "
-            "HAVING SUM(i.line_total) <> MAX(o.subtotal_amount) "
-            "OR MAX(o.total_amount) <> MAX(o.subtotal_amount) + MAX(o.shipping_fee)"
-        )
-        assert not q("SELECT id FROM product_view_log WHERE product_id = 9999")
-        # Đơn ONLINE có mã tham chiếu bắt đầu bằng mã đơn; đơn COD không có trạng thái thanh toán.
-        assert not q(
-            "SELECT id FROM orders WHERE payment_method = 'ONLINE' "
-            "AND (payment_status <> 'PAID' OR payment_txn_ref NOT LIKE CONCAT(id, '%'))"
-        )
-        assert not q(
-            "SELECT id FROM orders WHERE payment_method = 'COD' AND payment_status IS NOT NULL"
-        )
-        # Đánh giá trỏ đúng dòng đơn đã giao của chính khách đó.
-        assert not q(
-            "SELECT r.id FROM review r JOIN order_item i ON i.id = r.order_item_id "
-            "JOIN orders o ON o.id = i.order_id JOIN product_variant v ON v.id = i.variant_id "
-            "WHERE o.account_id <> r.account_id OR v.product_id <> r.product_id "
-            "OR o.status <> 'DELIVERED'"
-        )
-        # Yêu cầu tính lại: gợi ý cho mọi khách, phân nhóm cho khách có đơn đã giao.
-        tasks = dict(q("SELECT task_type, COUNT(*) FROM recompute_request GROUP BY task_type"))
-        assert tasks["RECOMMENDATION"] == 40 + len(DEMO_ACCOUNTS)
-        delivered = q("SELECT COUNT(DISTINCT account_id) FROM orders WHERE status = 'DELIVERED'")
-        assert tasks["SEGMENT_ASSIGN"] == delivered[0][0]
+def test_product_totals_include_real_and_simulated_orders(sim_db):
+    """Số đã bán, điểm đánh giá lưu sẵn trên sản phẩm phải khớp đơn hàng và quay về như cũ khi xóa
+    dữ liệu mô phỏng."""
+    real = create_account(sim_db, "that@test.vn")
+    add_order(sim_db, real, [100, 101])
+    assert main(["--customers", "40", "--seed", "9"], db=sim_db) == 0
+    sold = Counter()
+    for o in sim_db.orders.find({"status": {"$ne": "CANCELLED"}}):
+        for i in o["items"]:
+            sold[i["productId"]] += i["quantity"]
+    ratings = {}
+    for r in sim_db.review.find():
+        ratings.setdefault(r["productId"], []).append(r["rating"])
+    assert sold and ratings
+    for p in sim_db.product.find():
+        stars = ratings.get(p["_id"], [])
+        assert p["soldCount"] == sold[p["_id"]]
+        assert (p["ratingCount"], p["ratingSum"]) == (len(stars), sum(stars))
+        if stars:
+            assert p["ratingAverage"] == pytest.approx(sum(stars) / len(stars), abs=0.051)
+
+    assert main(["--reset-only"], db=sim_db) == 0
+    left = {p["_id"]: p["soldCount"] for p in sim_db.product.find({"soldCount": {"$gt": 0}})}
+    assert left == {100: 1, 101: 1}
+    assert sim_db.product.count_documents({"ratingCount": {"$gt": 0}}) == 0
+
+
+def test_failed_write_keeps_the_old_data(sim_db, monkeypatch):
+    assert main(["--customers", "5", "--seed", "1"], db=sim_db) == 0
+    before = writer.summary(sim_db)
+
+    def broken(*args, **kwargs):
+        raise OperationFailure("hỏng giữa chừng")
+
+    monkeypatch.setattr(writer, "refresh_product_totals", broken)
+    assert main(["--customers", "9", "--seed", "2"], db=sim_db) == 1
+    assert writer.summary(sim_db) == before
 
 
 def test_survey_results_follow_the_question_tree(sim_db):
-    assert main(["--customers", "40", "--seed", "11"], engine=sim_db) == 0
-    with sim_db.connect() as conn:
-        results = conn.execute(
-            text(
-                "SELECT s.gender, s.style, s.keywords, s.answers, s.account_id "
-                "FROM survey_result s WHERE s.status = 'COMPLETED'"
-            )
-        ).all()
-        assert results
-        for gender, style, keywords, answers, account_id in results:
-            path = [a["questionCode"] for a in json.loads(answers)]
-            # Đồ nam: loại đồ N1, gu AM; đồ nữ: F1, AF; rồi dịp sử dụng và điều quan trọng nhất.
-            expected = ["N1", "AM"] if gender == "MALE" else ["F1", "AF"]
-            assert path[:5] == ["Q1", *expected, "Q2", "Q3"]
-            assert path[-1] in ("P1", "S2")
-            assert keywords  # mọi dịp sử dụng đều có từ khóa
-            categories = conn.execute(
-                text(
-                    "SELECT c.name FROM user_preference u JOIN category c ON c.id = u.category_id "
-                    "WHERE u.account_id = :a"
-                ),
-                {"a": account_id},
-            ).scalars()
-            other = {"MALE": "FEMALE", "FEMALE": "MALE"}[gender]
-            assert all(category_gender(name) != other for name in categories)
-            assert style in ("SAVER", "BRAND", "QUALITY", "TREND")
+    assert main(["--customers", "40", "--seed", "11"], db=sim_db) == 0
+    names = {c["_id"]: c["name"] for c in sim_db.category.find()}
+    results = list(sim_db.survey_result.find({"status": "COMPLETED"}))
+    assert results
+    for r in results:
+        path = [a["questionCode"] for a in r["answers"]]
+        # Đồ nam: loại đồ N1, gu AM; đồ nữ: F1, AF; rồi dịp sử dụng và điều quan trọng nhất.
+        expected = ["N1", "AM"] if r["gender"] == "MALE" else ["F1", "AF"]
+        assert path[:5] == ["Q1", *expected, "Q2", "Q3"]
+        assert path[-1] in ("P1", "S2")
+        assert r["keywords"]  # mọi dịp sử dụng đều có từ khóa
+        other = {"MALE": "FEMALE", "FEMALE": "MALE"}[r["gender"]]
+        chosen = sim_db.user_preference.distinct("categoryId", {"accountId": r["_id"]})
+        assert all(category_gender(names[c]) != other for c in chosen)
+        assert r["style"] in ("SAVER", "BRAND", "QUALITY", "TREND")
 
 
-def test_demo_password_is_a_spring_bcrypt_hash(sim_db):
-    assert main(["--customers", "3"], engine=sim_db) == 0
-    with sim_db.connect() as conn:
-        hashes = dict(conn.execute(text("SELECT email, password_hash FROM account")).all())
+def test_demo_password_is_a_bcrypt_hash(sim_db):
+    assert main(["--customers", "3"], db=sim_db) == 0
+    hashes = {a["email"]: a["passwordHash"] for a in sim_db.account.find()}
     demo = hashes["demo.vip@mophong.test"]
     assert demo.startswith("$2b$12$")
     assert bcrypt.checkpw(DEMO_PASSWORD.encode(), demo.encode())
@@ -388,36 +351,44 @@ def test_demo_password_is_a_spring_bcrypt_hash(sim_db):
 
 def test_without_demo_password_demo_accounts_cannot_log_in(sim_db, monkeypatch, capsys):
     monkeypatch.delenv("SIM_DEMO_PASSWORD")
-    assert main(["--customers", "2"], engine=sim_db) == 0
+    assert main(["--customers", "2"], db=sim_db) == 0
     assert "chưa đặt SIM_DEMO_PASSWORD" in capsys.readouterr().out
-    assert main(["--customers", "2", "--no-demo"], engine=sim_db) == 0
-    assert counts(sim_db)["account"] == 2
+    assert main(["--customers", "2", "--no-demo"], db=sim_db) == 0
+    assert writer.summary(sim_db)["account"] == 2
 
 
-def test_reset_covers_every_table_that_references_account(db_engine):
-    with db_engine.connect() as conn:
-        referencing = conn.execute(
-            text(
-                "SELECT DISTINCT table_name FROM information_schema.key_column_usage "
-                "WHERE table_schema = DATABASE() AND referenced_table_name IN ('account', 'orders')"
-            )
-        ).scalars()
-        assert set(referencing) <= set(writer.RESET_TABLES)
+def test_reset_covers_every_collection_with_account_data():
+    """Đọc các model của backend: collection có trường accountId, hoặc _id là mã tài khoản, đều
+    phải được xóa cùng tài khoản mô phỏng."""
+    by_field, by_id = set(), set()
+    for file in (API_DIR / "src/modules").glob("*/*.model.ts"):
+        start = 0
+        source = file.read_text(encoding="utf-8")
+        # Mỗi lời gọi mongoose.model kết thúc bằng tên collection; phần trước nó là lược đồ.
+        for found in re.finditer(r"""'([a-z_]+)'\s*\)""", source):
+            part = source[start : found.start()]
+            start = found.end()
+            if "mongoose.model" not in part:
+                continue
+            if re.search(r"accountId: \{", part):
+                by_field.add(found[1])
+            elif re.search(r"mã tài\s+(\* )?khoản", part):
+                by_id.add(found[1])
+    assert by_field == set(writer.RESET_BY_ACCOUNT_ID)
+    assert by_id == set(writer.RESET_BY_ID)
 
 
-def test_main_reports_errors(sim_db, empty_db_engine, monkeypatch, capsys):
+def test_main_reports_errors(sim_db, broken_db, monkeypatch, capsys):
     monkeypatch.setenv("SIM_DEMO_PASSWORD", "short")
-    assert main([], engine=sim_db) == 2
+    assert main([], db=sim_db) == 2
     assert "ít nhất 8 ký tự" in capsys.readouterr().err
 
     monkeypatch.delenv("SIM_DEMO_PASSWORD")
-    assert main([], engine=empty_db_engine) == 1
+    assert main([], db=broken_db) == 1
     assert "Lỗi CSDL" in capsys.readouterr().err
 
-    with sim_db.begin() as conn:
-        conn.execute(text("DELETE FROM product_variant"))
-        conn.execute(text("DELETE FROM product"))
-    assert main([], engine=sim_db) == 2
+    sim_db.product.delete_many({})
+    assert main([], db=sim_db) == 2
     assert "Chưa có sản phẩm" in capsys.readouterr().err
 
 
@@ -430,7 +401,7 @@ def test_parse_args_rejects_negative_customers():
 def test_occasion_categories_exist_in_the_seed_catalog():
     """Bản đồ dịp -> danh mục của khách mô phỏng phải khớp tên danh mục trong 1 trong 2 bộ mẫu
     (Tiki; H&M có thêm quần áo từ 04/12/2026)."""
-    seeds = Path(__file__).parents[2] / "backend/src/main/resources/seed"
+    seeds = API_DIR / "seed"
     names = {
         p["category"]
         for name in ("tiki-catalog.json", "hm-catalog.json")
@@ -443,7 +414,7 @@ def test_occasion_categories_exist_in_the_seed_catalog():
 def test_every_occasion_still_has_categories_in_the_hm_catalog():
     """Danh mục mẫu H&M (mặc định từ 04/12/2026) thiếu vài danh mục của bộ Tiki (Balo laptop, Vali,
     Khẩu trang...): mô phỏng bỏ qua danh mục không có hàng, nhưng dịp nào cũng phải còn hàng để mua."""
-    seed = Path(__file__).parents[2] / "backend/src/main/resources/seed/hm-catalog.json"
+    seed = API_DIR / "seed/hm-catalog.json"
     names = {p["category"] for p in json.loads(seed.read_text(encoding="utf-8"))["products"]}
     for occasion, categories in OCCASION_CATEGORIES.items():
         assert len(set(categories) & names) >= 3, occasion

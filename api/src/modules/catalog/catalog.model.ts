@@ -96,6 +96,8 @@ const productSchema = new Schema<Product>(
 productSchema.index({ deletedAt: 1, inStock: 1, soldCount: -1, categoryRank: 1, _id: 1 });
 productSchema.index({ categoryId: 1, _id: 1 });
 productSchema.index({ brandId: 1 });
+// ml-service hỏi updatedAt mới nhất mỗi vài giây để biết dữ liệu đã đổi.
+productSchema.index({ updatedAt: -1 });
 
 export const ProductModel = mongoose.model<Product>('Product', productSchema, 'product');
 

@@ -7,8 +7,8 @@ from datetime import timedelta
 from app.segmentation import evaluate
 from app.segmentation.features import RFM, CustomerFeatures, compare, load_features, report
 from app.simulation.personas import assign_personas, customer_email
-from tests.db_helpers import create_account
-from tests.test_recommendation_db import NOW, add_order, add_views, rec_db  # noqa: F401
+from tests.db_helpers import add_order, add_views, create_account
+from tests.test_recommendation_db import NOW
 
 PRICE_SETS = (RFM, (*RFM, "avg_item_price"))
 
@@ -67,17 +67,16 @@ def test_compare_skips_unlabelled_customers_and_sets_without_enough_points():
     assert report([]).count("\n") == 1  # chỉ có tiêu đề bảng
 
 
-def test_load_features_reads_delivered_orders_items_and_recent_views(rec_db):  # noqa: F811
-    with rec_db.begin() as conn:
-        a = create_account(conn, "dactrung@example.com")
-        add_order(conn, a, [1, 2], at=NOW - timedelta(days=10))
-        add_order(conn, a, [3], at=NOW - timedelta(days=40))
-        add_order(conn, a, [4, 5], status="CANCELLED", at=NOW - timedelta(days=2))
-        add_views(conn, a, [1, 2, 1])
-        add_views(conn, a, [4], at=NOW - timedelta(days=100))
-        no_delivered = create_account(conn, "chuagiao@example.com")
-        add_order(conn, no_delivered, [1], status="PENDING")
-        rows = load_features(conn, NOW)
+def test_load_features_reads_delivered_orders_items_and_recent_views(db):
+    a = create_account(db, "dactrung@example.com")
+    add_order(db, a, [1, 2], at=NOW - timedelta(days=10))
+    add_order(db, a, [3], at=NOW - timedelta(days=40))
+    add_order(db, a, [4, 5], status="CANCELLED", at=NOW - timedelta(days=2))
+    add_views(db, a, [1, 2, 1], at=NOW - timedelta(days=1))
+    add_views(db, a, [4], at=NOW - timedelta(days=100))
+    no_delivered = create_account(db, "chuagiao@example.com")
+    add_order(db, no_delivered, [1], at=NOW, status="PENDING")
+    rows = load_features(db, NOW)
     assert [r.account_id for r in rows] == [a]
     row = rows[0]
     assert (row.recency, row.frequency, row.monetary) == (10, 2, 200_000)
@@ -87,24 +86,23 @@ def test_load_features_reads_delivered_orders_items_and_recent_views(rec_db):  #
     assert row.viewed_products == 2  # lượt xem 100 ngày trước nằm ngoài 90 ngày
 
 
-def test_evaluate_features_prints_table(rec_db, capsys):  # noqa: F811
+def test_evaluate_features_prints_table(db, capsys):
     labels = assign_personas(24, 5)
     rng = random.Random(5)
-    with rec_db.begin() as conn:
-        for index, persona in enumerate(labels, start=1):
-            account_id = create_account(conn, customer_email(index))
-            orders = {"VIP": 6, "LOYAL": 4, "SAVER": 3}.get(persona, 1)
-            days = 200 if persona in ("AT_RISK", "CHURNED") else 5
-            if persona == "BROWSER":
-                continue
-            for i in range(orders):
-                at = NOW - timedelta(days=days + 20 * i + rng.randint(0, 4))
-                add_order(conn, account_id, [1 + i % 3], at=at)
-    assert evaluate.main(["--features", "--seed", "5"], engine=rec_db) == 0
+    for index, persona in enumerate(labels, start=1):
+        account_id = create_account(db, customer_email(index))
+        orders = {"VIP": 6, "LOYAL": 4, "SAVER": 3}.get(persona, 1)
+        days = 200 if persona in ("AT_RISK", "CHURNED") else 5
+        if persona == "BROWSER":
+            continue
+        for i in range(orders):
+            at = NOW - timedelta(days=days + 20 * i + rng.randint(0, 4))
+            add_order(db, account_id, [1 + i % 3], at=at)
+    assert evaluate.main(["--features", "--seed", "5"], db=db) == 0
     out = capsys.readouterr().out
     assert "So các bộ đặc trưng trên" in out
     assert "| R, F, M |" in out and "| L, R, F, M |" in out
 
 
-def test_evaluate_features_without_data(rec_db):  # noqa: F811
-    assert evaluate.run_features(rec_db, 5, now=NOW).startswith("Chưa đủ dữ liệu để so")
+def test_evaluate_features_without_data(db):
+    assert evaluate.run_features(db, 5, now=NOW).startswith("Chưa đủ dữ liệu để so")

@@ -1,10 +1,18 @@
-"""Đọc dữ liệu cho mô hình gợi ý từ MySQL (chỉ đọc, trừ bảng `recommendation` ở `store.py`)."""
+"""Đọc dữ liệu cho mô hình gợi ý từ MongoDB (chỉ đọc; collection `recommendation` ghi ở
+`store.py`).
 
+Thời điểm đọc lên đổi sang giờ Việt Nam không kèm múi giờ (`clock.to_local`), nên mọi `now` truyền
+vào các hàm ở đây cũng là giờ Việt Nam.
+"""
+
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import Connection, text
+from pymongo import ASCENDING, DESCENDING
+from pymongo.database import Database
 
+from app.clock import to_local, to_utc
 from app.recommendation.features import CatalogItem
 from app.recommendation.gender import product_gender
 
@@ -30,7 +38,7 @@ class ProductStats:
 
 @dataclass(frozen=True)
 class SurveyProfile:
-    """Sở thích từ khảo sát (bảng `user_preference`, `survey_result`) hoặc từ backend gửi sang."""
+    """Sở thích từ khảo sát (collection `user_preference`, `survey_result`) hoặc từ backend gửi sang."""
 
     category_ids: tuple[int, ...]
     brand_id: int | None
@@ -97,21 +105,36 @@ class Order:
     """Mã sản phẩm → số lượng."""
 
 
-def load_orders(conn: Connection) -> list[Order]:
+def load_orders(db: Database) -> list[Order]:
     """Mọi đơn khác CANCELLED kèm sản phẩm, theo thời gian đặt."""
-    orders: dict[int, Order] = {}
-    for oid, account_id, created_at, status, product_id, quantity in conn.execute(
-        text(
-            "SELECT o.id, o.account_id, o.created_at, o.status, v.product_id, oi.quantity "
-            "FROM orders o "
-            "JOIN order_item oi ON oi.order_id = o.id "
-            "JOIN product_variant v ON v.id = oi.variant_id "
-            "WHERE o.status <> 'CANCELLED' ORDER BY o.created_at, o.id"
+    rows = db.orders.find(
+        {"status": {"$ne": "CANCELLED"}},
+        {"accountId": 1, "createdAt": 1, "status": 1, "items.productId": 1, "items.quantity": 1},
+    )
+    orders = []
+    for row in rows:
+        order = Order(
+            int(row["_id"]), int(row["accountId"]), to_local(row["createdAt"]), row["status"]
         )
-    ):
-        order = orders.setdefault(oid, Order(oid, account_id, created_at, status))
-        order.products[product_id] = order.products.get(product_id, 0) + quantity
-    return list(orders.values())
+        for item in row["items"]:
+            product_id = int(item["productId"])
+            order.products[product_id] = order.products.get(product_id, 0) + int(item["quantity"])
+        if order.products:
+            orders.append(order)
+    orders.sort(key=lambda o: (o.created_at, o.id))
+    return orders
+
+
+def purchase_pairs(orders: Iterable[Order]) -> list[tuple[int, int]]:
+    """Các cặp (tài khoản, sản phẩm) đã mua, mỗi cặp 1 lần: dữ liệu cho "hay mua cùng"."""
+    return sorted({(o.account_id, p) for o in orders for p in o.products})
+
+
+def sales_of(orders: Iterable[Order]) -> list[tuple[int, datetime, int, int]]:
+    """Lượt bán: (sản phẩm, lúc đặt, số lượng, tài khoản người mua), cho điểm "đang bán chạy" (tính
+    tại thời điểm gợi ý, chỉ dùng TRENDING_WINDOW_DAYS ngày trước đó) và số liệu bán hàng của mô
+    hình xếp hạng."""
+    return [(p, o.created_at, q, o.account_id) for o in orders for p, q in o.products.items()]
 
 
 def age_on(birthdate: date | None, today: date) -> int | None:
@@ -123,235 +146,144 @@ def age_on(birthdate: date | None, today: date) -> int | None:
     )
 
 
-def load_ages(conn: Connection, now: datetime) -> dict[int, int]:
+def _parse_date(value: str | None) -> date | None:
+    """Ngày sinh lưu dạng chuỗi YYYY-MM-DD."""
+    return None if value is None else date.fromisoformat(value)
+
+
+def load_ages(db: Database, now: datetime) -> dict[int, int]:
     """Tuổi của các tài khoản Khách hàng có khai ngày sinh."""
-    rows = conn.execute(
-        text("SELECT id, birthdate FROM account WHERE role = 'CUSTOMER' AND birthdate IS NOT NULL")
-    )
-    ages = {int(account_id): age_on(birthdate, now.date()) for account_id, birthdate in rows}
+    rows = db.account.find({"role": "CUSTOMER", "birthdate": {"$ne": None}}, {"birthdate": 1})
+    ages = {int(r["_id"]): age_on(_parse_date(r["birthdate"]), now.date()) for r in rows}
     return {account_id: age for account_id, age in ages.items() if age is not None and age > 0}
 
 
-def load_catalog(conn: Connection) -> list[CatalogItem]:
-    """Mọi sản phẩm chưa xóa mềm, kèm giá thấp nhất của các biến thể."""
-    rows = conn.execute(
-        text(
-            "SELECT p.id, p.category_id, p.brand_id, p.name, COALESCE(p.description, ''), "
-            "       MIN(v.price), c.name "
-            "FROM product p JOIN product_variant v ON v.product_id = p.id "
-            "JOIN category c ON c.id = p.category_id "
-            "WHERE p.deleted_at IS NULL "
-            "GROUP BY p.id, p.category_id, p.brand_id, p.name, p.description, c.name "
-            "ORDER BY p.id"
-        )
-    )
+ON_SALE = {"deletedAt": None, "minPrice": {"$ne": None}}
+"""Sản phẩm chưa xóa mềm và có biến thể."""
+
+
+def load_catalog(db: Database) -> list[CatalogItem]:
+    """Mọi sản phẩm đang bán, kèm giá thấp nhất của các biến thể (backend ghi sẵn `minPrice`)."""
+    categories = {int(c["_id"]): c["name"] for c in db.category.find({}, {"name": 1})}
+    rows = db.product.find(
+        ON_SALE, {"categoryId": 1, "brandId": 1, "name": 1, "description": 1, "minPrice": 1}
+    ).sort("_id", ASCENDING)
     return [
         CatalogItem(
-            int(pid),
-            int(cid),
-            None if bid is None else int(bid),
-            name,
-            desc,
-            int(price),
-            product_gender(category, name),
+            int(r["_id"]),
+            int(r["categoryId"]),
+            None if r.get("brandId") is None else int(r["brandId"]),
+            r["name"],
+            r.get("description") or "",
+            int(r["minPrice"]),
+            product_gender(categories[int(r["categoryId"])], r["name"]),
         )
-        for pid, cid, bid, name, desc, price, category in rows
+        for r in rows
     ]
 
 
-def load_stats(conn: Connection) -> dict[int, ProductStats]:
-    """Giá, còn hàng, số đã bán (đơn khác CANCELLED), số lượt xem và điểm đánh giá của sản phẩm
-    đang bán."""
-    sold = dict(
-        conn.execute(
-            text(
-                "SELECT v.product_id, SUM(oi.quantity) "
-                "FROM order_item oi "
-                "JOIN orders o ON o.id = oi.order_id AND o.status <> 'CANCELLED' "
-                "JOIN product_variant v ON v.id = oi.variant_id "
-                "GROUP BY v.product_id"
-            )
-        ).all()
-    )
-    ratings = {
-        pid: (avg, count)
-        for pid, avg, count in conn.execute(
-            text("SELECT product_id, AVG(rating), COUNT(*) FROM review GROUP BY product_id")
+def load_stats(db: Database) -> dict[int, ProductStats]:
+    """Giá, còn hàng, số đã bán (đơn khác CANCELLED), điểm đánh giá (backend ghi sẵn trên sản phẩm)
+    và số lượt xem của sản phẩm đang bán."""
+    views = {
+        int(r["_id"]): int(r["n"])
+        for r in db.product_view_log.aggregate(
+            [{"$group": {"_id": "$productId", "n": {"$sum": 1}}}]
         )
     }
-    views = dict(
-        conn.execute(
-            text("SELECT product_id, COUNT(*) FROM product_view_log GROUP BY product_id")
-        ).all()
-    )
-    rows = conn.execute(
-        text(
-            "SELECT p.id, MIN(v.price), MAX(v.stock) "
-            "FROM product p JOIN product_variant v ON v.product_id = p.id "
-            "WHERE p.deleted_at IS NULL GROUP BY p.id"
-        )
+    rows = db.product.find(
+        ON_SALE,
+        {"minPrice": 1, "inStock": 1, "soldCount": 1, "ratingAverage": 1, "ratingCount": 1},
     )
     return {
-        int(pid): ProductStats(
-            price=int(price),
-            in_stock=int(stock) > 0,
-            sold=int(sold.get(pid, 0)),
-            rating=None if pid not in ratings else round(float(ratings[pid][0]), 1),
-            rating_count=int(ratings[pid][1]) if pid in ratings else 0,
-            views=int(views.get(pid, 0)),
+        int(r["_id"]): ProductStats(
+            price=int(r["minPrice"]),
+            in_stock=bool(r["inStock"]),
+            sold=int(r["soldCount"]),
+            rating=None if r["ratingAverage"] is None else float(r["ratingAverage"]),
+            rating_count=int(r["ratingCount"]),
+            views=views.get(int(r["_id"]), 0),
         )
-        for pid, price, stock in rows
+        for r in rows
     }
 
 
-def load_purchase_pairs(conn: Connection) -> list[tuple[int, int]]:
-    """Các cặp (tài khoản, sản phẩm) đã mua, trên đơn khác CANCELLED: dữ liệu cho "hay mua cùng"."""
-    rows = conn.execute(
-        text(
-            "SELECT DISTINCT o.account_id, v.product_id "
-            "FROM orders o "
-            "JOIN order_item oi ON oi.order_id = o.id "
-            "JOIN product_variant v ON v.id = oi.variant_id "
-            "WHERE o.status <> 'CANCELLED'"
-        )
-    )
-    return [(int(a), int(p)) for a, p in rows]
+def signature(db: Database) -> tuple:
+    """Dấu hiệu sản phẩm hay đơn hàng đã đổi.
+
+    Đổi giá, tồn kho, đánh giá hay biến thể đều làm backend ghi lại số tóm tắt trên sản phẩm (kèm
+    `updatedAt`), nên chỉ cần nhìn 2 collection này.
+    """
+    result = []
+    for collection in (db.product, db.orders):
+        latest = collection.find_one({}, {"updatedAt": 1}, sort=[("updatedAt", DESCENDING)])
+        result += [collection.estimated_document_count(), latest and latest.get("updatedAt")]
+    return tuple(result)
 
 
-def load_sales(conn: Connection) -> list[tuple[int, datetime, int, int]]:
-    """Lượt bán trên đơn khác CANCELLED: (sản phẩm, lúc đặt, số lượng, tài khoản người mua), cho
-    điểm "đang bán chạy" (tính tại thời điểm gợi ý, chỉ dùng TRENDING_WINDOW_DAYS ngày trước đó)
-    và số liệu bán hàng của mô hình xếp hạng."""
-    rows = conn.execute(
-        text(
-            "SELECT v.product_id, o.created_at, oi.quantity, o.account_id "
-            "FROM orders o "
-            "JOIN order_item oi ON oi.order_id = o.id "
-            "JOIN product_variant v ON v.id = oi.variant_id "
-            "WHERE o.status <> 'CANCELLED'"
-        )
-    )
-    return [(int(p), at, int(q), int(a)) for p, at, q, a in rows]
-
-
-def catalog_signature(conn: Connection) -> tuple:
-    """Dấu hiệu danh mục sản phẩm đã đổi (thêm, sửa, xóa sản phẩm hay biến thể)."""
-    return tuple(
-        conn.execute(
-            text(
-                "SELECT (SELECT COUNT(*) FROM product), (SELECT MAX(updated_at) FROM product), "
-                "       (SELECT MAX(deleted_at) FROM product), (SELECT COUNT(*) FROM product_variant)"
-            )
-        ).one()
-    )
-
-
-def activity_signature(conn: Connection) -> tuple:
-    """Dấu hiệu tồn kho, giá, đơn hàng hay đánh giá đã đổi."""
-    return tuple(
-        conn.execute(
-            text(
-                "SELECT (SELECT MAX(updated_at) FROM product_variant), "
-                "       (SELECT COUNT(*) FROM orders), (SELECT MAX(updated_at) FROM orders), "
-                "       (SELECT COUNT(*) FROM review), (SELECT MAX(updated_at) FROM review)"
-            )
-        ).one()
-    )
-
-
-def load_signals(conn: Connection, account_id: int, now: datetime) -> UserSignals | None:
+def load_signals(db: Database, account_id: int, now: datetime) -> UserSignals | None:
     """Tương tác của 1 tài khoản Khách hàng; None nếu không có tài khoản Khách hàng này.
 
-    `now` là giờ địa phương không kèm múi giờ, cùng kiểu với `viewed_at` (giờ JVM của backend).
+    `now` là giờ Việt Nam không kèm múi giờ.
     """
-    account = conn.execute(
-        text("SELECT role, birthdate FROM account WHERE id = :id"), {"id": account_id}
-    ).one_or_none()
-    if account is None or account[0] != "CUSTOMER":
+    account = db.account.find_one({"_id": account_id}, {"role": 1, "birthdate": 1})
+    if account is None or account["role"] != "CUSTOMER":
         return None
-    params = {"id": account_id}
-    age = age_on(account[1], now.date())
+    age = age_on(_parse_date(account.get("birthdate")), now.date())
     signals = UserSignals(account_id, now=now, age=age if age is not None and age > 0 else None)
-    for product_id, at in conn.execute(
-        text(
-            "SELECT v.product_id, MAX(o.created_at) "
-            "FROM orders o "
-            "JOIN order_item oi ON oi.order_id = o.id "
-            "JOIN product_variant v ON v.id = oi.variant_id "
-            "WHERE o.account_id = :id AND o.status <> 'CANCELLED' "
-            "GROUP BY v.product_id"
-        ),
-        params,
+    for order in db.orders.find(
+        {"accountId": account_id, "status": {"$ne": "CANCELLED"}},
+        {"status": 1, "createdAt": 1, "items.productId": 1},
     ):
-        signals.buy(int(product_id), at)
-    signals.delivered_orders = int(
-        conn.execute(
-            text("SELECT COUNT(*) FROM orders WHERE account_id = :id AND status = 'DELIVERED'"),
-            params,
-        ).scalar()
-    )
-    for product_id, at in conn.execute(
-        text(
-            "SELECT v.product_id, MAX(c.updated_at) FROM cart_item c "
-            "JOIN product_variant v ON v.id = c.variant_id WHERE c.account_id = :id "
-            "GROUP BY v.product_id"
-        ),
-        params,
+        signals.delivered_orders += order["status"] == "DELIVERED"
+        for item in order["items"]:
+            signals.buy(int(item["productId"]), to_local(order["createdAt"]))
+    lines = {
+        r["variantId"]: r["updatedAt"]
+        for r in db.cart_item.find({"accountId": account_id}, {"variantId": 1, "updatedAt": 1})
+    }
+    for variant in db.product_variant.find({"_id": {"$in": list(lines)}}, {"productId": 1}):
+        signals.cart.add(int(variant["productId"]))
+        signals.touch(int(variant["productId"]), to_local(lines[variant["_id"]]))
+    for row in db.wishlist_item.find({"accountId": account_id}, {"productId": 1, "createdAt": 1}):
+        signals.wishlist.add(int(row["productId"]))
+        signals.touch(int(row["productId"]), to_local(row["createdAt"]))
+    since = to_utc(now - timedelta(days=VIEW_WINDOW_DAYS))
+    for row in db.product_view_log.find(
+        {"accountId": account_id, "viewedAt": {"$gte": since}}, {"productId": 1, "viewedAt": 1}
     ):
-        signals.cart.add(int(product_id))
-        signals.touch(int(product_id), at)
-    for product_id, at in conn.execute(
-        text("SELECT product_id, created_at FROM wishlist_item WHERE account_id = :id"), params
-    ):
-        signals.wishlist.add(int(product_id))
-        signals.touch(int(product_id), at)
-    for product_id, at in conn.execute(
-        text(
-            "SELECT product_id, MAX(viewed_at) FROM product_view_log "
-            "WHERE account_id = :id AND viewed_at >= :since GROUP BY product_id"
-        ),
-        {"id": account_id, "since": now - timedelta(days=VIEW_WINDOW_DAYS)},
-    ):
-        signals.viewed.add(int(product_id))
-        signals.touch(int(product_id), at)
-    signals.survey = load_survey(conn, account_id)
+        signals.viewed.add(int(row["productId"]))
+        signals.touch(int(row["productId"]), to_local(row["viewedAt"]))
+    signals.survey = load_survey(db, account_id)
     return signals
 
 
-def load_survey(conn: Connection, account_id: int) -> SurveyProfile | None:
+def load_survey(db: Database, account_id: int) -> SurveyProfile | None:
     """Sở thích của lần làm khảo sát gần nhất; None nếu chưa làm hoặc đã bỏ qua."""
-    result = conn.execute(
-        text(
-            "SELECT style, min_rating, gender, keywords FROM survey_result "
-            "WHERE account_id = :id AND status = 'COMPLETED'"
-        ),
-        {"id": account_id},
-    ).one_or_none()
+    result = db.survey_result.find_one({"_id": account_id, "status": "COMPLETED"})
     if result is None:
         return None
-    rows = conn.execute(
-        text(
-            "SELECT category_id, brand_id, price_min, price_max FROM user_preference "
-            "WHERE account_id = :id ORDER BY category_id"
-        ),
-        {"id": account_id},
-    ).all()
+    rows = list(db.user_preference.find({"accountId": account_id}).sort("categoryId", ASCENDING))
     if not rows:
         return None
-    _, brand_id, price_min, price_max = rows[0]
-    style, min_rating, gender, keywords = result
+    first = rows[0]
+    brand_id, price_max, min_rating = (
+        first.get("brandId"),
+        first.get("priceMax"),
+        result.get("minRating"),
+    )
     return SurveyProfile(
-        category_ids=tuple(int(r[0]) for r in rows),
+        category_ids=tuple(int(r["categoryId"]) for r in rows),
         brand_id=None if brand_id is None else int(brand_id),
-        price_min=int(price_min),
+        price_min=int(first["priceMin"]),
         price_max=None if price_max is None else int(price_max),
-        style=style,
+        style=result.get("style"),
         min_rating=None if min_rating is None else float(min_rating),
-        gender=gender,
-        keywords=keywords,
+        gender=result.get("gender"),
+        keywords=result.get("keywords"),
     )
 
 
-def load_brand_names(conn: Connection) -> dict[int, str]:
+def load_brand_names(db: Database) -> dict[int, str]:
     """Tên thương hiệu theo mã, để ghi lý do gợi ý."""
-    return {int(bid): name for bid, name in conn.execute(text("SELECT id, name FROM brand"))}
+    return {int(b["_id"]): b["name"] for b in db.brand.find({}, {"name": 1})}

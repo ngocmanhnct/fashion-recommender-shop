@@ -1,294 +1,402 @@
-"""Xóa và ghi dữ liệu mô phỏng vào CSDL. Chỉ đụng các tài khoản có email `@mophong.test`."""
+"""Xóa và ghi dữ liệu mô phỏng vào CSDL. Chỉ đụng các tài khoản có email `@mophong.test`.
 
-import json
+Bản ghi đúng tên trường của backend (`api/src/modules/*/*.model.ts`); thời điểm trong dữ liệu mô
+phỏng là giờ Việt Nam, đổi sang UTC lúc dựng bản ghi.
+"""
+
+import math
+import re
 import secrets
-from collections import Counter
+from collections import Counter, defaultdict
+from collections.abc import Iterable
 
 import bcrypt
-from sqlalchemy import Connection, text
+from pymongo import UpdateOne
+from pymongo.client_session import ClientSession
+from pymongo.database import Database
 
-from app.recompute.queue import RECOMMENDATION, SEGMENT_ASSIGN
-from app.simulation.generator import SimCustomer
+from app.clock import to_utc, utc_now
+from app.db import next_id
+from app.recompute.queue import RECOMMENDATION, SEGMENT_ASSIGN, request_id
+from app.simulation.generator import SimCustomer, SimOrder
 from app.simulation.personas import EMAIL_DOMAIN
 
-SIM_ACCOUNTS = f"SELECT id FROM account WHERE email LIKE '%@{EMAIL_DOMAIN}'"
-SIM_ORDERS = f"SELECT id FROM orders WHERE account_id IN ({SIM_ACCOUNTS})"
+Documents = dict[str, list[dict]]
+"""Tên collection → các bản ghi sẽ thêm."""
 
-# Thứ tự xóa theo khóa ngoại: bảng con trước. Bảng nào mới có khóa ngoại tới account thì thêm ở
-# đây (test kiểm tra không còn bảng nào trỏ tới account mà chưa có trong danh sách).
-RESET_STATEMENTS = (
-    f"DELETE FROM review WHERE account_id IN ({SIM_ACCOUNTS})",
-    f"DELETE FROM refund WHERE order_id IN ({SIM_ORDERS})",
-    f"DELETE FROM order_item WHERE order_id IN ({SIM_ORDERS})",
-    f"DELETE FROM orders WHERE account_id IN ({SIM_ACCOUNTS})",
-    f"DELETE FROM address WHERE account_id IN ({SIM_ACCOUNTS})",
-    f"DELETE FROM cart_item WHERE account_id IN ({SIM_ACCOUNTS})",
-    f"DELETE FROM wishlist_item WHERE account_id IN ({SIM_ACCOUNTS})",
-    f"DELETE FROM voucher_recipient WHERE account_id IN ({SIM_ACCOUNTS})",
-    f"DELETE FROM segment_entry WHERE account_id IN ({SIM_ACCOUNTS})",
-    f"DELETE FROM product_view_log WHERE account_id IN ({SIM_ACCOUNTS})",
-    f"DELETE FROM product_event_log WHERE account_id IN ({SIM_ACCOUNTS})",
-    f"DELETE FROM user_preference WHERE account_id IN ({SIM_ACCOUNTS})",
-    f"DELETE FROM survey_result WHERE account_id IN ({SIM_ACCOUNTS})",
-    f"DELETE FROM recommendation WHERE account_id IN ({SIM_ACCOUNTS})",
-    f"DELETE FROM account_segment WHERE account_id IN ({SIM_ACCOUNTS})",
-    f"DELETE FROM recompute_request WHERE account_id IN ({SIM_ACCOUNTS})",
-    f"DELETE FROM password_reset_token WHERE account_id IN ({SIM_ACCOUNTS})",
-    f"DELETE FROM account WHERE email LIKE '%@{EMAIL_DOMAIN}'",
+SIM_EMAIL = {"email": {"$regex": f"@{re.escape(EMAIL_DOMAIN)}$"}}
+
+# Collection nào mới có dữ liệu của tài khoản thì thêm ở đây (test so với các model của backend).
+RESET_BY_ACCOUNT_ID = (
+    "review",
+    "orders",
+    "address",
+    "cart_item",
+    "wishlist_item",
+    "voucher_recipient",
+    "product_view_log",
+    "product_event_log",
+    "user_preference",
+    "recommendation",
+    "recompute_request",
+    "password_reset_token",
 )
-RESET_TABLES = tuple(stmt.split()[2] for stmt in RESET_STATEMENTS)
+"""Collection có trường `accountId`."""
 
-BCRYPT_ROUNDS = 12  # Spring BCrypt đọc được mọi cost; 12 là mức tối thiểu SonarQube chấp nhận
+RESET_BY_ID = ("survey_result", "segment_entry", "account_segment")
+"""Collection có `_id` là mã tài khoản."""
+
+BCRYPT_ROUNDS = 12  # cùng mức với backend, cũng là mức tối thiểu SonarQube chấp nhận
 
 
-def reset(conn: Connection) -> int:
-    """Xóa mọi dữ liệu của tài khoản mô phỏng. Trả về số tài khoản đã xóa."""
-    deleted = 0
-    for statement in RESET_STATEMENTS:
-        deleted = conn.execute(text(statement)).rowcount
+def sim_account_ids(db: Database, session: ClientSession | None = None) -> list[int]:
+    """Mã các tài khoản mô phỏng đang có."""
+    return [a["_id"] for a in db.account.find(SIM_EMAIL, {"_id": 1}, session=session)]
+
+
+def replace(db: Database, documents: Documents, session: ClientSession) -> int:
+    """Xóa mọi dữ liệu của tài khoản mô phỏng rồi thêm `documents`, trong giao dịch của `session`.
+
+    Tính lại số đã bán, điểm đánh giá lưu sẵn trên các sản phẩm có trong dữ liệu cũ và mới. Trả về
+    số tài khoản đã xóa.
+    """
+    ids = sim_account_ids(db, session)
+    mine = {"accountId": {"$in": ids}}
+    products = {
+        *db.orders.distinct("items.productId", mine, session=session),
+        *db.review.distinct("productId", mine, session=session),
+        *(i["productId"] for o in documents.get("orders", []) for i in o["items"]),
+    }
+    for name in RESET_BY_ACCOUNT_ID:
+        db[name].delete_many(mine, session=session)
+    for name in RESET_BY_ID:
+        db[name].delete_many({"_id": {"$in": ids}}, session=session)
+    deleted = db.account.delete_many({"_id": {"$in": ids}}, session=session).deleted_count
+    for name, rows in documents.items():
+        if rows:
+            db[name].insert_many(rows, session=session)
+    refresh_product_totals(db, products, session)
     return deleted
 
 
+def refresh_product_totals(
+    db: Database, product_ids: Iterable[int], session: ClientSession | None = None
+) -> None:
+    """Tính lại `soldCount` (đơn khác CANCELLED) và điểm đánh giá của các sản phẩm từ đơn hàng, đánh
+    giá: backend chỉ cộng dồn 2 số này theo từng thao tác nên không biết các đơn ghi thẳng."""
+    ids = sorted(product_ids)
+    if not ids:
+        return
+    sold = {
+        r["_id"]: r["n"]
+        for r in db.orders.aggregate(
+            [
+                {"$match": {"status": {"$ne": "CANCELLED"}, "items.productId": {"$in": ids}}},
+                {"$unwind": "$items"},
+                {"$match": {"items.productId": {"$in": ids}}},
+                {"$group": {"_id": "$items.productId", "n": {"$sum": "$items.quantity"}}},
+            ],
+            session=session,
+        )
+    }
+    ratings = {
+        r["_id"]: (r["count"], r["sum"])
+        for r in db.review.aggregate(
+            [
+                {"$match": {"productId": {"$in": ids}}},
+                {
+                    "$group": {
+                        "_id": "$productId",
+                        "count": {"$sum": 1},
+                        "sum": {"$sum": "$rating"},
+                    }
+                },
+            ],
+            session=session,
+        )
+    }
+    now = utc_now()
+    updates = []
+    for product_id in ids:
+        count, total = ratings.get(product_id, (0, 0))
+        # Làm tròn 1 chữ số, nửa lên, như Math.round của backend.
+        average = math.floor(total / count * 10 + 0.5) / 10 if count else None
+        fields = {
+            "soldCount": sold.get(product_id, 0),
+            "ratingCount": count,
+            "ratingSum": total,
+            "ratingAverage": average,
+            "updatedAt": now,
+        }
+        updates.append(UpdateOne({"_id": product_id}, {"$set": fields}))
+    db.product.bulk_write(updates, ordered=False, session=session)
+
+
 def password_hash(password: str | None) -> str:
-    """Mã băm BCrypt mà Spring Security đọc được; không có mật khẩu thì băm 1 chuỗi ngẫu nhiên
-    không ai biết (tài khoản tồn tại nhưng không đăng nhập được)."""
+    """Mã băm BCrypt mà backend đọc được; không có mật khẩu thì băm 1 chuỗi ngẫu nhiên không ai
+    biết (tài khoản tồn tại nhưng không đăng nhập được)."""
     secret = password if password else secrets.token_urlsafe(32)
     return bcrypt.hashpw(secret.encode(), bcrypt.gensalt(BCRYPT_ROUNDS)).decode()
 
 
-def write(
-    conn: Connection, customers: list[SimCustomer], demo_password: str | None = None
-) -> Counter:
-    """Ghi khách và hoạt động của họ; trả về số dòng đã ghi theo bảng.
+def build(
+    db: Database, customers: list[SimCustomer], demo_password: str | None = None
+) -> Documents:
+    """Dựng bản ghi cho khách và hoạt động của họ (chưa ghi, chỉ lấy mã số từ `counters`).
 
-    Không trừ tồn kho (đơn mô phỏng không làm đổi danh mục, chạy lại nhiều lần vẫn như cũ). Cuối
-    cùng ghi yêu cầu tính lại gợi ý (và phân nhóm, nếu có đơn đã giao) cho mọi khách, đến hạn
-    ngay: loại việc nào ml-service chưa có hàm xử lý thì yêu cầu nằm chờ trong CSDL.
+    Không trừ tồn kho (đơn mô phỏng không làm đổi danh mục, chạy lại nhiều lần vẫn như cũ). Kèm yêu
+    cầu tính lại gợi ý (và phân nhóm, nếu có đơn đã giao) cho mọi khách, đến hạn ngay.
     """
-    counts: Counter = Counter()
     hidden_hash = password_hash(None)
     demo_hash = password_hash(demo_password) if demo_password else hidden_hash
+    ids = _IdPool(db, customers)
+    documents: Documents = defaultdict(list)
     for customer in customers:
-        account_id = _insert_account(conn, customer, demo_hash if customer.demo else hidden_hash)
-        counts["account"] += 1
+        account_id = ids.take("account")
+        documents["account"].append(
+            _account(account_id, customer, demo_hash if customer.demo else hidden_hash)
+        )
         address_id = None
         if customer.orders or customer.cart:
-            address_id = _insert(
-                conn,
-                "INSERT INTO address (account_id, recipient_name, phone, address_detail, "
-                "is_default, created_at) VALUES (:a, :name, :phone, :detail, TRUE, :at)",
-                a=account_id,
-                name=customer.recipient_name,
-                phone=customer.phone,
-                detail=customer.address,
-                at=customer.orders[0].created_at if customer.orders else customer.created_at,
+            address_id = ids.take("address")
+            first_use = customer.orders[0].created_at if customer.orders else customer.created_at
+            documents["address"].append(
+                {
+                    "_id": address_id,
+                    "accountId": account_id,
+                    "recipientName": customer.recipient_name,
+                    "phone": customer.phone,
+                    "addressDetail": customer.address,
+                    "isDefault": True,
+                    "createdAt": to_utc(first_use),
+                }
             )
-            counts["address"] += 1
         for order in customer.orders:
-            counts += _insert_order(conn, account_id, address_id, customer, order)
-        counts += _insert_logs(conn, account_id, customer)
-        counts += _insert_survey(conn, account_id, customer)
-        counts += _request_recompute(conn, account_id, customer)
-    return counts
+            document = _order(ids, account_id, address_id, customer, order)
+            documents["orders"].append(document)
+            documents["review"] += _reviews(ids, document, order)
+        _add_logs(documents, ids, account_id, customer)
+        _add_survey(documents, ids, account_id, customer)
+        documents["recompute_request"] += _recompute_requests(account_id, customer)
+    return dict(documents)
 
 
-def _insert(conn: Connection, sql: str, **params) -> int:
-    """Chạy 1 câu INSERT, trả về id vừa tạo."""
-    return conn.execute(text(sql), params).lastrowid
+class _IdPool:
+    """Mã số cho mọi bản ghi sắp thêm, lấy 1 lần cho mỗi collection thay vì mỗi bản ghi 1 lần."""
 
-
-def _insert_account(conn: Connection, customer: SimCustomer, hashed: str) -> int:
-    return _insert(
-        conn,
-        "INSERT INTO account (email, password_hash, full_name, gender, birthdate, role, "
-        "created_at, updated_at) VALUES (:email, :hash, :name, :gender, :birthdate, "
-        "'CUSTOMER', :at, :at)",
-        email=customer.email,
-        hash=hashed,
-        name=customer.full_name,
-        gender=customer.gender,
-        birthdate=customer.birthdate,
-        at=customer.created_at,
-    )
-
-
-def _insert_order(
-    conn: Connection, account_id: int, address_id: int | None, customer: SimCustomer, order
-) -> Counter:
-    subtotal = order.subtotal
-    order_id = _insert(
-        conn,
-        "INSERT INTO orders (account_id, status, payment_method, payment_status, "
-        "payment_transaction_no, paid_at, idempotency_key, address_id, recipient_name_snapshot, "
-        "phone_snapshot, address_detail_snapshot, discount_amount, subtotal_amount, "
-        "shipping_fee, total_amount, created_at, updated_at) VALUES (:a, :status, :method, "
-        ":pay_status, :txn_no, :paid_at, :key, :address, :name, :phone, :detail, 0, :subtotal, "
-        ":fee, :total, :created, :updated)",
-        a=account_id,
-        status=order.status,
-        method=order.payment_method,
-        pay_status="PAID" if order.payment_method == "ONLINE" else None,
-        txn_no=order.transaction_no,
-        paid_at=order.paid_at,
-        key=order.idempotency_key,
-        address=address_id,
-        name=customer.recipient_name,
-        phone=customer.phone,
-        detail=customer.address,
-        subtotal=subtotal,
-        fee=order.shipping_fee,
-        total=subtotal + order.shipping_fee,
-        created=order.created_at,
-        updated=order.updated_at,
-    )
-    if order.payment_method == "ONLINE":
-        # Mã tham chiếu VNPay: mã đơn + thời điểm tạo link (PaymentService).
-        conn.execute(
-            text("UPDATE orders SET payment_txn_ref = :ref WHERE id = :id"),
-            {"ref": f"{order_id}{order.created_at:%Y%m%d%H%M%S}", "id": order_id},
+    def __init__(self, db: Database, customers: list[SimCustomer]) -> None:
+        orders = [o for c in customers for o in c.orders]
+        preferences = (
+            len(c.survey.outcome.category_ids)
+            for c in customers
+            if c.survey is not None and c.survey.outcome is not None
         )
-    item_ids = [
-        _insert(
-            conn,
-            "INSERT INTO order_item (order_id, variant_id, product_name_snapshot, "
-            "variant_label_snapshot, unit_price_snapshot, quantity, line_total) "
-            "VALUES (:o, :v, :name, :label, :price, :qty, :total)",
-            o=order_id,
-            v=item.variant.id,
-            name=item.product.name,
-            label=item.variant.label,
-            price=item.variant.price,
-            qty=item.quantity,
-            total=item.line_total,
-        )
-        for item in order.items
-    ]
-    for review in order.reviews:
-        item = order.items[review.item_index]
-        conn.execute(
-            text(
-                "INSERT INTO review (account_id, product_id, order_item_id, rating, comment, "
-                "created_at, updated_at) VALUES (:a, :p, :oi, :rating, :comment, :at, :at)"
-            ),
+        counts = {
+            "account": len(customers),
+            "address": sum(1 for c in customers if c.orders or c.cart),
+            "orders": len(orders),
+            "order_item": sum(len(o.items) for o in orders),
+            "review": sum(len(o.reviews) for o in orders),
+            "product_view_log": sum(len(c.views) for c in customers),
+            "product_event_log": sum(len(c.cart_events) for c in customers),
+            "cart_item": sum(len(c.cart) for c in customers),
+            "wishlist_item": sum(len(c.wishlist) for c in customers),
+            "user_preference": sum(preferences),
+        }
+        self._next = {name: next_id(db, name, n) for name, n in counts.items() if n > 0}
+
+    def take(self, name: str) -> int:
+        """Mã tiếp theo của collection `name`."""
+        value = self._next[name]
+        self._next[name] += 1
+        return value
+
+
+def _account(account_id: int, customer: SimCustomer, hashed: str) -> dict:
+    return {
+        "_id": account_id,
+        "email": customer.email,
+        "passwordHash": hashed,
+        "fullName": customer.full_name,
+        "gender": customer.gender,
+        "birthdate": customer.birthdate.isoformat(),
+        "role": "CUSTOMER",
+        "lockVersion": 0,
+        "createdAt": to_utc(customer.created_at),
+        "updatedAt": to_utc(customer.created_at),
+    }
+
+
+def _order(
+    ids: _IdPool, account_id: int, address_id: int | None, customer: SimCustomer, order: SimOrder
+) -> dict:
+    order_id = ids.take("orders")
+    online = order.payment_method == "ONLINE"
+    updated_at = to_utc(order.updated_at)
+    return {
+        "_id": order_id,
+        "accountId": account_id,
+        "status": order.status,
+        "paymentMethod": order.payment_method,
+        "paymentStatus": "PAID" if online else None,
+        # Mã tham chiếu VNPay: mã đơn + giờ Việt Nam lúc tạo link (payment.service.ts).
+        "paymentTxnRef": f"{order_id}{order.created_at:%Y%m%d%H%M%S}" if online else None,
+        "paymentTransactionNo": order.transaction_no,
+        "paidAt": None if order.paid_at is None else to_utc(order.paid_at),
+        "idempotencyKey": order.idempotency_key,
+        "addressId": address_id,
+        "recipientNameSnapshot": customer.recipient_name,
+        "phoneSnapshot": customer.phone,
+        "addressDetailSnapshot": customer.address,
+        "voucherId": None,
+        "voucherCode": None,
+        "discountAmount": 0,
+        "subtotalAmount": order.subtotal,
+        "shippingFee": order.shipping_fee,
+        "totalAmount": order.subtotal + order.shipping_fee,
+        "items": [
             {
-                "a": account_id,
-                "p": item.product.id,
-                "oi": item_ids[review.item_index],
+                "_id": ids.take("order_item"),
+                "variantId": item.variant.id,
+                "productId": item.product.id,
+                "productNameSnapshot": item.product.name,
+                "variantLabelSnapshot": item.variant.label,
+                "unitPriceSnapshot": item.variant.price,
+                "quantity": item.quantity,
+                "lineTotal": item.line_total,
+            }
+            for item in order.items
+        ],
+        "refund": None,
+        "deliveredAt": updated_at if order.status == "DELIVERED" else None,
+        "createdAt": to_utc(order.created_at),
+        "updatedAt": updated_at,
+    }
+
+
+def _reviews(ids: _IdPool, document: dict, order: SimOrder) -> list[dict]:
+    result = []
+    for review in order.reviews:
+        item = document["items"][review.item_index]
+        result.append(
+            {
+                "_id": ids.take("review"),
+                "accountId": document["accountId"],
+                "productId": item["productId"],
+                "orderId": document["_id"],
+                "orderItemId": item["_id"],
+                "variantLabel": item["variantLabelSnapshot"],
                 "rating": review.rating,
                 "comment": review.comment,
-                "at": review.created_at,
-            },
+                "createdAt": to_utc(review.created_at),
+                "updatedAt": to_utc(review.created_at),
+            }
         )
-    return Counter(orders=1, order_item=len(item_ids), review=len(order.reviews))
+    return result
 
 
-def _insert_logs(conn: Connection, account_id: int, customer: SimCustomer) -> Counter:
-    counts: Counter = Counter()
-    batches = (
-        (
-            "product_view_log",
-            "INSERT INTO product_view_log (account_id, product_id, viewed_at) VALUES (:a, :p, :at)",
-            [{"a": account_id, "p": pid, "at": at} for pid, at in customer.views],
-        ),
-        (
-            "product_event_log",
-            (
-                "INSERT INTO product_event_log (account_id, product_id, event_type, created_at) "
-                "VALUES (:a, :p, 'ADD_TO_CART', :at)"
-            ),
-            [{"a": account_id, "p": pid, "at": at} for pid, at in customer.cart_events],
-        ),
-        (
-            "cart_item",
-            (
-                "INSERT INTO cart_item (account_id, variant_id, quantity, updated_at) "
-                "VALUES (:a, :v, :q, :at)"
-            ),
-            [{"a": account_id, "v": v.id, "q": q, "at": at} for v, q, at in customer.cart],
-        ),
-        (
-            "wishlist_item",
-            "INSERT INTO wishlist_item (account_id, product_id, created_at) VALUES (:a, :p, :at)",
-            [{"a": account_id, "p": pid, "at": at} for pid, at in customer.wishlist],
-        ),
-    )
-    for table, sql, rows in batches:
-        if rows:
-            conn.execute(text(sql), rows)
-            counts[table] += len(rows)
-    return counts
+def _add_logs(documents: Documents, ids: _IdPool, account_id: int, customer: SimCustomer) -> None:
+    documents["product_view_log"] += [
+        {
+            "_id": ids.take("product_view_log"),
+            "accountId": account_id,
+            "productId": product_id,
+            "viewedAt": to_utc(at),
+        }
+        for product_id, at in customer.views
+    ]
+    documents["product_event_log"] += [
+        {
+            "_id": ids.take("product_event_log"),
+            "accountId": account_id,
+            "productId": product_id,
+            "eventType": "ADD_TO_CART",
+            "placement": None,
+            "source": None,
+            "rankPosition": None,
+            "createdAt": to_utc(at),
+        }
+        for product_id, at in customer.cart_events
+    ]
+    documents["cart_item"] += [
+        {
+            "_id": ids.take("cart_item"),
+            "accountId": account_id,
+            "variantId": variant.id,
+            "quantity": quantity,
+            "updatedAt": to_utc(at),
+        }
+        for variant, quantity, at in customer.cart
+    ]
+    documents["wishlist_item"] += [
+        {
+            "_id": ids.take("wishlist_item"),
+            "accountId": account_id,
+            "productId": product_id,
+            "createdAt": to_utc(at),
+        }
+        for product_id, at in customer.wishlist
+    ]
 
 
-def _insert_survey(conn: Connection, account_id: int, customer: SimCustomer) -> Counter:
+def _add_survey(documents: Documents, ids: _IdPool, account_id: int, customer: SimCustomer) -> None:
     survey = customer.survey
     if survey is None:
-        return Counter()
+        return
     outcome = survey.outcome
-    conn.execute(
-        text(
-            "INSERT INTO survey_result (account_id, status, gender, style, brand_loyalty, "
-            "min_rating, keywords, answers, created_at, updated_at) VALUES (:a, :status, "
-            ":gender, :style, :loyalty, :rating, :keywords, :answers, :at, :at)"
-        ),
+    times = {"createdAt": to_utc(survey.at), "updatedAt": to_utc(survey.at)}
+    documents["survey_result"].append(
         {
-            "a": account_id,
+            "_id": account_id,
             "status": survey.status,
             "gender": outcome.gender if outcome else None,
-            "keywords": outcome.keywords if outcome else None,
             "style": outcome.style if outcome else None,
-            "loyalty": outcome.brand_loyalty if outcome else None,
-            "rating": outcome.min_rating if outcome else None,
-            "answers": json.dumps(outcome.answers, ensure_ascii=False) if outcome else None,
-            "at": survey.at,
-        },
+            "brandLoyalty": outcome.brand_loyalty if outcome else None,
+            "minRating": outcome.min_rating if outcome else None,
+            "keywords": outcome.keywords if outcome else None,
+            "answers": outcome.answers if outcome else None,
+            **times,
+        }
     )
-    rows = [
+    documents["user_preference"] += [
         {
-            "a": account_id,
-            "c": category_id,
-            "b": outcome.brand_id,
-            "min": outcome.price_min,
-            "max": outcome.price_max,
-            "at": survey.at,
+            "_id": ids.take("user_preference"),
+            "accountId": account_id,
+            "categoryId": category_id,
+            "brandId": outcome.brand_id,
+            "priceMin": outcome.price_min,
+            "priceMax": outcome.price_max,
+            **times,
         }
         for category_id in (outcome.category_ids if outcome else [])
     ]
-    if rows:
-        conn.execute(
-            text(
-                "INSERT INTO user_preference (account_id, category_id, brand_id, price_min, "
-                "price_max, created_at, updated_at) VALUES (:a, :c, :b, :min, :max, :at, :at)"
-            ),
-            rows,
-        )
-    return Counter(survey_result=1, user_preference=len(rows))
 
 
-def _request_recompute(conn: Connection, account_id: int, customer: SimCustomer) -> Counter:
+def _recompute_requests(account_id: int, customer: SimCustomer) -> list[dict]:
     tasks = [RECOMMENDATION]
     if any(o.status == "DELIVERED" for o in customer.orders):
         tasks.append(SEGMENT_ASSIGN)
-    conn.execute(
-        text(
-            "INSERT INTO recompute_request (account_id, task_type, due_at, created_at) "
-            "VALUES (:a, :task, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))"
-        ),
-        [{"a": account_id, "task": task} for task in tasks],
-    )
-    return Counter(recompute_request=len(tasks))
+    now = utc_now()
+    return [
+        {
+            "_id": request_id(account_id, task),
+            "accountId": account_id,
+            "taskType": task,
+            "dueAt": now,
+            "version": 1,
+            "attempts": 0,
+            "createdAt": now,
+        }
+        for task in tasks
+    ]
 
 
-def summary(conn: Connection) -> dict[str, int]:
-    """Số dòng của khách mô phỏng trong từng bảng (để in sau khi chạy và để test)."""
-    result = {}
-    for table in RESET_TABLES:
-        if table in ("account", "refund", "order_item"):
-            continue
-        result[table] = conn.execute(
-            text(f"SELECT COUNT(*) FROM {table} WHERE account_id IN ({SIM_ACCOUNTS})")
-        ).scalar()
-    result["order_item"] = conn.execute(
-        text(f"SELECT COUNT(*) FROM order_item WHERE order_id IN ({SIM_ORDERS})")
-    ).scalar()
-    result["account"] = conn.execute(text(f"SELECT COUNT(*) FROM ({SIM_ACCOUNTS}) a")).scalar()
+def summary(db: Database) -> Counter:
+    """Số bản ghi của khách mô phỏng trong từng collection (để test)."""
+    ids = sim_account_ids(db)
+    result = Counter(account=len(ids))
+    for name in RESET_BY_ACCOUNT_ID:
+        result[name] = db[name].count_documents({"accountId": {"$in": ids}})
+    for name in RESET_BY_ID:
+        result[name] = db[name].count_documents({"_id": {"$in": ids}})
     return result

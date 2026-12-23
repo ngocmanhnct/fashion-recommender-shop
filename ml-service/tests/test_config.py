@@ -3,11 +3,7 @@ import pytest
 from app.config import Settings
 
 ENV_NAMES = [
-    "DB_HOST",
-    "DB_PORT",
-    "DB_NAME",
-    "DB_USERNAME",
-    "MYSQL_ROOT_PASSWORD",
+    "MONGODB_URI",
     "RECOMPUTE_WORKER_ENABLED",
     "RECOMPUTE_POLL_SECONDS",
     "RECOMPUTE_BATCH_SIZE",
@@ -24,24 +20,18 @@ def clear_env(monkeypatch):
 def test_defaults_match_local_dev(clear_env):
     settings = Settings.from_env()
     assert settings == Settings()
-    assert settings.db_host == "localhost"
-    assert settings.db_password == "changeme_local_dev"
+    assert settings.mongodb_uri == "mongodb://localhost:27017/fashionshop?replicaSet=rs0"
     assert settings.worker_enabled is True
     assert settings.poll_interval_seconds == 2.0
 
 
 def test_reads_environment(clear_env):
-    clear_env.setenv("DB_HOST", "mysql")
-    clear_env.setenv("DB_PORT", "3307")
-    clear_env.setenv("DB_NAME", "shop")
-    clear_env.setenv("DB_USERNAME", "ml")
-    clear_env.setenv("MYSQL_ROOT_PASSWORD", "test-password")
+    clear_env.setenv("MONGODB_URI", "mongodb://mongo:27017/shop")
     clear_env.setenv("RECOMPUTE_WORKER_ENABLED", "false")
     clear_env.setenv("RECOMPUTE_POLL_SECONDS", "0.5")
     clear_env.setenv("RECOMPUTE_BATCH_SIZE", "10")
     settings = Settings.from_env()
-    assert (settings.db_host, settings.db_port, settings.db_name) == ("mysql", 3307, "shop")
-    assert (settings.db_user, settings.db_password) == ("ml", "test-password")
+    assert settings.mongodb_uri == "mongodb://mongo:27017/shop"
     assert settings.worker_enabled is False
     assert settings.poll_interval_seconds == 0.5
     assert settings.batch_size == 10

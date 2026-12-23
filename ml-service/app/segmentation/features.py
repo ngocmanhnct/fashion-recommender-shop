@@ -17,11 +17,12 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 import numpy as np
+from pymongo.database import Database
 from sklearn.metrics import adjusted_rand_score
-from sqlalchemy import Connection, text
 
+from app.clock import to_local, to_utc
 from app.segmentation.model import search_k, standardize
-from app.segmentation.rfm import SECONDS_PER_DAY, recency_days
+from app.segmentation.rfm import SECONDS_PER_DAY, customer_ids, recency_days
 
 VIEW_WINDOW_DAYS = 90
 
@@ -66,50 +67,58 @@ FEATURE_SETS: tuple[tuple[str, ...], ...] = (
 )
 """Các bộ đặc trưng đem so; bộ đầu là bộ đang dùng (R, F, M)."""
 
-_SELECT = text(
-    """
-    SELECT o.account_id, MIN(o.created_at) AS first_at, MAX(o.created_at) AS last_at,
-           COUNT(*) AS frequency, SUM(o.total_amount) AS monetary,
-           SUM(i.quantity) AS items, SUM(i.goods) AS goods
-    FROM orders o
-    JOIN account a ON a.id = o.account_id AND a.role = 'CUSTOMER'
-    JOIN (SELECT order_id, SUM(quantity) AS quantity, SUM(line_total) AS goods
-          FROM order_item GROUP BY order_id) i ON i.order_id = o.id
-    WHERE o.status = 'DELIVERED'
-    GROUP BY o.account_id
-    ORDER BY o.account_id
-    """
-)
-_VIEWS = text(
-    """
-    SELECT account_id, COUNT(DISTINCT product_id) AS viewed
-    FROM product_view_log
-    WHERE viewed_at >= :since AND account_id IS NOT NULL
-    GROUP BY account_id
-    """
-)
+_DELIVERED = [
+    {"$match": {"status": "DELIVERED", "items.0": {"$exists": True}}},
+    {
+        "$group": {
+            "_id": "$accountId",
+            "firstAt": {"$min": "$createdAt"},
+            "lastAt": {"$max": "$createdAt"},
+            "frequency": {"$sum": 1},
+            "monetary": {"$sum": "$totalAmount"},
+            "items": {"$sum": {"$sum": "$items.quantity"}},
+            "goods": {"$sum": {"$sum": "$items.lineTotal"}},
+        }
+    },
+    {"$sort": {"_id": 1}},
+]
 
 
-def load_features(conn: Connection, now: datetime) -> list[CustomerFeatures]:
+def _viewed_products(db: Database, since: datetime) -> dict[int, int]:
+    """Số sản phẩm khác nhau mỗi khách đã xem từ `since` (giờ Việt Nam)."""
+    rows = db.product_view_log.aggregate(
+        [
+            {"$match": {"viewedAt": {"$gte": to_utc(since)}}},
+            {"$group": {"_id": {"account": "$accountId", "product": "$productId"}}},
+            {"$group": {"_id": "$_id.account", "viewed": {"$sum": 1}}},
+        ]
+    )
+    return {int(r["_id"]): int(r["viewed"]) for r in rows}
+
+
+def load_features(db: Database, now: datetime) -> list[CustomerFeatures]:
     """Đặc trưng của mọi khách có đơn Đã giao (đơn không có dòng hàng nào thì không tính)."""
-    since = now - timedelta(days=VIEW_WINDOW_DAYS)
-    viewed = {int(r.account_id): int(r.viewed) for r in conn.execute(_VIEWS, {"since": since})}
+    viewed = _viewed_products(db, now - timedelta(days=VIEW_WINDOW_DAYS))
+    rows = list(db.orders.aggregate(_DELIVERED))
+    customers = customer_ids(db, (r["_id"] for r in rows))
     result = []
-    for row in conn.execute(_SELECT):
-        frequency = int(row.frequency)
-        monetary = float(row.monetary)
-        tenure = max(0.0, (row.last_at - row.first_at).total_seconds() / SECONDS_PER_DAY)
+    for row in rows:
+        if row["_id"] not in customers:
+            continue
+        frequency = int(row["frequency"])
+        monetary = float(row["monetary"])
+        tenure = max(0.0, (row["lastAt"] - row["firstAt"]).total_seconds() / SECONDS_PER_DAY)
         result.append(
             CustomerFeatures(
-                account_id=int(row.account_id),
-                recency=recency_days(row.last_at, now),
+                account_id=int(row["_id"]),
+                recency=recency_days(to_local(row["lastAt"]), now),
                 frequency=frequency,
                 monetary=monetary,
                 avg_order_value=monetary / frequency,
-                avg_item_price=float(row.goods) / max(1, int(row.items)),
+                avg_item_price=float(row["goods"]) / max(1, int(row["items"])),
                 tenure=tenure,
                 purchase_gap=tenure / (frequency - 1) if frequency > 1 else 0.0,
-                viewed_products=viewed.get(int(row.account_id), 0),
+                viewed_products=viewed.get(int(row["_id"]), 0),
             )
         )
     return result

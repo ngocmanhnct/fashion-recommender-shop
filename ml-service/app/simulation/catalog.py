@@ -6,7 +6,7 @@ import unicodedata
 from bisect import bisect_left
 from dataclasses import dataclass, field
 
-from sqlalchemy import Connection, text
+from pymongo.database import Database
 
 MALE_SUFFIX = " nam"
 FEMALE_SUFFIX = " nữ"
@@ -96,30 +96,25 @@ class Catalog:
         )
 
 
-_PRODUCTS = text(
-    """
-    SELECT p.id, p.name, p.category_id, p.brand_id,
-           v.id, v.price, v.stock, v.option1_value, v.option2_value
-    FROM product p JOIN product_variant v ON v.product_id = p.id
-    WHERE p.deleted_at IS NULL
-    ORDER BY p.id, v.id
-    """
-)
-
-
-def load_catalog(conn: Connection, seed: int) -> Catalog:
+def load_catalog(db: Database, seed: int) -> Catalog:
     """Đọc sản phẩm chưa xóa và các biến thể; thuộc tính ẩn sinh theo `seed` và mã sản phẩm.
 
     Sinh theo từng mã sản phẩm (không theo thứ tự đọc) nên thêm hay xóa 1 sản phẩm không làm
     đổi thuộc tính của các sản phẩm khác.
     """
-    categories = {cid: name for cid, name in conn.execute(text("SELECT id, name FROM category"))}
+    categories = {int(c["_id"]): c["name"] for c in db.category.find({}, {"name": 1})}
     products: dict[int, Product] = {}
-    for pid, name, cid, bid, vid, price, stock, opt1, opt2 in conn.execute(_PRODUCTS):
-        product = products.get(pid)
-        if product is None:
-            product = products[pid] = Product(pid, name, cid, bid, [])
-        product.variants.append(Variant(vid, int(price), int(stock), variant_label(opt1, opt2)))
+    for p in db.product.find({"deletedAt": None}).sort("_id", 1):
+        brand_id = None if p.get("brandId") is None else int(p["brandId"])
+        products[int(p["_id"])] = Product(
+            int(p["_id"]), p["name"], int(p["categoryId"]), brand_id, []
+        )
+    for v in db.product_variant.find({}).sort("_id", 1):
+        product = products.get(int(v["productId"]))
+        if product is not None:
+            label = variant_label(v.get("option1Value"), v.get("option2Value"))
+            product.variants.append(Variant(int(v["_id"]), int(v["price"]), int(v["stock"]), label))
+    products = {pid: p for pid, p in products.items() if p.variants}
     return build_catalog(categories, list(products.values()), seed)
 
 

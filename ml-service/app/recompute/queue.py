@@ -1,13 +1,17 @@
-"""Các câu SQL trên bảng `recompute_request` (migration V3 của backend).
+"""Các lệnh trên collection `recompute_request` (backend: `modules/recompute`).
 
-Mọi thời điểm của bảng là giờ UTC, so bằng `UTC_TIMESTAMP(3)`, không dùng `NOW()` (đổi theo
-múi giờ của từng kết nối).
+Mỗi (tài khoản, loại việc) 1 bản ghi, `_id` là "<mã tài khoản>:<loại việc>". Mọi thời điểm là UTC.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from sqlalchemy import Connection, bindparam, text
+from pymongo import ASCENDING, UpdateOne
+from pymongo.client_session import ClientSession
+from pymongo.database import Database
+
+from app.clock import utc_now
 
 RECOMMENDATION = "RECOMMENDATION"
 SEGMENT_ASSIGN = "SEGMENT_ASSIGN"
@@ -27,44 +31,82 @@ class RecomputeRequest:
     attempts: int
     due_at: datetime
 
+    @property
+    def id(self) -> str:
+        """`_id` của bản ghi trong collection."""
+        return request_id(self.account_id, self.task_type)
 
-_FETCH_DUE = text(
+
+def request_id(account_id: int, task_type: str) -> str:
+    """`_id` của yêu cầu, cùng cách ghép với backend."""
+    return f"{account_id}:{task_type}"
+
+
+def enqueue(
+    db: Database,
+    requests: Iterable[tuple[int, str]],
+    due_at: datetime | None = None,
+    session: ClientSession | None = None,
+) -> int:
+    """Ghi yêu cầu cho các cặp (tài khoản, loại việc), mặc định đến hạn ngay; trả về số yêu cầu.
+
+    Gộp như backend (`recompute.service.ts`): đã có yêu cầu thì giữ hạn sớm hơn và tăng `version`.
     """
-    SELECT account_id, task_type, version, attempts, due_at
-    FROM recompute_request
-    WHERE due_at <= UTC_TIMESTAMP(3) AND task_type IN :task_types
-    ORDER BY due_at, account_id
-    LIMIT :limit
-    """
-).bindparams(bindparam("task_types", expanding=True))
+    now = utc_now()
+    due = due_at or now
+    operations = [
+        UpdateOne(
+            {"_id": request_id(account_id, task_type)},
+            [
+                {
+                    "$set": {
+                        "accountId": account_id,
+                        "taskType": task_type,
+                        "dueAt": {"$min": [{"$ifNull": ["$dueAt", due]}, due]},
+                        "version": {"$add": [{"$ifNull": ["$version", 0]}, 1]},
+                        "attempts": {"$ifNull": ["$attempts", 0]},
+                        "createdAt": {"$ifNull": ["$createdAt", now]},
+                    }
+                }
+            ],
+            upsert=True,
+        )
+        for account_id, task_type in requests
+    ]
+    if operations:
+        db.recompute_request.bulk_write(operations, ordered=False, session=session)
+    return len(operations)
 
 
-def fetch_due(conn: Connection, task_types: list[str], limit: int) -> list[RecomputeRequest]:
+def fetch_due(db: Database, task_types: list[str], limit: int) -> list[RecomputeRequest]:
     """Lấy tối đa `limit` yêu cầu đã đến hạn của các loại việc `task_types`, đến hạn sớm trước."""
     if not task_types:
         return []
-    rows = conn.execute(_FETCH_DUE, {"task_types": task_types, "limit": limit})
-    return [RecomputeRequest(*row) for row in rows]
+    rows = (
+        db.recompute_request.find({"dueAt": {"$lte": utc_now()}, "taskType": {"$in": task_types}})
+        .sort([("dueAt", ASCENDING), ("accountId", ASCENDING)])
+        .limit(limit)
+    )
+    return [
+        RecomputeRequest(
+            int(r["accountId"]),
+            r["taskType"],
+            int(r["version"]),
+            int(r.get("attempts", 0)),
+            r["dueAt"],
+        )
+        for r in rows
+    ]
 
 
-def delete_if_unchanged(conn: Connection, request: RecomputeRequest) -> bool:
+def delete_if_unchanged(db: Database, request: RecomputeRequest) -> bool:
     """Xóa yêu cầu vừa xử lý xong, chỉ khi không có yêu cầu mới đến trong lúc tính.
 
-    Backend gộp yêu cầu mới vào cùng dòng và tăng `version`, nên `version` đổi nghĩa là phải
-    tính lại: giữ dòng để lượt lấy việc sau xử lý tiếp. Trả về True nếu đã xóa.
+    Backend gộp yêu cầu mới vào cùng bản ghi và tăng `version`, nên `version` đổi nghĩa là phải
+    tính lại: giữ bản ghi để lượt lấy việc sau xử lý tiếp. Trả về True nếu đã xóa.
     """
-    result = conn.execute(
-        text(
-            "DELETE FROM recompute_request "
-            "WHERE account_id = :account_id AND task_type = :task_type AND version = :version"
-        ),
-        {
-            "account_id": request.account_id,
-            "task_type": request.task_type,
-            "version": request.version,
-        },
-    )
-    return result.rowcount == 1
+    result = db.recompute_request.delete_one({"_id": request.id, "version": request.version})
+    return result.deleted_count == 1
 
 
 def retry_delay_seconds(attempts: int) -> int:
@@ -73,37 +115,36 @@ def retry_delay_seconds(attempts: int) -> int:
     return min(MIN_RETRY_SECONDS * 2**exponent, MAX_RETRY_SECONDS)
 
 
-def record_failure(conn: Connection, request: RecomputeRequest, error: str) -> int | None:
-    """Ghi lần tính lỗi: tăng `attempts`, lưu lỗi, lùi `due_at`. Trả về số giây chờ.
+def record_failure(db: Database, request: RecomputeRequest, error: str) -> int | None:
+    """Ghi lần tính lỗi: tăng `attempts`, lưu lỗi, lùi `dueAt`. Trả về số giây chờ.
 
     Không làm gì (trả về None) nếu trong lúc tính đã có yêu cầu mới: yêu cầu đó giữ hạn của nó.
     """
     delay = retry_delay_seconds(request.attempts + 1)
-    result = conn.execute(
-        text(
-            "UPDATE recompute_request "
-            "SET attempts = attempts + 1, last_error = :error, "
-            "    due_at = TIMESTAMPADD(SECOND, :delay, UTC_TIMESTAMP(3)) "
-            "WHERE account_id = :account_id AND task_type = :task_type AND version = :version"
-        ),
+    result = db.recompute_request.update_one(
+        {"_id": request.id, "version": request.version},
         {
-            "error": error[:MAX_ERROR_LENGTH],
-            "delay": delay,
-            "account_id": request.account_id,
-            "task_type": request.task_type,
-            "version": request.version,
+            "$inc": {"attempts": 1},
+            "$set": {
+                "lastError": error[:MAX_ERROR_LENGTH],
+                "dueAt": utc_now() + timedelta(seconds=delay),
+            },
         },
     )
-    return delay if result.rowcount == 1 else None
+    return delay if result.matched_count == 1 else None
 
 
-def pending_counts(conn: Connection) -> dict[str, dict[str, int]]:
+def pending_counts(db: Database) -> dict[str, dict[str, int]]:
     """Số yêu cầu đang chờ theo loại việc: tổng số và số đã đến hạn."""
-    rows = conn.execute(
-        text(
-            "SELECT task_type, COUNT(*), "
-            "       COALESCE(SUM(due_at <= UTC_TIMESTAMP(3)), 0) "
-            "FROM recompute_request GROUP BY task_type"
-        )
+    rows = db.recompute_request.aggregate(
+        [
+            {
+                "$group": {
+                    "_id": "$taskType",
+                    "total": {"$sum": 1},
+                    "due": {"$sum": {"$cond": [{"$lte": ["$dueAt", utc_now()]}, 1, 0]}},
+                }
+            }
+        ]
     )
-    return {task_type: {"total": int(total), "due": int(due)} for task_type, total, due in rows}
+    return {r["_id"]: {"total": int(r["total"]), "due": int(r["due"])} for r in rows}

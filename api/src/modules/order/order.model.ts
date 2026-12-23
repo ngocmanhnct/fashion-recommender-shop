@@ -135,6 +135,8 @@ orderSchema.index(
   { partialFilterExpression: { voucherId: { $type: 'number' } } }
 );
 orderSchema.index({ createdAt: 1 });
+// ml-service hỏi updatedAt mới nhất mỗi vài giây để biết dữ liệu đã đổi.
+orderSchema.index({ updatedAt: -1 });
 orderSchema.index({ 'refund.status': 1 });
 orderSchema.index({ 'items.productId': 1 });
 

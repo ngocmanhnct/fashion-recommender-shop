@@ -2,15 +2,17 @@
 
 - R (recency): số ngày từ lúc đặt đơn Đã giao gần nhất đến thời điểm tính.
 - F (frequency): số đơn Đã giao.
-- M (monetary): tổng `total_amount` của các đơn Đã giao (VNĐ, đã gồm phí ship và giảm giá).
+- M (monetary): tổng `totalAmount` của các đơn Đã giao (VNĐ, đã gồm phí ship và giảm giá).
 Khách chưa có đơn Đã giao không có R, F, M và không được phân nhóm (BR-24).
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import Connection, bindparam, text
+from pymongo.database import Database
+
+from app.clock import to_local
 
 SECONDS_PER_DAY = 86400
 
@@ -25,40 +27,46 @@ class Rfm:
     monetary: int
 
 
-_SELECT = """
-    SELECT o.account_id, MAX(o.created_at) AS last_order_at, COUNT(*) AS frequency,
-           SUM(o.total_amount) AS monetary
-    FROM orders o
-    JOIN account a ON a.id = o.account_id AND a.role = 'CUSTOMER'
-    WHERE o.status = 'DELIVERED' {extra}
-    GROUP BY o.account_id
-    ORDER BY o.account_id
-"""
-_ALL = text(_SELECT.format(extra=""))
-_SOME = text(_SELECT.format(extra="AND o.account_id IN :ids")).bindparams(
-    bindparam("ids", expanding=True)
-)
-
-
 def recency_days(last_order_at: datetime, now: datetime) -> int:
     """Số ngày tròn từ `last_order_at` đến `now` (không âm khi đồng hồ 2 máy lệch nhau)."""
     return max(0, int((now - last_order_at).total_seconds() // SECONDS_PER_DAY))
 
 
-def load_rfm(
-    conn: Connection, now: datetime, account_ids: Sequence[int] | None = None
-) -> list[Rfm]:
+def customer_ids(db: Database, account_ids: Iterable[int]) -> set[int]:
+    """Các mã trong `account_ids` là tài khoản Khách hàng (đơn của Quản trị viên không tính)."""
+    rows = db.account.find({"_id": {"$in": list(account_ids)}, "role": "CUSTOMER"}, {"_id": 1})
+    return {int(r["_id"]) for r in rows}
+
+
+def load_rfm(db: Database, now: datetime, account_ids: Sequence[int] | None = None) -> list[Rfm]:
     """R, F, M của mọi khách có đơn Đã giao, hoặc chỉ của `account_ids`; xếp theo mã tài khoản."""
-    if account_ids is not None and not account_ids:
-        return []
-    query = _ALL if account_ids is None else _SOME
-    params = {} if account_ids is None else {"ids": list(account_ids)}
+    match: dict = {"status": "DELIVERED"}
+    if account_ids is not None:
+        match["accountId"] = {"$in": list(account_ids)}
+    rows = list(
+        db.orders.aggregate(
+            [
+                {"$match": match},
+                {
+                    "$group": {
+                        "_id": "$accountId",
+                        "lastOrderAt": {"$max": "$createdAt"},
+                        "frequency": {"$sum": 1},
+                        "monetary": {"$sum": "$totalAmount"},
+                    }
+                },
+                {"$sort": {"_id": 1}},
+            ]
+        )
+    )
+    customers = customer_ids(db, (r["_id"] for r in rows))
     return [
         Rfm(
-            account_id=int(row.account_id),
-            recency=recency_days(row.last_order_at, now),
-            frequency=int(row.frequency),
-            monetary=int(row.monetary),
+            account_id=int(r["_id"]),
+            recency=recency_days(to_local(r["lastOrderAt"]), now),
+            frequency=int(r["frequency"]),
+            monetary=int(r["monetary"]),
         )
-        for row in conn.execute(query, params)
+        for r in rows
+        if r["_id"] in customers
     ]

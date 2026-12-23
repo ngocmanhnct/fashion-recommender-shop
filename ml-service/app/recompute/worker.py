@@ -1,27 +1,31 @@
 """Tiến trình lấy việc: mỗi 2 giây đọc các yêu cầu đến hạn trong `recompute_request` và xử lý.
 
-Quy tắc (trinh-bay/cap-nhat-goi-y-va-phan-nhom.md, mục 6):
-- Chỉ 1 tiến trình lấy việc cho mỗi CSDL, giữ khóa `GET_LOCK('recompute_worker:<tên CSDL>', 0)`
-  trên một kết nối riêng (khóa của MySQL tính trên cả máy chủ, nên tên khóa kèm tên CSDL). Chạy
-  thử ml-service trên máy trong khi Docker cũng chạy thì bản sau chỉ đứng chờ.
-- Mỗi lượt đọc là một giao dịch mới (MySQL mặc định REPEATABLE READ, giữ giao dịch cũ sẽ đọc
-  lại dữ liệu cũ).
-- Xử lý xong thì ghi kết quả và xóa yêu cầu trong cùng 1 giao dịch, chỉ xóa khi `version` chưa
-  đổi; xử lý lỗi thì giữ yêu cầu và lùi hạn thử lại.
-- MySQL chưa chạy hoặc chưa có bảng (backend chưa chạy Flyway) thì ghi log và thử lại ở lượt
-  sau, không làm sập ml-service. `/health` không chạm CSDL nên Docker vẫn thấy ml-service chạy.
+Quy tắc:
+- Chỉ 1 tiến trình lấy việc cho mỗi CSDL, giữ khóa có hạn trong collection `worker_lock` (MongoDB
+  không có khóa kiểu GET_LOCK). Luồng riêng gia hạn khóa mỗi LEASE_SECONDS / 3 giây, kể cả lúc đang
+  tính lâu; tiến trình chết đột ngột thì khóa tự hết hạn sau LEASE_SECONDS. Chạy thử ml-service
+  trên máy trong khi Docker cũng chạy (cùng MongoDB) thì bản sau chỉ đứng chờ.
+- Hàm xử lý đọc dữ liệu, tính, rồi ghi kết quả trong 1 giao dịch của riêng nó. Sau đó mới xóa yêu
+  cầu, chỉ khi `version` chưa đổi: có yêu cầu mới trong lúc tính thì lượt sau tính lại. Chết giữa 2
+  bước thì yêu cầu còn đó và được tính lại (kết quả ghi đè nên tính lại không sao).
+- Xử lý lỗi thì giữ yêu cầu và lùi hạn thử lại.
+- MongoDB chưa chạy thì ghi log và thử lại ở lượt sau, không làm sập ml-service. `/health` không
+  chạm CSDL nên Docker vẫn thấy ml-service chạy.
 """
 
 import logging
 import threading
 import time
+import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from datetime import time as day_time
 
-from sqlalchemy import Connection, Engine, text
-from sqlalchemy.exc import SQLAlchemyError
+from pymongo import ReturnDocument
+from pymongo.database import Database
+from pymongo.errors import ConnectionFailure, PyMongoError
 
+from app.clock import VIETNAM, utc_now
 from app.recompute.queue import (
     RecomputeRequest,
     delete_if_unchanged,
@@ -32,31 +36,22 @@ from app.recompute.queue import (
 logger = logging.getLogger(__name__)
 
 LOCK_NAME = "recompute_worker"
+LEASE_SECONDS = 30.0
 
-Handler = Callable[[Connection, RecomputeRequest], None]
-"""Hàm xử lý 1 loại việc: tính và ghi kết quả qua `conn` (đang trong giao dịch của worker)."""
+Handler = Callable[[Database, RecomputeRequest], None]
+"""Hàm xử lý 1 loại việc: tính và ghi kết quả. Phải chạy lại được (ghi đè, không cộng dồn)."""
 
-Maintenance = Callable[[Connection], None]
+Maintenance = Callable[[Database], None]
 """Việc chạy khi bắt đầu lấy việc và mỗi đêm (vd yêu cầu tính lại gợi ý cho mọi khách)."""
 
-VIETNAM = timezone(timedelta(hours=7))
-"""Giờ Việt Nam (không đổi giờ theo mùa), để lịch chạy đêm không phụ thuộc múi giờ của máy."""
-
 NIGHTLY_AT = day_time(2, 0)
+"""Giờ Việt Nam."""
 
 
-def _utcnow() -> datetime:
-    """Giờ UTC hiện tại, dạng không kèm múi giờ như cột DATETIME của MySQL."""
-    return datetime.now(UTC).replace(tzinfo=None)
-
-
-def _describe_db_error(exc: SQLAlchemyError) -> str:
-    """Mô tả ngắn lỗi CSDL để ghi log, nhận ra 2 trường hợp hay gặp lúc khởi động."""
-    code = getattr(getattr(exc, "orig", None), "args", (None,))[0]
-    if code == 1146:
-        return "CSDL chưa có bảng recompute_request (backend chưa chạy Flyway?)"
-    if code in (2003, 2006, 2013):
-        return "Chưa kết nối được MySQL"
+def _describe_db_error(exc: PyMongoError) -> str:
+    """Mô tả ngắn lỗi CSDL để ghi log."""
+    if isinstance(exc, ConnectionFailure):
+        return "Chưa kết nối được MongoDB"
     return f"{type(exc).__name__}: {exc}".splitlines()[0]
 
 
@@ -65,26 +60,29 @@ class RecomputeWorker:
 
     def __init__(
         self,
-        engine: Engine,
+        db: Database,
         handlers: dict[str, Handler],
         poll_interval_seconds: float = 2.0,
         batch_size: int = 50,
-        lock_retry_seconds: float = 30.0,
+        lock_retry_seconds: float = 10.0,
+        lease_seconds: float = LEASE_SECONDS,
         error_log_interval_seconds: float = 60.0,
         maintenance: Maintenance | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(VIETNAM),
     ) -> None:
-        """Nhận engine, các hàm xử lý theo loại việc, nhịp lấy việc và việc chạy mỗi đêm."""
-        self.engine = engine
-        self.lock_name = f"{LOCK_NAME}:{engine.url.database or ''}"
+        """Nhận CSDL, các hàm xử lý theo loại việc, nhịp lấy việc và việc chạy mỗi đêm."""
+        self.db = db
+        self.owner = uuid.uuid4().hex
         self.handlers = dict(handlers)
         self.poll_interval_seconds = poll_interval_seconds
         self.batch_size = batch_size
         self.lock_retry_seconds = lock_retry_seconds
+        self.lease_seconds = lease_seconds
         self.error_log_interval_seconds = error_log_interval_seconds
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
-        self._lock_conn: Connection | None = None
+        self._heartbeat: threading.Thread | None = None
+        self._holds_lock = False
         self._next_lock_attempt = 0.0
         self._last_error_logged: tuple[str, float] | None = None
         self.last_poll_at: datetime | None = None
@@ -104,6 +102,10 @@ class RecomputeWorker:
         self._stop.clear()
         self._thread = threading.Thread(target=self._run, name="recompute-worker", daemon=True)
         self._thread.start()
+        self._heartbeat = threading.Thread(
+            target=self._renew_lease, name="recompute-worker-lease", daemon=True
+        )
+        self._heartbeat.start()
         logger.info(
             "Bắt đầu lấy việc mỗi %.1f giây, loại việc: %s",
             self.poll_interval_seconds,
@@ -116,7 +118,10 @@ class RecomputeWorker:
         if self._thread is not None:
             self._thread.join(timeout)
             self._thread = None
-        self._drop_lock(release=True)
+        if self._heartbeat is not None:
+            self._heartbeat.join(timeout)
+            self._heartbeat = None
+        self._release_lock()
 
     def _run(self) -> None:
         """Thân luồng nền: lặp tick() đến khi có lệnh dừng.
@@ -141,8 +146,8 @@ class RecomputeWorker:
             count = self.poll_once()
             self.last_error = None
             return count
-        except SQLAlchemyError as exc:
-            self._drop_lock(release=False)
+        except PyMongoError as exc:
+            self._holds_lock = False
             self._report_error(_describe_db_error(exc))
             return 0
 
@@ -151,48 +156,68 @@ class RecomputeWorker:
     @property
     def holds_lock(self) -> bool:
         """True nếu tiến trình này đang giữ khóa lấy việc."""
-        return self._lock_conn is not None
+        return self._holds_lock
+
+    def _lease(self) -> bool:
+        """Xin hoặc gia hạn khóa, bằng 1 lệnh và giờ của máy chủ MongoDB. Trả về True nếu đang giữ:
+        khóa chưa ai giữ, của chính mình, hoặc của tiến trình khác nhưng đã hết hạn."""
+        mine = {
+            "$or": [
+                {"$eq": [{"$ifNull": ["$owner", self.owner]}, self.owner]},
+                {"$lte": ["$expiresAt", "$$NOW"]},
+            ]
+        }
+        expires_at = {"$add": ["$$NOW", int(self.lease_seconds * 1000)]}
+        doc = self.db.worker_lock.find_one_and_update(
+            {"_id": LOCK_NAME},
+            [
+                {
+                    "$set": {
+                        "owner": {"$cond": [mine, self.owner, "$owner"]},
+                        "expiresAt": {"$cond": [mine, expires_at, "$expiresAt"]},
+                    }
+                }
+            ],
+            upsert=True,
+            return_document=ReturnDocument.AFTER,
+        )
+        return doc["owner"] == self.owner
 
     def _ensure_lock(self) -> bool:
-        """Giữ khóa lấy việc của CSDL; kiểm tra lại mỗi lượt vì kết nối có thể đã mất."""
-        if self._lock_conn is not None:
-            held = self._lock_conn.execute(
-                text("SELECT IS_USED_LOCK(:name) = CONNECTION_ID()"), {"name": self.lock_name}
-            ).scalar()
-            self._lock_conn.commit()
-            if held == 1:
-                return True
-            logger.warning("Mất khóa lấy việc, sẽ xin lại")
-            self._drop_lock(release=False)
-        if time.monotonic() < self._next_lock_attempt:
+        """Giữ khóa lấy việc của CSDL; gia hạn mỗi lượt."""
+        if not self._holds_lock and time.monotonic() < self._next_lock_attempt:
             return False
-        conn = self.engine.connect()
-        try:
-            got = conn.execute(text("SELECT GET_LOCK(:name, 0)"), {"name": self.lock_name}).scalar()
-            conn.commit()
-        except SQLAlchemyError:
-            conn.invalidate()
-            raise
-        if got == 1:
-            self._lock_conn = conn
-            logger.info("Đã giữ khóa lấy việc '%s'", self.lock_name)
-            return True
-        conn.invalidate()
-        self._next_lock_attempt = time.monotonic() + self.lock_retry_seconds
-        self._report_error("Một tiến trình ml-service khác đang lấy việc trên CSDL này, chờ")
-        return False
+        held = self._lease()
+        if held:
+            if not self._holds_lock:
+                logger.info("Đã giữ khóa lấy việc của CSDL '%s'", self.db.name)
+        else:
+            if self._holds_lock:
+                logger.warning("Mất khóa lấy việc, sẽ xin lại")
+            self._next_lock_attempt = time.monotonic() + self.lock_retry_seconds
+            self._report_error("Một tiến trình ml-service khác đang lấy việc trên CSDL này, chờ")
+        self._holds_lock = held
+        return held
 
-    def _drop_lock(self, release: bool) -> None:
-        """Bỏ kết nối giữ khóa. Đóng hẳn kết nối (không trả về pool) để MySQL nhả khóa."""
-        conn, self._lock_conn = self._lock_conn, None
-        if conn is None:
-            return
-        if release:
+    def _renew_lease(self) -> None:
+        """Luồng gia hạn khóa: 1 việc tính lâu hơn hạn của khóa cũng không làm mất khóa."""
+        while not self._stop.wait(self.lease_seconds / 3):
+            if not self._holds_lock:
+                continue
             try:
-                conn.execute(text("SELECT RELEASE_LOCK(:name)"), {"name": self.lock_name})
-            except SQLAlchemyError:
-                pass  # kết nối đã hỏng thì MySQL cũng đã nhả khóa
-        conn.invalidate()
+                self._holds_lock = self._lease()
+            except PyMongoError as exc:
+                logger.warning("Chưa gia hạn được khóa lấy việc: %s", _describe_db_error(exc))
+
+    def _release_lock(self) -> None:
+        """Nhả khóa để tiến trình khác lấy được ngay, không phải chờ hết hạn."""
+        if not self._holds_lock:
+            return
+        self._holds_lock = False
+        try:
+            self.db.worker_lock.delete_one({"_id": LOCK_NAME, "owner": self.owner})
+        except PyMongoError:
+            pass  # không nhả được thì khóa tự hết hạn
 
     # ---- việc mỗi đêm ----
 
@@ -208,7 +233,7 @@ class RecomputeWorker:
         return self.last_maintenance_at < latest
 
     def run_maintenance_if_due(self) -> bool:
-        """Chạy việc mỗi đêm nếu đến lượt (giao dịch riêng). Trả về True nếu đã chạy.
+        """Chạy việc mỗi đêm nếu đến lượt. Trả về True nếu đã chạy.
 
         Lỗi CSDL thì để lượt sau thử lại; lỗi khác thì ghi log và chờ đến đêm sau, để không lặp
         lỗi mỗi 2 giây.
@@ -217,11 +242,10 @@ class RecomputeWorker:
         if not self.maintenance_due(now):
             return False
         try:
-            with self.engine.begin() as conn:
-                self.maintenance(conn)
-        except Exception as exc:
-            if isinstance(exc, SQLAlchemyError):
-                raise
+            self.maintenance(self.db)
+        except PyMongoError:
+            raise
+        except Exception:
             logger.exception("Lỗi khi chạy việc định kỳ, chờ lượt sau")
             self.last_maintenance_at = now
             return False
@@ -232,10 +256,9 @@ class RecomputeWorker:
     # ---- lấy việc ----
 
     def poll_once(self) -> int:
-        """Đọc các yêu cầu đến hạn (giao dịch mới) rồi xử lý lần lượt. Trả về số yêu cầu."""
-        with self.engine.begin() as conn:
-            requests = fetch_due(conn, sorted(self.handlers), self.batch_size)
-        self.last_poll_at = _utcnow()
+        """Đọc các yêu cầu đến hạn rồi xử lý lần lượt. Trả về số yêu cầu."""
+        requests = fetch_due(self.db, sorted(self.handlers), self.batch_size)
+        self.last_poll_at = utc_now()
         for request in requests:
             if self._stop.is_set():
                 break
@@ -247,13 +270,11 @@ class RecomputeWorker:
         handler = self.handlers[request.task_type]
         started = time.perf_counter()
         try:
-            with self.engine.begin() as conn:
-                handler(conn, request)
-                deleted = delete_if_unchanged(conn, request)
+            handler(self.db, request)
+            deleted = delete_if_unchanged(self.db, request)
         except Exception as exc:  # noqa: BLE001 - lỗi nào của hàm xử lý cũng phải ghi để thử lại
             self.failed += 1
-            with self.engine.begin() as conn:
-                delay = record_failure(conn, request, f"{type(exc).__name__}: {exc}")
+            delay = record_failure(self.db, request, f"{type(exc).__name__}: {exc}")
             logger.warning(
                 "Lỗi khi tính %s cho tài khoản %d (lần %d): %s. %s",
                 request.task_type,
@@ -265,7 +286,7 @@ class RecomputeWorker:
             return
         self.processed += 1
         # Số đo cho Chương 5: thời gian từ lúc đến hạn tới lúc xong, và thời gian tính.
-        waited_ms = max((_utcnow() - request.due_at).total_seconds() * 1000, 0)
+        waited_ms = max((utc_now() - request.due_at).total_seconds() * 1000, 0)
         logger.info(
             "Đã tính %s cho tài khoản %d: xong sau hạn %.0f ms, tính %.0f ms%s",
             request.task_type,
