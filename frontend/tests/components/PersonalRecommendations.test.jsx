@@ -4,9 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PersonalRecommendations from '../../src/components/PersonalRecommendations';
 import { AuthContext } from '../../src/context/authContext';
 import { CartContext } from '../../src/context/cartContext';
+import { WishlistContext } from '../../src/context/wishlistContext';
 import { useSurveyState } from '../../src/hooks/useSurveyState';
 import { getMyRecommendations } from '../../src/services/recommendationApi';
-import { authValue, cartValue, renderWithContext, users } from '../renderWithContext';
+import {
+  authValue,
+  cartValue,
+  renderWithContext,
+  users,
+  wishlistValue,
+} from '../renderWithContext';
 
 vi.mock('../../src/services/recommendationApi');
 vi.mock('../../src/hooks/useSurveyState');
@@ -163,9 +170,11 @@ describe('PersonalRecommendations', () => {
     const tree = (auth) => (
       <AuthContext.Provider value={auth}>
         <CartContext.Provider value={cartValue()}>
-          <MemoryRouter>
-            <PersonalRecommendations />
-          </MemoryRouter>
+          <WishlistContext.Provider value={wishlistValue()}>
+            <MemoryRouter>
+              <PersonalRecommendations />
+            </MemoryRouter>
+          </WishlistContext.Provider>
         </CartContext.Provider>
       </AuthContext.Provider>
     );

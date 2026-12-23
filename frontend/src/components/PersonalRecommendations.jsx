@@ -20,6 +20,8 @@ const SUBTITLES = {
 /** ml-service còn đang tính lại thì tải lại sau chừng này mili giây, tối đa MAX_POLLS lần. */
 const POLL_MS = 2500;
 const MAX_POLLS = 6;
+/** Số sản phẩm hiện ở "Gợi ý cho bạn": đúng 1 hàng. Backend trả nhiều hơn, xếp theo thứ hạng. */
+const HOME_SHOWN = 5;
 
 /**
  * Khối gợi ý ở trang chủ (US-13):
@@ -50,7 +52,8 @@ function PersonalRecommendations() {
   );
 
   const personal = Boolean(shown && shown.source !== 'POPULAR' && shown.products.length > 0);
-  const idsKey = personal ? shown.products.map((item) => item.product.id).join(',') : '';
+  const homeItems = useMemo(() => shown?.products.slice(0, HOME_SHOWN) ?? [], [shown]);
+  const idsKey = personal ? homeItems.map((item) => item.product.id).join(',') : '';
 
   useEffect(() => {
     if (!shown?.updating || polls >= MAX_POLLS) return undefined;
@@ -82,7 +85,7 @@ function PersonalRecommendations() {
     <>
       {shown.recent && <RecentActivity recent={shown.recent} />}
       {personal ? (
-        <section className="product-section personal-block">
+        <section className="product-section personal-block five-up">
           <div className="section-header">
             <h2>Gợi ý cho bạn</h2>
             <Link to="/survey">
@@ -101,7 +104,7 @@ function PersonalRecommendations() {
               )
             )}
           </p>
-          <RecommendationGrid items={shown.products} placement="HOME" newIds={newIds} />
+          <RecommendationGrid items={homeItems} placement="HOME" newIds={newIds} />
         </section>
       ) : (
         <SurveyHome />

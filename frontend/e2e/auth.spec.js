@@ -26,6 +26,8 @@ test.describe('Đăng ký và đăng nhập', () => {
     await expect(page.getByText(`Xin chào, ${account.fullName}`)).toBeVisible();
     await expect(page).toHaveURL('/');
 
+    // Đăng xuất nằm trong bảng mở ra từ lời chào.
+    await page.getByRole('button', { name: `Xin chào, ${account.fullName}` }).click();
     await page.getByRole('button', { name: 'Đăng xuất' }).click();
     await expect(page.getByRole('link', { name: 'Đăng nhập' })).toBeVisible();
 

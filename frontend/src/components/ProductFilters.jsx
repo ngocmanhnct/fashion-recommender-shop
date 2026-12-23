@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useApiData } from '../hooks/useApiData';
 import { getBrands, getCategories } from '../services/catalogApi';
+import { groupCategories, groupCategoryId } from '../services/categoryGroups';
 import {
   RATING_OPTIONS,
   SORT_OPTIONS,
@@ -64,6 +65,7 @@ function ProductFilters({ criteria, onChange }) {
           label="Danh mục"
           noun="danh mục"
           resource={categories}
+          groups={groupCategories(categories.data)}
           value={criteria.categoryId}
           onChange={(categoryId) => apply({ categoryId })}
         />
@@ -115,23 +117,38 @@ function ProductFilters({ criteria, onChange }) {
  * Ô chọn danh mục hoặc thương hiệu. Tải danh sách lỗi thì chỉ còn "Tất cả" kèm 1 dòng báo lỗi.
  * Mã trên URL không có trong danh sách (vd đã bị xóa) vẫn hiện là đang chọn, không âm thầm hiện
  * "Tất cả" trong khi bộ lọc vẫn đang áp dụng.
+ * groups: các nhóm danh mục (categoryGroups.js), mỗi nhóm có thêm lựa chọn lấy cả nhóm; không
+ * truyền thì là danh sách phẳng.
  */
-function CatalogSelect({ label, noun, resource, value, onChange }) {
+function CatalogSelect({ label, noun, resource, groups, value, onChange }) {
   const items = resource.data ?? [];
-  const missing = value !== '' && !items.some((item) => String(item.id) === value);
+  const known = [...items.map((item) => String(item.id)), ...(groups ?? []).map(groupCategoryId)];
+  const missing = value !== '' && !known.includes(value);
+  const option = (item) => (
+    <option key={item.id} value={String(item.id)}>
+      {item.name}
+    </option>
+  );
   return (
     <label className="field">
       <span className="field-label">{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">Tất cả</option>
         {missing && (
-          <option value={value}>{resource.loading ? 'Đang tải...' : `Mã ${value}`}</option>
-        )}
-        {items.map((item) => (
-          <option key={item.id} value={String(item.id)}>
-            {item.name}
+          <option value={value}>
+            {resource.loading ? 'Đang tải...' : `Mã ${value.replaceAll(',', ', ')}`}
           </option>
-        ))}
+        )}
+        {groups
+          ? groups.map((group) => (
+              <optgroup key={group.key} label={group.name}>
+                {group.categories.length > 1 && (
+                  <option value={groupCategoryId(group)}>Tất cả {group.name.toLowerCase()}</option>
+                )}
+                {group.categories.map(option)}
+              </optgroup>
+            ))
+          : items.map(option)}
       </select>
       {resource.error && (
         <span className="muted small">Không tải được danh sách {noun}, thử tải lại trang.</span>

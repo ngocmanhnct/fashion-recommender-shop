@@ -1,13 +1,22 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import Pagination from '../../src/components/Pagination';
 import ProductArt from '../../src/components/ProductArt';
 import ProductCard from '../../src/components/ProductCard';
 import ProductImage from '../../src/components/ProductImage';
 import SegmentBadge from '../../src/components/SegmentBadge';
+import { getProduct } from '../../src/services/productApi';
+import {
+  authValue,
+  cartValue,
+  renderWithContext,
+  users,
+  wishlistValue,
+} from '../renderWithContext';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
+
+vi.mock('../../src/services/productApi');
 
 const PRODUCT = {
   id: 42,
@@ -20,12 +29,8 @@ const PRODUCT = {
   soldCount: 1200,
 };
 
-function renderCard(product, reason) {
-  return render(
-    <MemoryRouter>
-      <ProductCard product={product} reason={reason} />
-    </MemoryRouter>
-  );
+function renderCard(product, reason, options) {
+  return renderWithContext(<ProductCard product={product} reason={reason} />, options);
 }
 
 describe('ProductCard', () => {
@@ -46,7 +51,80 @@ describe('ProductCard', () => {
     renderCard({ ...PRODUCT, ratingAverage: null, soldCount: 0, inStock: false });
     expect(screen.getByRole('link')).not.toHaveTextContent('sao');
     expect(screen.getByRole('link')).not.toHaveTextContent('Đã bán');
-    expect(screen.getByText('Hết hàng')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hết hàng' })).toBeDisabled();
+  });
+
+  it('nút tim thêm hoặc bỏ yêu thích, lỗi hiện trên thẻ', async () => {
+    const auth = authValue({ user: users.CUSTOMER });
+    const { wishlist, unmount } = renderCard(PRODUCT, undefined, { auth });
+    const heart = () => screen.getByRole('button', { name: /^Lưu Giày thể thao nam/ });
+    expect(heart()).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(heart());
+    expect(wishlist.setLiked).toHaveBeenCalledWith(42, true);
+    unmount();
+
+    const failing = wishlistValue({
+      ids: [42],
+      setLiked: vi.fn(() => Promise.reject(new Error('Network Error'))),
+    });
+    renderCard(PRODUCT, undefined, { auth, wishlist: failing });
+    expect(heart()).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(heart());
+    expect(failing.setLiked).toHaveBeenCalledWith(42, false);
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('khách chưa đăng nhập bấm tim thì sang trang đăng nhập', async () => {
+    renderCard(PRODUCT, undefined, { path: '/products?keyword=giay' });
+    await userEvent.click(screen.getByRole('button', { name: /^Lưu Giày thể thao nam/ }));
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/login {"from":"/products?keyword=giay"}'
+    );
+  });
+
+  it('"Thêm vào giỏ" mở hộp chọn phân loại, chọn xong thì thêm đúng biến thể; Esc thì đóng', async () => {
+    vi.mocked(getProduct).mockResolvedValue({
+      ...PRODUCT,
+      variationName1: 'Kích cỡ',
+      variants: [
+        { id: 7, option1Value: '40', price: 250000, stock: 0 },
+        { id: 8, option1Value: '41', price: 300000, stock: 4 },
+      ],
+    });
+    const { cart } = renderCard(PRODUCT);
+    const opener = screen.getByRole('button', { name: /^Thêm vào giỏ/ });
+    await userEvent.click(opener);
+    const dialog = screen.getByRole('dialog', { name: 'Giày thể thao nam' });
+    expect(within(dialog).getByRole('button', { name: 'Đóng' })).toHaveFocus();
+    expect(await within(dialog).findByRole('button', { name: '40, hết hàng' })).toBeDisabled();
+
+    await userEvent.click(within(dialog).getByRole('button', { name: '41' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Thêm vào giỏ hàng' }));
+    expect(cart.addItem).toHaveBeenCalledWith(8, 1);
+    expect(await within(dialog).findByRole('status')).toHaveTextContent('Đã thêm vào giỏ hàng.');
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+  });
+
+  it('không tải được phân loại thì cho thử lại; bấm nền tối thì đóng', async () => {
+    vi.mocked(getProduct).mockRejectedValue(new Error('Network Error'));
+    renderCard(PRODUCT);
+    await userEvent.click(screen.getByRole('button', { name: /^Thêm vào giỏ/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Thử lại' }));
+    expect(getProduct).toHaveBeenCalledTimes(2);
+    await userEvent.click(document.querySelector('.quick-add-backdrop'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('quản trị viên không có nút tim, nút giỏ; hết hàng thì có nhãn trên ảnh', () => {
+    renderCard({ ...PRODUCT, inStock: false }, undefined, {
+      auth: authValue({ user: users.ADMIN }),
+      cart: cartValue({ mode: 'none' }),
+    });
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveTextContent('Hết hàng');
   });
 });
 

@@ -1,5 +1,5 @@
 // Sản phẩm khách bấm "Yêu thích" khi chưa đăng nhập, giữ trong phiên của tab để lưu ngay sau khi
-// đăng nhập xong và quay lại sản phẩm.
+// đăng nhập xong (WishlistProvider).
 
 const STORAGE_KEY = 'fashionshop.pending-wish';
 
@@ -12,13 +12,14 @@ export function rememberWish(productId) {
   }
 }
 
-/** Lấy rồi xóa lần bấm đã nhớ; true nếu đúng sản phẩm này. */
-export function takeWish(productId) {
+/** Lấy rồi xóa lần bấm đã nhớ: mã sản phẩm, null nếu không có. */
+export function takeWish() {
   try {
     const saved = sessionStorage.getItem(STORAGE_KEY);
     sessionStorage.removeItem(STORAGE_KEY);
-    return saved === String(productId);
+    const productId = Number(saved);
+    return Number.isSafeInteger(productId) && productId > 0 ? productId : null;
   } catch {
-    return false;
+    return null;
   }
 }

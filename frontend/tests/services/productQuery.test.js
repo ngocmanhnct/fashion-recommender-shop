@@ -45,6 +45,12 @@ describe('productQuery', () => {
     expect(parse('page=1.5').page).toBe(0);
   });
 
+  it('lọc theo cả nhóm danh mục: bỏ trùng, xếp tăng dần; có mã sai thì bỏ bộ lọc', () => {
+    expect(parse('categoryId=12,3,3').categoryId).toBe('3,12');
+    expect(parse('categoryId=3,abc').categoryId).toBe('');
+    expect(parse(`categoryId=${Array(51).fill(1).join(',')}`).categoryId).toBe('');
+  });
+
   it('bỏ cả 2 mức giá khi giá thấp nhất lớn hơn giá cao nhất', () => {
     const criteria = parse('minPrice=500&maxPrice=100');
     expect(criteria.minPrice).toBeNull();

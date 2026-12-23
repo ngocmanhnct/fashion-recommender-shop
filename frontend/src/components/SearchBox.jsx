@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { MAX_KEYWORD_LENGTH, parseProductQuery, productsPath } from '../services/productQuery';
+import Icon from './Icon';
 
 /**
  * Ô tìm sản phẩm trên thanh trên cùng của mọi trang (US-02). Ở trang /products ô hiện từ khóa
@@ -29,11 +30,12 @@ function SearchForm({ initialKeyword }) {
         value={value}
         onChange={(e) => setValue(e.target.value)}
         maxLength={MAX_KEYWORD_LENGTH}
-        placeholder="Tìm giày, áo, túi xách..."
+        placeholder="Tìm kiếm sản phẩm..."
         aria-label="Tìm sản phẩm"
       />
-      <button type="submit" className="btn btn-primary">
-        Tìm
+      <button type="submit" className="search-submit">
+        <Icon name="search" />
+        <span className="visually-hidden">Tìm</span>
       </button>
     </form>
   );

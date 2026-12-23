@@ -6,9 +6,38 @@ import { groupCategories } from '../services/categoryGroups';
 import { productsPath } from '../services/productQuery';
 import Icon from './Icon';
 
+// Nhóm không đủ chỗ trên 1 hàng: nằm trong nút "Thêm".
+const MORE_KEY = 'them';
+const GROUPS_IN_MORE = new Set(['do-lot']);
+
+function toMenuItems(groups) {
+  const main = groups.filter((group) => !GROUPS_IN_MORE.has(group.key));
+  const more = groups.filter((group) => GROUPS_IN_MORE.has(group.key));
+  return more.length > 0 ? [...main, { key: MORE_KEY, name: 'Thêm', groups: more }] : main;
+}
+
+/** Tên nhóm và liên kết tới từng danh mục con, nằm trong bảng mở ra từ menu. */
+function CategoryLinks({ group, onSelect }) {
+  return (
+    <>
+      <p className="category-panel-title">{group.name}</p>
+      <ul>
+        {group.categories.map((category) => (
+          <li key={category.id}>
+            <Link to={productsPath({ categoryId: String(category.id) })} onClick={onSelect}>
+              {category.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 /**
  * Hàng menu danh mục dưới thanh trên cùng (màn hình rộng): mỗi nhóm danh mục là 1 nút mở bảng
- * các danh mục con. Mở bằng rê chuột hoặc bấm; Esc, bấm ra ngoài hay chuyển trang thì đóng.
+ * các danh mục con, nút "Thêm" chứa nhóm không đủ chỗ, cuối hàng là liên kết khảo sát (US-23).
+ * Mở bằng rê chuột hoặc bấm; Esc, bấm ra ngoài hay chuyển trang thì đóng.
  */
 function CategoryMenu() {
   const { data } = useApiData('all', getCategories);
@@ -19,7 +48,7 @@ function CategoryMenu() {
   const current = opened?.locationKey === location.key ? opened : null;
   const openKey = current?.groupKey ?? null;
   const rootRef = useRef(null);
-  const groups = groupCategories(data);
+  const groups = toMenuItems(groupCategories(data));
 
   const open = (groupKey, byHover) => setOpened({ groupKey, byHover, locationKey: location.key });
   const close = () => setOpened(null);
@@ -59,6 +88,7 @@ function CategoryMenu() {
     >
       <div className="container category-menu-inner">
         <NavLink to="/products" end className="category-menu-link">
+          <Icon name="menu" size={16} />
           Tất cả sản phẩm
         </NavLink>
         {groups.map((group) => {
@@ -82,22 +112,22 @@ function CategoryMenu() {
                 <Icon name="chevron" size={14} />
               </button>
               <div id={panelId} className="category-panel" hidden={!isOpen}>
-                <p className="category-panel-title">{group.name}</p>
-                <ul>
-                  {group.categories.map((category) => (
-                    <li key={category.id}>
-                      <Link to={productsPath({ categoryId: String(category.id) })} onClick={close}>
-                        {category.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                {group.key === MORE_KEY ? (
+                  group.groups.map((sub) => (
+                    <CategoryLinks key={sub.key} group={sub} onSelect={close} />
+                  ))
+                ) : (
+                  <CategoryLinks group={group} onSelect={close} />
+                )}
               </div>
             </div>
           );
         })}
         <NavLink to="/survey" className="category-menu-link category-menu-survey">
-          Khảo sát sở thích
+          <Icon name="star" size={16} />
+          <span>
+            Khảo sát <span className="category-menu-survey-more">sở thích</span>
+          </span>
         </NavLink>
       </div>
     </nav>

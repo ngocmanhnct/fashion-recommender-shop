@@ -72,6 +72,18 @@ describe('ProductsPage', () => {
     await waitFor(() => expect(lastSearch()).toMatchObject({ page: '1' }));
   });
 
+  it('lọc được cả nhóm danh mục', async () => {
+    vi.mocked(catalogApi.getCategories).mockResolvedValue([
+      { id: 12, name: 'Áo khoác nam' },
+      { id: 3, name: 'Áo thun nữ' },
+      { id: 2, name: 'Balo' },
+    ]);
+    renderPage('/products?categoryId=12,3');
+    expect(await screen.findByRole('option', { name: 'Tất cả áo' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Danh mục')).toHaveValue('3,12');
+    expect(lastSearch()).toMatchObject({ categoryId: '3,12' });
+  });
+
   it('không có kết quả thì gợi ý cách thoát và sản phẩm liên quan', async () => {
     vi.mocked(productApi.searchProducts).mockResolvedValue(page([]));
     renderPage('/products?keyword=xyz&categoryId=2');

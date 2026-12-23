@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import HomePage from '../../src/pages/HomePage';
 import * as catalogApi from '../../src/services/catalogApi';
@@ -41,39 +42,71 @@ describe('HomePage', () => {
       { id: 4, name: 'Giày lười nam' },
       { id: 5, name: 'Giày lười nữ' },
       { id: 6, name: 'Khăn' },
+      { id: 7, name: 'Balo thời trang' },
+      { id: 8, name: 'Áo khoác nam' },
+      { id: 9, name: 'Áo khoác nữ' },
+      { id: 10, name: 'Đồ lót nữ' },
     ]);
   });
 
-  it('phần mở đầu có số sản phẩm và 3 sản phẩm bán chạy nhất', async () => {
+  it('phần mở đầu dẫn tới danh sách sản phẩm, 2 ô nhỏ lọc sẵn theo danh mục', async () => {
     renderWithContext(<HomePage />);
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Đồ hợp với bạn, tìm thấy nhanh hơn.' })
-    ).toBeInTheDocument();
-    expect(await screen.findByText(/1\.050 sản phẩm đang bán/)).toBeInTheDocument();
-    const collage = screen.getByRole('list', { name: 'Bán chạy nhất' });
-    const cards = within(collage).getAllByRole('link');
-    expect(cards).toHaveLength(3);
-    expect(cards[0]).toHaveAttribute('href', '/products/5');
-    expect(cards[0]).toHaveTextContent('01Giày A');
-    expect(cards[2]).toHaveTextContent('03Ví C');
-    expect(screen.getByText('Khối gợi ý cho bạn')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Gợi ý hoạt động thế nào?' })).toHaveAttribute(
+    expect(screen.getByRole('heading', { level: 1, name: 'Mặc đẹp mỗi ngày.' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Khám phá ngay' })).toHaveAttribute(
       'href',
-      '#cach-goi-y'
+      '/products'
     );
+    await screen.findByRole('heading', { name: 'Khám phá danh mục' });
+    expect(screen.getByRole('link', { name: /Dưới 500K/ })).toHaveAttribute(
+      'href',
+      '/products?categoryId=7&maxPrice=500000'
+    );
+    expect(screen.getByRole('link', { name: 'Khám phá bộ sưu tập' })).toHaveAttribute(
+      'href',
+      '/products?categoryId=8%2C9'
+    );
+    expect(screen.getByText('Khối gợi ý cho bạn')).toBeInTheDocument();
   });
 
-  it('nhóm danh mục hiện tối đa 4 danh mục con và số còn lại', async () => {
+  it('thẻ danh mục mở cả nhóm; nhóm đồ lót không hiện ở đây', async () => {
     renderWithContext(<HomePage />);
-    const heading = await screen.findByRole('heading', { name: 'Giày' });
-    const card = heading.closest('li');
-    expect(within(card).getAllByRole('link')).toHaveLength(4);
-    expect(within(card).getByText('+ 1 danh mục khác')).toBeInTheDocument();
-    const accessories = screen.getByRole('heading', { name: 'Phụ kiện' }).closest('li');
-    expect(within(accessories).getByRole('link', { name: 'Khăn' })).toHaveAttribute(
+    const strip = (await screen.findByRole('heading', { name: 'Khám phá danh mục' })).closest(
+      'section'
+    );
+    expect(within(strip).getByRole('link', { name: 'Giày' })).toHaveAttribute(
+      'href',
+      '/products?categoryId=1%2C2%2C3%2C4%2C5'
+    );
+    expect(within(strip).getByRole('link', { name: 'Phụ kiện' })).toHaveAttribute(
       'href',
       '/products?categoryId=6'
     );
+    expect(within(strip).queryByRole('link', { name: /Đồ lót/ })).not.toBeInTheDocument();
+  });
+
+  it('sản phẩm nổi bật đổi danh sách theo nút đang chọn', async () => {
+    renderWithContext(<HomePage />);
+    expect(await screen.findByRole('link', { name: /Giày A/ })).toBeInTheDocument();
+    const lastSearch = () => vi.mocked(productApi.searchProducts).mock.lastCall[0];
+    expect(lastSearch()).toMatchObject({ size: '5' });
+    const featured = screen.getByRole('heading', { name: 'Sản phẩm nổi bật' }).closest('section');
+    expect(within(featured).getByRole('button', { name: 'Bán chạy' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+
+    await userEvent.click(within(featured).getByRole('button', { name: 'Dưới 300K' }));
+    expect(lastSearch()).toMatchObject({ maxPrice: '300000', size: '5' });
+    expect(within(featured).getByRole('link', { name: 'Xem tất cả' })).toHaveAttribute(
+      'href',
+      '/products?maxPrice=300000'
+    );
+
+    vi.mocked(productApi.searchProducts).mockRejectedValueOnce(new Error('Network Error'));
+    await userEvent.click(within(featured).getByRole('button', { name: 'Hàng mới về' }));
+    await userEvent.click(await within(featured).findByRole('button', { name: 'Thử lại' }));
+    expect(lastSearch()).toMatchObject({ sort: 'NEWEST' });
+    expect(await within(featured).findByRole('link', { name: /Giày A/ })).toBeInTheDocument();
   });
 
   it('khách có mã được tặng thì thấy dải báo dẫn tới "Ưu đãi của bạn"', async () => {
@@ -97,7 +130,7 @@ describe('HomePage', () => {
   it('khách chưa có mã thì không có dải báo', async () => {
     vi.mocked(getMyVouchers).mockResolvedValue([]);
     renderWithContext(<HomePage />, { auth: authValue({ user: users.CUSTOMER }) });
-    expect(await screen.findByText(/1\.050 sản phẩm đang bán/)).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Giày A/ })).toBeInTheDocument();
     expect(getMyVouchers).toHaveBeenCalled();
     expect(screen.queryByRole('link', { name: /mã giảm giá/ })).not.toBeInTheDocument();
   });
@@ -118,29 +151,31 @@ describe('HomePage', () => {
     const { unmount } = renderWithContext(<HomePage />, {
       auth: authValue({ user: users.CUSTOMER }),
     });
-    expect(await screen.findByText(/1\.050 sản phẩm đang bán/)).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Giày A/ })).toBeInTheDocument();
     expect(getPendingReviews).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('link', { name: /chờ đánh giá/ })).not.toBeInTheDocument();
     unmount();
 
     renderWithContext(<HomePage />);
-    expect(await screen.findByText(/1\.050 sản phẩm đang bán/)).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Giày A/ })).toBeInTheDocument();
     expect(getPendingReviews).toHaveBeenCalledTimes(1);
   });
 
-  it('các bước giải thích cách gợi ý được đánh số', () => {
+  it('lời mời khảo sát, cam kết giao hàng, các bước gợi ý được đánh số', () => {
     renderWithContext(<HomePage />);
-    const steps = screen.getByRole('heading', {
-      name: 'Càng mua sắm, gợi ý càng đúng ý bạn',
-    }).parentElement;
-    expect(within(steps).getByText('02')).toBeInTheDocument();
-    expect(within(steps).getByRole('link', { name: 'Làm khảo sát sở thích' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Tìm đúng gu của bạn/ })).toHaveAttribute(
       'href',
       '/survey'
     );
+    expect(screen.getByText(/Đồng giá 30\.000/)).toBeInTheDocument();
+    expect(screen.getByText(/Đơn từ 500\.000/)).toBeInTheDocument();
+    const steps = screen
+      .getByRole('heading', { name: 'Gợi ý hoạt động thế nào?' })
+      .closest('section');
+    expect(within(steps).getByText('02')).toBeInTheDocument();
   });
 
-  it('quản trị viên có lối vào trang quản trị; chưa có sản phẩm thì hiện khung trống', async () => {
+  it('quản trị viên có lối vào trang quản trị; chưa có danh mục, sản phẩm thì ẩn hoặc báo trống', async () => {
     vi.mocked(productApi.searchProducts).mockResolvedValue({
       content: [],
       page: 0,
@@ -148,15 +183,16 @@ describe('HomePage', () => {
       totalElements: 0,
     });
     vi.mocked(catalogApi.getCategories).mockResolvedValue([]);
-    const { container } = renderWithContext(<HomePage />, {
-      auth: authValue({ user: users.ADMIN }),
-    });
+    renderWithContext(<HomePage />, { auth: authValue({ user: users.ADMIN }) });
     expect(screen.getByRole('link', { name: 'Vào trang quản trị' })).toHaveAttribute(
       'href',
       '/admin'
     );
-    expect(await screen.findByText(/Cửa hàng ghi nhận/)).not.toHaveTextContent('sản phẩm đang bán');
-    expect(container.querySelector('.hero-collage.is-empty')).not.toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Mua theo nhóm' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Chưa có sản phẩm nào.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Khám phá danh mục' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Khám phá bộ sưu tập' })).toHaveAttribute(
+      'href',
+      '/products'
+    );
   });
 });

@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import WishlistButton from '../../src/components/WishlistButton';
+import WishlistProvider from '../../src/context/WishlistProvider';
 import { rememberWish } from '../../src/services/pendingWish';
 import { addToWishlist, getWishlistIds, removeFromWishlist } from '../../src/services/wishlistApi';
 import { authValue, renderWithContext, users } from '../renderWithContext';
@@ -9,10 +10,12 @@ import { authValue, renderWithContext, users } from '../renderWithContext';
 vi.mock('../../src/services/wishlistApi');
 
 function renderButton(user = users.CUSTOMER) {
-  return renderWithContext(<WishlistButton productId={3} />, {
-    auth: authValue({ user }),
-    path: '/products/3',
-  });
+  return renderWithContext(
+    <WishlistProvider>
+      <WishlistButton productId={3} />
+    </WishlistProvider>,
+    { auth: authValue({ user }), path: '/products/3' }
+  );
 }
 
 describe('WishlistButton', () => {
@@ -78,11 +81,9 @@ describe('WishlistButton', () => {
     expect(addToWishlist).toHaveBeenCalledTimes(1);
   });
 
-  it('quay lại trang mà chưa đăng nhập, hoặc mở sản phẩm khác, thì bỏ lần bấm trước', async () => {
+  it('rời trang đăng nhập mà chưa đăng nhập thì bỏ lần bấm trước', async () => {
     rememberWish(3);
     renderButton(null).unmount();
-    renderButton().unmount();
-    rememberWish(9);
     renderButton();
     await waitFor(() => expect(screen.getByRole('button')).toBeEnabled());
     expect(addToWishlist).not.toHaveBeenCalled();

@@ -9,8 +9,11 @@ import { groupCategories } from '../services/categoryGroups';
 import { formatPrice } from '../services/format';
 import { productsPath } from '../services/productQuery';
 import { returnState } from '../services/returnPath';
+import { FREE_SHIPPING_FROM } from '../services/shipping';
+import AccountMenu from './AccountMenu';
 import CategoryMenu from './CategoryMenu';
 import Icon from './Icon';
+import PromoBar from './PromoBar';
 import SearchBox from './SearchBox';
 import SurveyNotice from './SurveyNotice';
 
@@ -18,11 +21,19 @@ import SurveyNotice from './SurveyNotice';
 // thao tác chính (chi tiết, giỏ, thanh toán) để thông báo không đè lên nút.
 const SURVEY_NOTICE_PATHS = new Set(['/', '/products']);
 
-/** Đơn từ mức này được miễn phí vận chuyển (BR-35, OrderService.shippingFeeFor). */
-const FREE_SHIPPING_FROM = 500000;
+// Nút ✕ trên dải thông báo ẩn dải trong phiên này; đóng trình duyệt mở lại thì hiện lại.
+const PROMO_KEY = 'fashionshop.promo-hidden';
+
+function isPromoHidden() {
+  try {
+    return sessionStorage.getItem(PROMO_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 /**
- * Khung chung của mọi trang: dải thông tin trên cùng, thanh chính (logo, ô tìm, lối tắt tài
+ * Khung chung của mọi trang: dải thông báo ẩn được, thanh chính (logo, ô tìm, lối tắt tài
  * khoản, giỏ hàng), hàng menu danh mục, nội dung trang (hiện dần mỗi lần chuyển trang) và chân
  * trang. Màn hình hẹp thì menu thu vào ngăn kéo mở bằng nút ☰.
  */
@@ -35,6 +46,7 @@ function Layout() {
   const [drawerFor, setDrawerFor] = useState(null);
   const drawerOpen = drawerFor === location.key;
   const drawerId = useId();
+  const [promoHidden, setPromoHidden] = useState(isPromoHidden);
   usePressRipple();
 
   // BrowserRouter không tự cuộn khi chuyển trang (ScrollRestoration cần data router): sang trang
@@ -42,6 +54,15 @@ function Layout() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
+
+  const hidePromo = () => {
+    setPromoHidden(true);
+    try {
+      sessionStorage.setItem(PROMO_KEY, '1');
+    } catch {
+      /* sessionStorage bị chặn: chỉ ẩn đến lần tải trang sau. */
+    }
+  };
 
   const handleLogout = () => {
     setDrawerFor(null);
@@ -53,26 +74,12 @@ function Layout() {
   const transitionKey = pathname.startsWith('/admin') ? '/admin' : pathname;
 
   return (
-    <div className="app">
+    <div className={promoHidden ? 'app is-promo-hidden' : 'app'}>
       <a href="#noi-dung" className="skip-link">
         Bỏ qua menu
       </a>
       <header className="site-header">
-        <div className="utility-bar">
-          <div className="container utility-inner">
-            <p>Miễn phí giao hàng cho đơn từ {formatPrice(FREE_SHIPPING_FROM)}</p>
-            {user && (
-              <div className="utility-account">
-                <span className="topbar-greeting">Xin chào, {user.fullName}</span>
-                <Link to="/profile">Hồ sơ</Link>
-                {user.role === 'CUSTOMER' && <Link to="/addresses">Sổ địa chỉ</Link>}
-                <button type="button" className="btn-link" onClick={handleLogout}>
-                  Đăng xuất
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        {!promoHidden && <PromoBar freeShippingFrom={FREE_SHIPPING_FROM} onHide={hidePromo} />}
         <div className="container masthead">
           <button
             type="button"
@@ -85,13 +92,11 @@ function Layout() {
             <span className="visually-hidden">{drawerOpen ? 'Đóng menu' : 'Mở menu'}</span>
           </button>
           <Link to="/" className="brand">
-            <span className="brand-mark" aria-hidden="true">
-              F
-            </span>
+            <img className="brand-mark" src="/favicon.png" alt="" width={40} height={40} />
             Fashion Shop
           </Link>
           <SearchBox />
-          <HeaderActions user={user} />
+          <HeaderActions user={user} onLogout={handleLogout} />
         </div>
         <CategoryMenu />
       </header>
@@ -116,7 +121,6 @@ function Layout() {
   );
 }
 
-/** Lối tắt bên phải thanh chính: theo vai trò, kèm giỏ hàng (có số lượng) và nút đăng nhập. */
 // Bấm "Đăng nhập", "Đăng ký" ở đầu trang thì đăng nhập xong quay lại đúng trang đang xem, không về
 // trang chủ (trang đăng nhập, đăng ký thì không có gì để quay lại).
 function useLoginState() {
@@ -124,23 +128,21 @@ function useLoginState() {
   return returnState(`${pathname}${search}${hash}`);
 }
 
-function HeaderActions({ user }) {
+/** Lối tắt bên phải thanh chính: theo vai trò, kèm giỏ hàng (có số lượng) và nút đăng nhập. */
+function HeaderActions({ user, onLogout }) {
   const loginState = useLoginState();
   const { mode: cartMode, count: cartCount } = useCart();
   return (
     <nav className="header-actions" aria-label="Tài khoản">
+      {user && <AccountMenu user={user} onLogout={onLogout} />}
       {user?.role === 'ADMIN' && (
         <NavLink to="/admin" className="icon-link">
-          <Icon name="user" />
+          <Icon name="gauge" />
           <span className="icon-link-label">Quản trị</span>
         </NavLink>
       )}
       {user?.role === 'CUSTOMER' && (
         <>
-          <NavLink to="/offers" className="icon-link">
-            <Icon name="ticket" />
-            <span className="icon-link-label">Ưu đãi</span>
-          </NavLink>
           <NavLink to="/wishlist" className="icon-link">
             <Icon name="heart" />
             <span className="icon-link-label">Yêu thích</span>
@@ -150,18 +152,6 @@ function HeaderActions({ user }) {
             <span className="icon-link-label">Đơn hàng</span>
           </NavLink>
         </>
-      )}
-      {cartMode !== 'none' && (
-        <NavLink to="/cart" className="icon-link cart-link">
-          <Icon name="bag" />
-          <span className="icon-link-label">Giỏ hàng</span>
-          {cartCount > 0 && (
-            // key đổi theo số lượng: thêm hàng là badge được vẽ lại và "nảy" lên 1 lần.
-            <span key={cartCount} className="cart-badge" aria-label={`${cartCount} sản phẩm`}>
-              {cartCount > 99 ? '99+' : cartCount}
-            </span>
-          )}
-        </NavLink>
       )}
       {!user && (
         <>
@@ -173,6 +163,18 @@ function HeaderActions({ user }) {
             Đăng ký
           </NavLink>
         </>
+      )}
+      {cartMode !== 'none' && (
+        <NavLink to="/cart" className="icon-link cart-link">
+          <Icon name="cart" />
+          <span className="icon-link-label">Giỏ hàng</span>
+          {cartCount > 0 && (
+            // key đổi theo số lượng: thêm hàng là badge được vẽ lại và "nảy" lên 1 lần.
+            <span key={cartCount} className="cart-badge" aria-label={`${cartCount} sản phẩm`}>
+              {cartCount > 99 ? '99+' : cartCount}
+            </span>
+          )}
+        </NavLink>
       )}
     </nav>
   );
@@ -240,7 +242,7 @@ function MobileDrawer({ id, open, user, onClose, onLogout }) {
   );
 }
 
-// Chữ trong ngăn kéo cố ý khác dải trên cùng ("Xin chào, ..."): ngăn kéo luôn nằm trong trang,
+// Chữ trong ngăn kéo cố ý khác thanh trên cùng ("Xin chào, ..."): ngăn kéo luôn nằm trong trang,
 // trùng chữ thì test E2E tìm theo chữ sẽ thấy 2 chỗ.
 function DrawerAccount({ user, onLogout }) {
   const loginState = useLoginState();
@@ -301,14 +303,20 @@ function SiteFooter() {
     <footer className="site-footer">
       <div className="container footer-grid">
         <div className="footer-brand">
-          <p className="brand">Fashion Shop</p>
-          <p>Quần áo, giày, túi và phụ kiện, kèm gợi ý sản phẩm theo đúng sở thích của bạn.</p>
+          <p className="brand">
+            <img className="brand-mark" src="/favicon.png" alt="" width={40} height={40} />
+            Fashion Shop
+          </p>
+          <p>Thời trang cho mọi phong cách</p>
         </div>
         <div>
           <h2 className="footer-title">Mua sắm</h2>
           <ul>
             <li>
               <Link to="/products">Xem mọi sản phẩm</Link>
+            </li>
+            <li>
+              <Link to={productsPath({ sort: 'NEWEST' })}>Hàng mới về</Link>
             </li>
             <li>
               <Link to="/survey">Làm khảo sát sở thích</Link>
@@ -325,13 +333,14 @@ function SiteFooter() {
         <div>
           <h2 className="footer-title">Dự án</h2>
           <ul>
-            <li>Tiểu luận chuyên ngành, HCMUTE 2026</li>
+            <li>Tiểu luận chuyên ngành HCMUTE 2026</li>
             <li>
               <Link to="/health">Kiểm tra kết nối backend</Link>
             </li>
           </ul>
         </div>
       </div>
+      <p className="container footer-copyright">© 2026 Fashion Shop</p>
     </footer>
   );
 }

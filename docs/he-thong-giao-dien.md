@@ -4,30 +4,31 @@ Giao diện frontend không dùng thư viện UI. Toàn bộ màu, chữ, bo gó
 khai bằng biến CSS (design token) ở `:root` đầu `frontend/src/index.css`. Đổi giao diện là đổi
 biến, không sửa từng quy tắc.
 
-Hướng thiết kế: **Bento** (Mạnh chọn ngày 10/12/2026 trong 3 hướng mẫu, thay hướng "thanh lịch xanh
-rêu" của 31/10). Nền xám lạnh, nội dung đặt trong các khối trắng bo góc lớn xếp như hộp bento,
-tiêu đề chữ không chân đậm. Màu theo quy tắc "1 màu chính, 1 màu nhấn": chàm cho mọi thao tác và
-cho khối gợi ý học máy, san hô chỉ dành cho thứ cần nổi (nhãn "Mới", số trên giỏ hàng, ưu đãi, số
-thứ tự); còn lại là trắng, xám và chữ mực.
+Hướng thiết kế: **Tím** (23/12/2026, theo ảnh mẫu ở `docs/plan-giao-dien-trang-chu.md`, thay hướng
+"Bento" ngày 10/12). Nền trắng ngả tím, khối trắng bo góc vừa, tiêu đề chữ không chân đậm. Màu theo
+quy tắc "1 màu chính, 1 màu nhấn": tím chàm cho mọi thao tác và cho khối gợi ý học máy, hồng đỏ chỉ
+dành cho thứ cần nổi (nhãn "Mới", số trên giỏ hàng, trái tim đang chọn, ưu đãi); còn lại là trắng,
+xám tím, chữ tím than và nền be ấm cho bộ sưu tập Thu Đông.
 
 ## Màu
 
 | Biến | Giá trị | Dùng cho |
 | --- | --- | --- |
-| `--bg` | `#f3f3f7` | Nền trang (xám lạnh) |
+| `--bg` | `#faf9ff` | Nền trang (trắng ngả tím) |
 | `--surface` | `#ffffff` | Khối, thẻ, bảng, ô nhập |
-| `--surface-muted` | `#eeeef4` | Nền ảnh sản phẩm, tiêu đề bảng |
-| `--text` | `#17172b` | Chữ chính (mực tím than), cũng là màu giá tiền (`--price`) |
-| `--muted` | `#5c5c72` | Chữ phụ |
-| `--border` | `#e2e2eb` | Viền |
-| `--primary` | `#4338ca` | Nút chính, liên kết, ô mở đầu trang chủ (chàm) |
-| `--primary-hover` | `#3730a3` | Nút chính khi rê chuột |
-| `--primary-soft` | `#e7e9ff` | Nền khối gợi ý riêng (`.personal-block`), mục menu đang chọn, lý do gợi ý |
-| `--accent` | `#f25f3a` | Điểm nhấn san hô: nhãn "Mới", số trên giỏ hàng, số bước; chữ trên nền này luôn là `--text` (trắng chỉ đạt 3:1) |
-| `--accent-soft`, `--accent-text` | `#fff0eb`, `#c2410c` | Nền dải ưu đãi, liên kết "Khảo sát sở thích"; chữ nhỏ màu san hô (đạt 4,5:1) |
+| `--surface-muted` | `#f2f0fa` | Nền ảnh sản phẩm, tiêu đề bảng, nút hết hàng |
+| `--text` | `#17143a` | Chữ chính (tím than), cũng là màu giá tiền (`--price`) |
+| `--muted` | `#5d5a78` | Chữ phụ |
+| `--border` | `#e5e2f2` | Viền |
+| `--primary` | `#4c35d0` | Nút chính, liên kết, ô mở đầu trang chủ (tím chàm) |
+| `--primary-hover` | `#3c28ab` | Nút chính khi rê chuột |
+| `--primary-soft` | `#ece9ff` | Khối gợi ý riêng (`.personal-block`), nút "Thêm vào giỏ", mục đang chọn, lý do gợi ý |
+| `--accent`, `--on-accent` | `#e11d48`, `#ffffff` | Điểm nhấn hồng đỏ: nhãn "Mới", số trên giỏ hàng, tim đang chọn; chữ trên nền này |
+| `--accent-soft`, `--accent-text` | `#fff0f3`, `#be123c` | Nền dải ưu đãi, liên kết "Khảo sát sở thích"; chữ nhỏ màu nhấn (đạt 4,5:1) |
+| `--warm`, `--warm-strong` | `#f3e9dc`, `#e0c7a3` | Be ấm: ô Thu Đông, nơ hộp quà |
 | `--star` | `#f59e0b` | Sao đánh giá |
-| `--deep` | `#1e1b4b` | Dải trên cùng, khối "Cách gợi ý hoạt động", chân trang, menu quản trị (chàm đậm) |
-| `--on-deep`, `--on-deep-muted` | `#eef0ff`, `#b4b6e4` | Chữ trên nền chàm đậm |
+| `--deep` | `#1a1446` | Đầu dải thông báo, chân trang, menu quản trị (tím than) |
+| `--on-deep`, `--on-deep-muted` | `#f1efff`, `#bab4e6` | Chữ trên nền tím than |
 | `--danger`, `--success-*`, `--error-*`, `--warning-*` | | Thông báo lỗi, thành công, cảnh báo |
 
 ## Chữ
@@ -38,35 +39,43 @@ thứ tự); còn lại là trắng, xám và chữ mực.
 - Cả 2 tự lưu trữ qua gói `@fontsource/plus-jakarta-sans`, `@fontsource/be-vietnam-pro` (import
   trong `main.jsx`), không gọi Google Fonts.
 - Cỡ chữ nền 15px, dòng 1.6. Nhãn nhỏ phía trên tiêu đề dùng lớp `.eyebrow` (chữ hoa, giãn chữ,
-  màu chàm).
+  màu tím).
 
 ## Bo góc, đổ bóng
 
-`--radius` 22px (thẻ, khối), `--radius-lg` 32px (khối lớn: ô mở đầu, khối gợi ý, chân trang),
-`--radius-sm` 12px (ô nhập), `--radius-pill` (nút, nhãn, mục menu). Thẻ không viền, chỉ đổ bóng
+`--radius` 14px (thẻ, khối), `--radius-lg` 20px (khối lớn: ô mở đầu, khối gợi ý, chân trang),
+`--radius-sm` 10px (ô nhập), `--radius-pill` (nút, nhãn, mục menu). Thẻ không viền, chỉ đổ bóng
 nhạt: `--shadow-soft` cho khối đứng yên, `--shadow-card` cho thẻ khi rê chuột.
 
 ## Bố cục
 
-- **Thanh trên cùng** (`components/Layout.jsx`, dính trên đầu khi cuộn): dải chàm đậm (miễn phí giao
-  hàng từ 500.000 ₫, lời chào, sổ địa chỉ, đăng xuất), thanh chính (logo, ô tìm, lối tắt Yêu
-  thích, Đơn hàng, Giỏ hàng hoặc Quản trị, Đăng nhập), hàng menu danh mục.
-- **Menu danh mục** (`components/CategoryMenu.jsx`): danh mục gom thành 5 nhóm theo từ đầu tên
-  (`services/categoryGroups.js`: Giày, Dép & sandal, Túi & ví, Balo & vali, Phụ kiện). Rê chuột
-  hoặc bấm nhóm để mở bảng danh mục con; Esc, bấm ra ngoài, chuyển trang thì đóng. Thêm danh mục có
-  từ đầu mới thì thêm vào `CATEGORY_GROUPS`, không thì vào nhóm Phụ kiện.
+- **Thanh trên cùng** (`components/Layout.jsx`, dính trên đầu khi cuộn): dải thông báo miễn phí vận
+  chuyển (`PromoBar.jsx`, nút ✕ ẩn trong phiên), thanh chính (logo, ô tìm, "Xin chào, <tên>", Yêu
+  thích, Đơn hàng, Giỏ hàng hoặc Quản trị, Đăng nhập), hàng menu danh mục. Bấm lời chào thì mở bảng
+  Hồ sơ, Ưu đãi, Sổ địa chỉ, Đăng xuất (`AccountMenu.jsx`). Từ 961 đến 1160px, khi đã đăng nhập, các
+  lối tắt chỉ còn biểu tượng. Ẩn dải thông báo thì `--header-height` giảm 36px (`.is-promo-hidden`).
+- **Menu danh mục** (`components/CategoryMenu.jsx`): danh mục gom thành 9 nhóm theo từ đầu tên
+  (`services/categoryGroups.js`); nhóm đồ lót, đồ bơi, đồ ngủ nằm trong nút "Thêm",
+  liên kết "Khảo sát sở thích" luôn hiện ở cuối hàng. Rê chuột hoặc bấm nhóm để mở bảng danh mục con; Esc, bấm ra ngoài, chuyển trang thì đóng.
+  Thêm danh mục có từ đầu mới thì thêm vào `CATEGORY_GROUPS`, không thì vào nhóm Phụ kiện.
 - **Màn hình dưới 960px**: menu danh mục và lối tắt tài khoản thu vào ngăn kéo trượt từ trái, mở
-  bằng nút ☰; ô tìm xuống dòng riêng; chỉ còn biểu tượng giỏ hàng.
-- **Chân trang**: chàm đậm, bo 2 góc trên, 4 cột (giới thiệu, mua sắm, giao hàng và thanh toán, dự án). Tên liên
-  kết ở đây cố ý khác các liên kết trên thanh trên cùng để test E2E tìm theo tên không bị trùng.
-- **Trang chủ**: phần mở đầu dạng bento (ô chàm lớn chứa lời giới thiệu, 3 ô sản phẩm bán chạy nhất,
-  ô thứ nhất cao gấp đôi), dải ưu đãi, khối "Vì bạn vừa xem" và "Gợi ý cho bạn" trên nền chàm nhạt
-  (`.personal-block`, để phần học máy nổi nhất trang), thẻ nhóm danh mục, sản phẩm bán chạy, 3 bước
-  giải thích cách gợi ý hoạt động trên nền chàm đậm (`#cach-goi-y`).
+  bằng nút ☰; ô tìm xuống dòng riêng; trên thanh chỉ còn biểu tượng giỏ hàng.
+- **Chân trang**: tím than, bo 2 góc trên, mảng cong tím ở góc phải, 4 cột (giới thiệu, mua sắm, giao
+  hàng và thanh toán, dự án) và dòng bản quyền. Tên liên kết ở đây cố ý khác các liên kết trên thanh
+  trên cùng để test E2E tìm theo tên không bị trùng.
+- **Thẻ sản phẩm** (`components/ProductCard.jsx`): ảnh và chữ là 1 liên kết; nút trái tim và nút "Thêm
+  vào giỏ" nằm cạnh, không lồng trong liên kết. "Thêm vào giỏ" mở hộp chọn phân loại
+  (`QuickAddDialog.jsx`), với sản phẩm gợi ý thì ghi 1 lượt bấm. Quản trị viên không thấy 2 nút.
+- **Trang chủ** (`pages/HomePage.jsx`): phần mở đầu (`HomeHero.jsx`: ô tím lớn có 1 bộ đồ, 2 ô nhỏ),
+  dải ưu đãi, dải nhắc đánh giá, hàng 7 thẻ danh mục (mở cả nhóm: `categoryId=1,2,3`), khối "Vì bạn
+  vừa xem" và "Gợi ý cho bạn" trên nền tím nhạt (`.personal-block`, phần học máy), sản phẩm nổi bật
+  đổi danh sách bằng 3 nút (`FeaturedProducts.jsx`), lời mời khảo sát và 3 cam kết, bộ sưu tập (dẫn tới
+  danh sách theo danh mục), 3 bước cách gợi ý hoạt động. Khối 1 hàng 5 thẻ dùng lớp `.five-up`. Ảnh ở
+  `public/anh-trang-chu/`, nguồn và cách dựng ở `data/anh-trang-chu/`.
 - **Danh sách sản phẩm, chi tiết, giỏ hàng**: bảng lọc, ảnh sản phẩm và khối tạm tính đứng yên khi
   cuộn trên màn hình rộng (`position: sticky`, cách đầu trang `--header-height`).
 - **Quản trị** (`components/AdminLayout.jsx`, danh sách mục ở `services/adminMenu.js`): menu bên
-  trái nền chàm đậm, mỗi nhóm (Cửa hàng, Bán hàng, Khách hàng) là 1 khối có viền, tiêu đề san hô;
+  trái nền tím than, mỗi nhóm (Cửa hàng, Bán hàng, Khách hàng) là 1 khối có viền, tiêu đề màu nhấn;
   mỗi mục có biểu tượng và 1 dòng mô tả, tên mục không trùng tên nhóm. Trên nội dung có dòng vị
   trí "nhóm › mục". Màn hình dưới 720px: menu nằm trên nội dung, ẩn dòng mô tả.
 
@@ -75,11 +84,11 @@ nhạt: `--shadow-soft` cho khối đứng yên, `--shadow-card` cho thẻ khi r
 | Hiệu ứng | Ở đâu |
 | --- | --- |
 | Nội dung trang hiện dần, trượt nhẹ lên khi chuyển trang | `.page-transition` trong `Layout` (theo đường dẫn); trang quản trị chỉ làm cho phần nội dung, menu đứng yên |
-| Gợn sóng tại điểm bấm | `hooks/usePressRipple.js`: 1 bộ lắng nghe chung cho `.btn`, `.chip`, `.icon-link`, `.product-card`, `.category-menu-link` |
+| Gợn sóng tại điểm bấm | `hooks/usePressRipple.js`: 1 bộ lắng nghe chung cho `.btn`, `.chip`, `.icon-link`, `.product-card-link`, `.category-menu-link` |
 | Nút lún nhẹ khi bấm, mũi tên trong nút chính nhích sang phải khi rê chuột | `.btn:active`, `.btn-primary .icon` |
 | Thẻ sản phẩm nhấc lên, ảnh phóng nhẹ khi rê chuột; thẻ trong lưới hiện lần lượt | `.product-card`, `.product-grid > li` |
 | Khối trang chủ hiện dần khi cuộn tới | `components/Reveal.jsx` (IntersectionObserver; không có thì hiện ngay) |
-| Bảng danh mục trượt xuống, mục menu hiện nền viên thuốc chàm nhạt | `.category-panel`, `.category-menu-link` |
+| Bảng danh mục trượt xuống, mục menu hiện nền viên thuốc tím nhạt | `.category-panel`, `.category-menu-link` |
 | Số trên giỏ hàng nảy lên khi thêm hàng, trái tim "Yêu thích" đập 1 nhịp | `.cart-badge` (vẽ lại theo `key`), `.wishlist-btn.is-liked` |
 
 Người dùng bật "giảm chuyển động" trong hệ điều hành (`prefers-reduced-motion`) thì mọi hiệu ứng
@@ -87,9 +96,11 @@ tắt, khối hiện dần hiện ngay, không vẽ gợn sóng.
 
 ## Biểu tượng
 
-`components/Icon.jsx`: vài biểu tượng nét mảnh vẽ bằng SVG (giỏ, tim, hóa đơn, người, menu, đóng,
-mũi tên, mũi tên xuống). Biểu tượng luôn đi kèm chữ (hiện, hoặc ẩn cho trình đọc màn hình trên màn
+`components/Icon.jsx`: các biểu tượng nét mảnh vẽ bằng SVG (danh sách ở đầu file). Biểu tượng luôn đi kèm chữ (hiện, hoặc ẩn cho trình đọc màn hình trên màn
 hình hẹp), nên tự nó `aria-hidden`.
+
+Logo trước chữ "Fashion Shop" (thanh trên cùng, chân trang) và biểu tượng trên tab trình duyệt dùng
+chung ảnh `frontend/public/favicon.png`.
 
 ## Khi thêm giao diện mới
 

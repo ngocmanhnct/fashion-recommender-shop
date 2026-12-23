@@ -2,10 +2,12 @@ import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RecommendationGrid from '../../src/components/RecommendationGrid';
+import { getProduct } from '../../src/services/productApi';
 import { logRecommendationEvent } from '../../src/services/recommendationApi';
 import { authValue, renderWithContext, users } from '../renderWithContext';
 
 vi.mock('../../src/services/recommendationApi');
+vi.mock('../../src/services/productApi');
 
 function product(id, extra = {}) {
   return {
@@ -44,6 +46,17 @@ describe('RecommendationGrid', () => {
       expect(logRecommendationEvent).toHaveBeenCalledTimes(2);
       expect(logRecommendationEvent).toHaveBeenLastCalledWith('CLICKED', 'HOME', [
         { productId: 2, source: 'POPULAR', rank: 2 },
+      ]);
+    });
+
+    it('mở hộp thêm vào giỏ cũng là 1 lượt bấm; bấm tim thì không', async () => {
+      vi.mocked(getProduct).mockReturnValue(new Promise(() => {}));
+      renderGrid();
+      await userEvent.click(screen.getByRole('button', { name: /^Lưu Sản phẩm 1/ }));
+      expect(logRecommendationEvent).toHaveBeenCalledTimes(1);
+      await userEvent.click(screen.getByRole('button', { name: /^Thêm vào giỏ: Sản phẩm 1/ }));
+      expect(logRecommendationEvent).toHaveBeenLastCalledWith('CLICKED', 'HOME', [
+        { productId: 1, source: 'BEHAVIOR', rank: 1 },
       ]);
     });
 

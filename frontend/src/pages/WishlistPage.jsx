@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import ProductCard from '../components/ProductCard';
 import { useApiData } from '../hooks/useApiData';
+import { useWishlist } from '../hooks/useWishlist';
 import { getErrorMessage } from '../services/errorMessage';
-import { getWishlist, removeFromWishlist } from '../services/wishlistApi';
+import { getWishlist } from '../services/wishlistApi';
 
 /**
  * Trang "Yêu thích" (US-14): các sản phẩm khách hàng đã lưu, thêm sau đứng trước, mỗi sản phẩm có
@@ -12,6 +13,7 @@ import { getWishlist, removeFromWishlist } from '../services/wishlistApi';
  */
 function WishlistPage() {
   const { data, error, loading, reload } = useApiData('wishlist', getWishlist);
+  const { setLiked } = useWishlist();
   // Mã các sản phẩm vừa bỏ khỏi danh sách, ẩn ngay không cần tải lại.
   const [removed, setRemoved] = useState(() => new Set());
   const [removeError, setRemoveError] = useState('');
@@ -19,7 +21,7 @@ function WishlistPage() {
   const remove = async (productId) => {
     setRemoveError('');
     try {
-      await removeFromWishlist(productId);
+      await setLiked(productId, false);
       setRemoved((prev) => new Set(prev).add(productId));
     } catch (err) {
       setRemoveError(getErrorMessage(err, 'Không bỏ được sản phẩm khỏi danh sách yêu thích'));
@@ -60,7 +62,7 @@ function WishlistContent({ items, loading, error, onRetry, onRemove }) {
   if (items.length === 0) {
     return (
       <div className="empty-state">
-        <p>Bạn chưa lưu sản phẩm nào. Bấm "Yêu thích" ở trang sản phẩm để xem lại sau.</p>
+        <p>Bạn chưa lưu sản phẩm nào. Bấm hình trái tim trên sản phẩm để xem lại sau.</p>
         <Link to="/products" className="btn btn-primary">
           Xem sản phẩm
         </Link>
@@ -72,7 +74,7 @@ function WishlistContent({ items, loading, error, onRetry, onRemove }) {
       <ul className="product-grid">
         {items.map(({ product }) => (
           <li key={product.id} className="wishlist-item">
-            <ProductCard product={product} />
+            <ProductCard product={product} showWish={false} />
             <button
               type="button"
               className="btn-link small"

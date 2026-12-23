@@ -1,4 +1,4 @@
-// Ảnh đại diện cho các thẻ "Mua theo nhóm" ở trang chủ: mỗi nhóm 3 ảnh sản phẩm H&M thật (thư mục
+// Ảnh đại diện cho các thẻ "Khám phá danh mục" ở trang chủ: mỗi nhóm 3 ảnh sản phẩm H&M thật (thư mục
 // public/anh-hm/, xem data/hm/README.md), chọn tay trong các sản phẩm bán chạy của nhóm sao cho đủ
 // màu và kiểu dáng (ảnh H&M phần lớn là đồ đen, 3 món đen cạnh nhau trông như 1 khối). Ảnh đầu là ảnh
 // lớn. Đổi ảnh thì chọn mã sản phẩm (article_id 10 chữ số) có tệp trong public/anh-hm/.

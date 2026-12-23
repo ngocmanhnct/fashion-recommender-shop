@@ -8,6 +8,8 @@ export const DEFAULT_SORT = 'POPULAR';
 export const PAGE_SIZE = 20;
 export const MAX_KEYWORD_LENGTH = 100;
 const MAX_PAGE = 10000;
+// Khớp MAX_CATEGORY_IDS của backend.
+const MAX_CATEGORY_IDS = 50;
 
 export const SORT_OPTIONS = [
   { value: 'POPULAR', label: 'Phổ biến' },
@@ -49,6 +51,21 @@ function parseId(value) {
   return value !== null && ID_PATTERN.test(value) ? value : '';
 }
 
+/**
+ * Lọc danh mục: 1 mã ("3") hoặc cả nhóm ("3,5,8"). Trả về dạng chuẩn (bỏ trùng, tăng dần) để cùng 1
+ * nhóm luôn ra cùng 1 chuỗi; có mã sai thì bỏ cả bộ lọc.
+ */
+function parseCategoryIds(value) {
+  const ids = (value ?? '').split(',');
+  if (ids.length > MAX_CATEGORY_IDS || !ids.every((id) => ID_PATTERN.test(id))) return '';
+  return joinIds(ids);
+}
+
+/** Nối các mã thành giá trị lọc danh mục dạng chuẩn. */
+export function joinIds(ids) {
+  return [...new Set(ids.map(String))].sort((a, b) => Number(a) - Number(b)).join(',');
+}
+
 function parsePrice(value) {
   return value !== null && PRICE_PATTERN.test(value) ? Number(value) : null;
 }
@@ -67,7 +84,7 @@ export function parseProductQuery(searchParams) {
   }
   return {
     keyword: keyword.length <= MAX_KEYWORD_LENGTH ? keyword : '',
-    categoryId: parseId(searchParams.get('categoryId')),
+    categoryId: parseCategoryIds(searchParams.get('categoryId')),
     brandId: parseId(searchParams.get('brandId')),
     minPrice,
     maxPrice,

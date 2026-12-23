@@ -1,6 +1,8 @@
 // Gom danh mục thành vài nhóm lớn cho menu "Danh mục" và trang chủ. Danh mục chỉ có tên (không có
 // cấp cha con trong CSDL), nên nhóm theo từ đầu tên; danh mục không khớp nhóm nào vào "Phụ kiện".
 
+import { joinIds } from './productQuery';
+
 /** Nhóm theo thứ tự hiện trên menu; mỗi nhóm khớp danh mục có tên bắt đầu bằng 1 trong các từ. */
 export const CATEGORY_GROUPS = [
   { key: 'ao', name: 'Áo', prefixes: ['áo'] },
@@ -27,6 +29,11 @@ export function groupKeyOf(categoryName) {
   const firstWord = name.split(/[\s,]+/)[0];
   const group = CATEGORY_GROUPS.find((g) => g.prefixes.includes(firstWord));
   return group ? group.key : FALLBACK_KEY;
+}
+
+/** Giá trị lọc danh mục (productQuery) lấy mọi danh mục của 1 nhóm. */
+export function groupCategoryId(group) {
+  return joinIds(group.categories.map((category) => category.id));
 }
 
 /**

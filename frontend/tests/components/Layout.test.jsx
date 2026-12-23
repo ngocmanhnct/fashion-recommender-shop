@@ -15,10 +15,12 @@ const categoryMenu = () => screen.getByRole('navigation', { name: 'Danh mục s�
 
 describe('Layout', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     vi.mocked(catalogApi.getCategories).mockResolvedValue([
       { id: 1, name: 'Giày boots nam' },
       { id: 2, name: 'Giày tây nam' },
       { id: 3, name: 'Ví nữ' },
+      { id: 4, name: 'Đồ bơi nữ' },
     ]);
   });
 
@@ -71,9 +73,49 @@ describe('Layout', () => {
     );
     expect(within(header).queryByRole('link', { name: 'Đăng nhập' })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getAllByRole('button', { name: 'Đăng xuất' })[0]);
+    // Đăng xuất nằm trong bảng mở ra từ lời chào.
+    expect(within(header).queryByRole('button', { name: 'Đăng xuất' })).not.toBeInTheDocument();
+    await userEvent.click(within(header).getByRole('button', { name: 'Xin chào, Khách Thử' }));
+    await userEvent.click(within(header).getByRole('button', { name: 'Đăng xuất' }));
     expect(auth.logout).toHaveBeenCalled();
     expect(screen.getByTestId('location')).toHaveTextContent('/');
+  });
+
+  it('bảng tài khoản có hồ sơ, ưu đãi, sổ địa chỉ; Esc, bấm ra ngoài, chọn mục thì đóng', async () => {
+    renderLayout({
+      auth: authValue({ user: users.CUSTOMER }),
+      cart: cartValue({ mode: 'account' }),
+    });
+    const header = screen.getByRole('navigation', { name: 'Tài khoản' });
+    const toggle = within(header).getByRole('button', { name: /^Xin chào/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(within(header).getByRole('link', { name: 'Hồ sơ' })).toHaveAttribute('href', '/profile');
+    expect(within(header).getByRole('link', { name: 'Ưu đãi' })).toHaveAttribute('href', '/offers');
+
+    await userEvent.keyboard('{Escape}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
+
+    await userEvent.click(toggle);
+    fireEvent.pointerDown(document.body);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.click(toggle);
+    await userEvent.click(within(header).getByRole('link', { name: 'Sổ địa chỉ' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/addresses');
+  });
+
+  it('ẩn dải thông báo miễn phí vận chuyển thì vẫn ẩn khi mở lại trong cùng phiên', async () => {
+    const first = renderLayout();
+    expect(screen.getByText(/Miễn phí vận chuyển cho đơn/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Ẩn thông báo' }));
+    expect(screen.queryByText(/Miễn phí vận chuyển cho đơn/)).not.toBeInTheDocument();
+    first.unmount();
+    renderLayout();
+    expect(screen.queryByText(/Miễn phí vận chuyển cho đơn/)).not.toBeInTheDocument();
   });
 
   it('quản trị viên thấy lối vào trang quản trị, không có giỏ hàng', () => {
@@ -181,6 +223,23 @@ describe('Layout', () => {
     expect(shoes).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('nút "Thêm" chứa nhóm không đủ chỗ; liên kết khảo sát luôn hiện trên hàng menu', async () => {
+    renderLayout();
+    const menu = categoryMenu();
+    await within(menu).findByRole('button', { name: 'Giày' });
+    expect(
+      within(menu).queryByRole('button', { name: 'Đồ lót, đồ bơi, đồ ngủ' })
+    ).not.toBeInTheDocument();
+    expect(within(menu).getByRole('link', { name: 'Khảo sát sở thích' })).toBeVisible();
+    await userEvent.click(within(menu).getByRole('button', { name: 'Thêm' }));
+    expect(within(menu).getByRole('link', { name: 'Đồ bơi nữ' })).toHaveAttribute(
+      'href',
+      '/products?categoryId=4'
+    );
+    await userEvent.click(within(menu).getByRole('link', { name: 'Khảo sát sở thích' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/survey');
+  });
+
   it('bấm danh mục con thì đóng bảng và chuyển tới danh sách sản phẩm', async () => {
     renderLayout();
     const menu = categoryMenu();
@@ -189,9 +248,9 @@ describe('Layout', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/products?categoryId=3');
   });
 
-  it('bấm nút thì hiện vòng gợn sóng rồi tự xóa', () => {
+  it('bấm nút thì hiện vòng gợn sóng rồi tự xóa', async () => {
     renderLayout();
-    const button = screen.getByRole('button', { name: 'Tìm' });
+    const button = await screen.findByRole('button', { name: 'Thêm' });
     fireEvent.pointerDown(button, { button: 0, clientX: 10, clientY: 10 });
     const ripple = button.querySelector('.ripple');
     expect(ripple).not.toBeNull();
@@ -200,15 +259,15 @@ describe('Layout', () => {
 
     // Chuột phải, phần tử không có hiệu ứng: không vẽ gì.
     fireEvent.pointerDown(button, { button: 2 });
-    fireEvent.pointerDown(screen.getByText(/Miễn phí giao hàng cho đơn/), { button: 0 });
+    fireEvent.pointerDown(screen.getByText(/Miễn phí vận chuyển cho đơn/), { button: 0 });
     expect(document.querySelectorAll('.ripple')).toHaveLength(0);
   });
 
-  it('không vẽ gợn sóng khi người dùng bật giảm chuyển động', () => {
+  it('không vẽ gợn sóng khi người dùng bật giảm chuyển động', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     try {
       renderLayout();
-      fireEvent.pointerDown(screen.getByRole('button', { name: 'Tìm' }), { button: 0 });
+      fireEvent.pointerDown(await screen.findByRole('button', { name: 'Thêm' }), { button: 0 });
       expect(document.querySelectorAll('.ripple')).toHaveLength(0);
     } finally {
       vi.unstubAllGlobals();

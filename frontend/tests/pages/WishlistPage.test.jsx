@@ -1,8 +1,9 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import WishlistProvider from '../../src/context/WishlistProvider';
 import WishlistPage from '../../src/pages/WishlistPage';
-import { getWishlist, removeFromWishlist } from '../../src/services/wishlistApi';
+import { getWishlist, getWishlistIds, removeFromWishlist } from '../../src/services/wishlistApi';
 import { authValue, renderWithContext, users } from '../renderWithContext';
 
 vi.mock('../../src/services/wishlistApi');
@@ -13,14 +14,17 @@ const item = (id, name, inStock = true) => ({
 });
 
 function renderPage() {
-  return renderWithContext(<WishlistPage />, {
-    auth: authValue({ user: users.CUSTOMER }),
-    path: '/wishlist',
-  });
+  return renderWithContext(
+    <WishlistProvider>
+      <WishlistPage />
+    </WishlistProvider>,
+    { auth: authValue({ user: users.CUSTOMER }), path: '/wishlist' }
+  );
 }
 
 describe('WishlistPage', () => {
   beforeEach(() => {
+    getWishlistIds.mockResolvedValue([2, 5]);
     getWishlist.mockResolvedValue([item(2, 'Túi tote'), item(5, 'Ví da', false)]);
     removeFromWishlist.mockResolvedValue([5]);
   });

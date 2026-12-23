@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { vi } from 'vitest';
 import { AuthContext } from '../src/context/authContext';
 import { CartContext } from '../src/context/cartContext';
+import { WishlistContext } from '../src/context/wishlistContext';
 
 /** Giá trị giả của AuthContext: mặc định chưa đăng nhập. */
 export function authValue(overrides = {}) {
@@ -35,6 +36,18 @@ export function cartValue(overrides = {}) {
   };
 }
 
+/** Giá trị giả của WishlistContext: mặc định chưa thích sản phẩm nào. */
+export function wishlistValue(overrides = {}) {
+  return {
+    ids: [],
+    loadError: null,
+    reload: vi.fn(),
+    setLiked: vi.fn(() => Promise.resolve()),
+    pendingFailure: null,
+    ...overrides,
+  };
+}
+
 const CUSTOMER = { id: 7, email: 'khach@example.com', fullName: 'Khách Thử', role: 'CUSTOMER' };
 const ADMIN = { id: 1, email: 'admin@example.com', fullName: 'Quản Trị', role: 'ADMIN' };
 export const users = { CUSTOMER, ADMIN };
@@ -52,13 +65,20 @@ function LocationProbe() {
 }
 
 /**
- * Vẽ ui ở đường dẫn path (có thể kèm ?truy vấn, #neo) với AuthContext, CartContext giả và router trong
+ * Vẽ ui ở đường dẫn path (có thể kèm ?truy vấn, #neo) với AuthContext, CartContext, WishlistContext giả và router trong
  * bộ nhớ. route là mẫu đường dẫn của ui (vd '/products/:id'); mọi đường dẫn khác hiện
  * LocationProbe.
  */
 export function renderWithContext(
   ui,
-  { auth = authValue(), cart = cartValue(), path = '/', route = path.split(/[?#]/)[0], state } = {}
+  {
+    auth = authValue(),
+    cart = cartValue(),
+    wishlist = wishlistValue(),
+    path = '/',
+    route = path.split(/[?#]/)[0],
+    state,
+  } = {}
 ) {
   const [beforeHash, hash = ''] = path.split('#');
   const [pathname, search = ''] = beforeHash.split('?');
@@ -71,16 +91,18 @@ export function renderWithContext(
   const tree = (element) => (
     <AuthContext.Provider value={auth}>
       <CartContext.Provider value={cart}>
-        <MemoryRouter initialEntries={[entry]}>
-          <Routes>
-            <Route path={route} element={element} />
-            <Route path="*" element={<LocationProbe />} />
-          </Routes>
-        </MemoryRouter>
+        <WishlistContext.Provider value={wishlist}>
+          <MemoryRouter initialEntries={[entry]}>
+            <Routes>
+              <Route path={route} element={element} />
+              <Route path="*" element={<LocationProbe />} />
+            </Routes>
+          </MemoryRouter>
+        </WishlistContext.Provider>
       </CartContext.Provider>
     </AuthContext.Provider>
   );
   const result = render(tree(ui));
   // rerender giữ nguyên Context và router, chỉ thay ui.
-  return { ...result, rerender: (next) => result.rerender(tree(next)), auth, cart };
+  return { ...result, rerender: (next) => result.rerender(tree(next)), auth, cart, wishlist };
 }

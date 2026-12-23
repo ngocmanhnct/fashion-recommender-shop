@@ -46,7 +46,7 @@ Monorepo 3 service + 1 CSDL, chạy bằng Docker Compose trên 1 VPS. Từ 23/1
 
 - Vitest ở `frontend/tests/`, E2E Playwright ở `frontend/e2e/` (cách viết: `docs/coding-convention.md` Mục 2.5, 2.6). Chạy từ thư mục `frontend/`.
 - `VITE_API_BASE_URL` đóng cứng vào JS lúc build: đổi địa chỉ thì build lại image.
-- Giao diện "Bento" (`docs/he-thong-giao-dien.md`): dùng biến ở `:root` của `index.css`, không viết mã màu trực tiếp. Chữ trong ngăn kéo, chân trang không được trùng chữ trên thanh trên cùng (test E2E tìm theo chữ).
+- Giao diện tông tím (`docs/he-thong-giao-dien.md`): dùng biến ở `:root` của `index.css`, không viết mã màu trực tiếp. Chữ trong ngăn kéo, chân trang không được trùng chữ trên thanh trên cùng (test E2E tìm theo chữ).
 - Gợi ý luôn hiện qua `components/RecommendationGrid.jsx` để ghi lượt hiện, lượt bấm.
 - Chưa dùng `eslint-plugin-react` (chưa hỗ trợ ESLint 10); không ép cài bằng `--legacy-peer-deps`.
 - "Network Error" có thể là lỗi CORS hoặc backend không chạy: xem Console của trình duyệt. Origin được phép: `CORS_ALLOWED_ORIGINS`.
