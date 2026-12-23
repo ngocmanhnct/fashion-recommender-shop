@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import EmptyState from '../components/EmptyState';
 import Pagination from '../components/Pagination';
 import ProductFilters from '../components/ProductFilters';
 import ProductGrid from '../components/ProductGrid';
@@ -48,7 +49,10 @@ function ProductsPage() {
         <ProductFilters criteria={criteria} onChange={applyFilters} />
       </aside>
       <section className="shop-results" ref={resultsRef} aria-busy={result.loading}>
-        <h1>{title}</h1>
+        <header className="shop-head">
+          <h1>{title}</h1>
+          <p>Lọc theo danh mục, thương hiệu, giá và đánh giá để tìm món hợp gu.</p>
+        </header>
         <ProductResults criteria={criteria} result={result} onPageChange={goToPage} />
       </section>
     </div>
@@ -103,7 +107,7 @@ function EmptyResult({ criteria }) {
   const hasFilters = countActiveFilters(criteria) > 0;
   return (
     <>
-      <div className="empty-state">
+      <EmptyState icon="search">
         <h2>
           Không tìm thấy kết quả
           {criteria.keyword ? ` cho “${criteria.keyword}”` : ''}
@@ -126,7 +130,7 @@ function EmptyResult({ criteria }) {
             Xem tất cả sản phẩm
           </Link>
         )}
-      </div>
+      </EmptyState>
       <ProductSuggestions keyword={criteria.keyword} />
     </>
   );

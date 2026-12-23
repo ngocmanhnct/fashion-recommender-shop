@@ -1,10 +1,9 @@
 import { Link } from 'react-router';
 import { useAuth } from '../hooks/useAuth';
 import Icon from './Icon';
+import Outfit from './Outfit';
 
 const PHOTOS = '/anh-trang-chu';
-// Bộ đồ xếp ở ô lớn: ảnh sản phẩm đã tách nền (data/anh-trang-chu/build.py).
-const OUTFIT = ['ao', 'quan', 'tui', 'giay'];
 
 /**
  * Phần mở đầu trang chủ: ô tím lớn (lời giới thiệu và 1 bộ đồ) cùng 2 ô nhỏ dẫn tới danh sách đã
@@ -36,14 +35,7 @@ function HomeHero({ balosPath, autumnPath }) {
             )}
           </div>
         </div>
-        <div className="hero-outfit" aria-hidden="true">
-          {OUTFIT.map((name) => (
-            <img key={name} src={`${PHOTOS}/do-${name}.webp`} alt="" className={`outfit-${name}`} />
-          ))}
-          <svg className="hero-scribble" viewBox="0 0 90 60" fill="none" stroke="currentColor">
-            <path d="M8 30 18 6M30 32 48 8M46 44l32-12" strokeWidth="3.5" strokeLinecap="round" />
-          </svg>
-        </div>
+        <Outfit />
       </div>
       <HeroTile
         to={balosPath}

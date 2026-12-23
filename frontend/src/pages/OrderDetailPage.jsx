@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import EmptyState from '../components/EmptyState';
 import OrderContent from '../components/OrderContent';
 import OrderItemReview from '../components/OrderItemReview';
 import PaymentInfo from '../components/PaymentInfo';
@@ -146,12 +147,12 @@ function OrderDetail({ id }) {
 
 function OrderNotFound() {
   return (
-    <div className="empty-state">
+    <EmptyState icon="receipt">
       <h1>Không tìm thấy đơn hàng</h1>
       <Link to="/orders" className="btn btn-ghost">
         Xem đơn hàng của tôi
       </Link>
-    </div>
+    </EmptyState>
   );
 }
 

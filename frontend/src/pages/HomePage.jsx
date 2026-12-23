@@ -3,6 +3,7 @@ import FeaturedProducts from '../components/FeaturedProducts';
 import HomeHero from '../components/HomeHero';
 import Icon from '../components/Icon';
 import OffersBanner from '../components/OffersBanner';
+import Perks from '../components/Perks';
 import PersonalRecommendations from '../components/PersonalRecommendations';
 import ProductImage from '../components/ProductImage';
 import Reveal from '../components/Reveal';
@@ -10,10 +11,8 @@ import ReviewReminder from '../components/ReviewReminder';
 import { useApiData } from '../hooks/useApiData';
 import { getCategories } from '../services/catalogApi';
 import { groupCategories, groupCategoryId } from '../services/categoryGroups';
-import { formatPrice } from '../services/format';
 import { groupPhotoUrls } from '../services/groupPhotos';
 import { joinIds, productsPath } from '../services/productQuery';
-import { FREE_SHIPPING_FROM, SHIPPING_FEE } from '../services/shipping';
 
 /** Đường dẫn danh sách lọc theo tên danh mục; danh mục chưa tải hoặc không có thì bỏ lọc này. */
 function pathByNames(categories, names, criteria = {}) {
@@ -104,12 +103,6 @@ function CategoryStrip({ groups }) {
   );
 }
 
-const PERKS = [
-  { icon: 'truck', title: 'Giao toàn quốc', text: `Đồng giá ${formatPrice(SHIPPING_FEE)}` },
-  { icon: 'gift', title: 'Miễn phí giao hàng', text: `Đơn từ ${formatPrice(FREE_SHIPPING_FROM)}` },
-  { icon: 'card', title: 'Thanh toán linh hoạt', text: 'COD hoặc VNPay' },
-];
-
 /** Lời mời làm khảo sát (US-23) và 3 cam kết giao hàng, thanh toán. */
 function SurveyAndPerks() {
   return (
@@ -122,17 +115,7 @@ function SurveyAndPerks() {
         </span>
         <GiftBox />
       </Link>
-      <ul className="perks">
-        {PERKS.map((perk) => (
-          <li key={perk.title}>
-            <span className="perk-icon">
-              <Icon name={perk.icon} size={22} />
-            </span>
-            <strong>{perk.title}</strong>
-            <span>{perk.text}</span>
-          </li>
-        ))}
-      </ul>
+      <Perks />
     </section>
   );
 }

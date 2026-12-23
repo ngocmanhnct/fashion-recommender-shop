@@ -6,6 +6,7 @@ import { getErrorMessage } from '../services/errorMessage';
 import { formatNumber, formatRating } from '../services/format';
 import { getProduct, recordProductView } from '../services/productApi';
 import { productsPath } from '../services/productQuery';
+import Perks from './Perks';
 import ProductGallery from './ProductGallery';
 import ProductNotFound from './ProductNotFound';
 import ProductReviews from './ProductReviews';
@@ -81,6 +82,7 @@ function ProductDetail({ id }) {
           <ProductStats product={product} />
           <VariantPicker key={product.id} product={product} />
           <WishlistButton productId={product.id} />
+          <Perks />
         </div>
       </div>
 

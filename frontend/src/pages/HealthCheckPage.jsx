@@ -12,9 +12,13 @@ function HealthCheckPage() {
   }, []);
 
   return (
-    <div>
+    <div className="checkout-section">
       <h1>Kết nối Backend</h1>
-      {error ? <p style={{ color: 'red' }}>Lỗi: {error}</p> : <p>Trạng thái backend: {status}</p>}
+      {error ? (
+        <p className="alert alert-error">Lỗi: {error}</p>
+      ) : (
+        <p>Trạng thái backend: {status}</p>
+      )}
     </div>
   );
 }

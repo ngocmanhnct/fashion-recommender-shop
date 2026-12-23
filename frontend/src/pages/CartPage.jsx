@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import BoughtTogether from '../components/BoughtTogether';
+import EmptyState from '../components/EmptyState';
 import ProductImage from '../components/ProductImage';
 import QuantityStepper from '../components/QuantityStepper';
 import { useCart } from '../hooks/useCart';
@@ -88,12 +89,12 @@ function CartContent({ cart, loading, error, onRetry, onCheckout }) {
   }
   if (cart.items.length === 0) {
     return (
-      <div className="empty-state">
+      <EmptyState icon="cart">
         <p>Giỏ hàng của bạn đang trống.</p>
         <Link to="/products" className="btn btn-primary">
           Xem sản phẩm
         </Link>
-      </div>
+      </EmptyState>
     );
   }
   return (
@@ -104,6 +105,7 @@ function CartContent({ cart, loading, error, onRetry, onCheckout }) {
         ))}
       </ul>
       <aside className="cart-summary">
+        <h2>Tóm tắt đơn hàng</h2>
         <p className="cart-summary-row">
           <span>Tạm tính ({formatNumber(cart.totalQuantity)} sản phẩm)</span>
           <strong>{formatPrice(cart.subtotal)}</strong>

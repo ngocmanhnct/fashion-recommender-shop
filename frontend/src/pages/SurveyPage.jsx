@@ -139,19 +139,21 @@ function SurveyRunner({ survey }) {
 
   return (
     <div className="survey-card">
-      <div
-        className="survey-progress"
-        role="progressbar"
-        aria-label="Tiến độ khảo sát"
-        aria-valuenow={progress}
-        aria-valuemin={0}
-        aria-valuemax={100}
-      >
-        <span style={{ width: `${progress}%` }} />
+      <div className="survey-head">
+        <div
+          className="survey-progress"
+          role="progressbar"
+          aria-label="Tiến độ khảo sát"
+          aria-valuenow={progress}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <span style={{ width: `${progress}%` }} />
+        </div>
+        <p className="survey-step">Câu {answers.length + 1}</p>
+        <h1 className="survey-question">{question.content}</h1>
+        {question.hint && <p className="survey-hint">{question.hint}</p>}
       </div>
-      <p className="muted small">Câu {answers.length + 1}</p>
-      <h1 className="survey-question">{question.content}</h1>
-      {question.hint && <p className="muted small">{question.hint}</p>}
 
       {question.answerType === 'BRAND' ? (
         <BrandChoices answers={answers} selected={selected} onToggle={toggle} />

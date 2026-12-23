@@ -36,9 +36,9 @@ function AuthProvider({ children }) {
     };
   }, []);
 
-  const login = useCallback(async (email, password) => {
+  const login = useCallback(async (email, password, remember = true) => {
     const auth = await authApi.login(email, password);
-    saveToken(auth.accessToken, auth.expiresIn);
+    saveToken(auth.accessToken, auth.expiresIn, remember);
     setUser(auth.account);
     return auth.account;
   }, []);

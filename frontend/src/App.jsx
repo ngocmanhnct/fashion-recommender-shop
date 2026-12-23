@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router';
+import AccountLayout from './components/AccountLayout';
 import AdminLayout from './components/AdminLayout';
+import AuthLayout from './components/AuthLayout';
 import Layout from './components/Layout';
 import RequireAdmin from './components/RequireAdmin';
 import RequireCustomer from './components/RequireCustomer';
@@ -41,6 +43,13 @@ import VoucherAdminPage from './pages/admin/VoucherAdminPage';
 function App() {
   return (
     <Routes>
+      {/* Chiếm trọn màn hình, không có đầu trang và chân trang nên nằm ngoài Layout */}
+      <Route element={<AuthLayout />}>
+        <Route path="login" element={<LoginPage />} />
+        <Route path="register" element={<RegisterPage />} />
+        <Route path="forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
+      </Route>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="products" element={<ProductsPage />} />
@@ -54,60 +63,58 @@ function App() {
             </RequireCustomer>
           }
         />
-        <Route
-          path="orders"
-          element={
-            <RequireCustomer>
-              <OrdersPage />
-            </RequireCustomer>
-          }
-        />
-        <Route
-          path="orders/:id"
-          element={
-            <RequireCustomer>
-              <OrderDetailPage />
-            </RequireCustomer>
-          }
-        />
-        <Route
-          path="addresses"
-          element={
-            <RequireCustomer>
-              <AddressesPage />
-            </RequireCustomer>
-          }
-        />
-        <Route
-          path="wishlist"
-          element={
-            <RequireCustomer>
-              <WishlistPage />
-            </RequireCustomer>
-          }
-        />
-        <Route
-          path="offers"
-          element={
-            <RequireCustomer>
-              <OffersPage />
-            </RequireCustomer>
-          }
-        />
+        <Route element={<AccountLayout />}>
+          <Route
+            path="orders"
+            element={
+              <RequireCustomer>
+                <OrdersPage />
+              </RequireCustomer>
+            }
+          />
+          <Route
+            path="orders/:id"
+            element={
+              <RequireCustomer>
+                <OrderDetailPage />
+              </RequireCustomer>
+            }
+          />
+          <Route
+            path="addresses"
+            element={
+              <RequireCustomer>
+                <AddressesPage />
+              </RequireCustomer>
+            }
+          />
+          <Route
+            path="wishlist"
+            element={
+              <RequireCustomer>
+                <WishlistPage />
+              </RequireCustomer>
+            }
+          />
+          <Route
+            path="offers"
+            element={
+              <RequireCustomer>
+                <OffersPage />
+              </RequireCustomer>
+            }
+          />
+          <Route
+            path="profile"
+            element={
+              <RequireLogin>
+                <ProfilePage />
+              </RequireLogin>
+            }
+          />
+        </Route>
         <Route path="survey" element={<SurveyPage />} />
         <Route path="payment/vnpay-return" element={<VnPayReturnPage />} />
-        <Route path="login" element={<LoginPage />} />
-        <Route path="register" element={<RegisterPage />} />
-        <Route path="forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="reset-password" element={<ResetPasswordPage />} />
-        <Route
-          path="profile"
-          element={
-            <RequireLogin>
-              <ProfilePage />
-            </RequireLogin>
-          }
-        />
         <Route path="health" element={<HealthCheckPage />} />
         <Route
           path="admin"

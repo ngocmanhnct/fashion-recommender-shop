@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import FormField from '../components/FormField';
+import AuthCard from '../components/AuthCard';
+import AuthField from '../components/AuthField';
 import { useAuth } from '../hooks/useAuth';
 import { resetPassword } from '../services/authApi';
 import { getErrorMessage, getFieldErrors } from '../services/errorMessage';
@@ -26,8 +27,7 @@ function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <div className="auth-card">
-        <h1>Đặt lại mật khẩu</h1>
+      <AuthCard title="Đặt lại mật khẩu">
         <p className="alert alert-error">
           Liên kết thiếu mã đặt lại mật khẩu. Hãy mở đúng liên kết trong email, hoặc xin liên kết
           mới.
@@ -35,7 +35,7 @@ function ResetPasswordPage() {
         <Link to="/forgot-password" className="btn btn-primary btn-block">
           Xin liên kết mới
         </Link>
-      </div>
+      </AuthCard>
     );
   }
 
@@ -72,8 +72,7 @@ function ResetPasswordPage() {
   const linkError = error && Object.keys(fieldErrors).length === 0;
 
   return (
-    <div className="auth-card">
-      <h1>Đặt lại mật khẩu</h1>
+    <AuthCard title="Đặt lại mật khẩu">
       {user && (
         <p className="alert alert-warning" role="status">
           Bạn đang đăng nhập bằng {user.email}. Đặt mật khẩu mới xong, trình duyệt sẽ đăng xuất để
@@ -81,25 +80,24 @@ function ResetPasswordPage() {
         </p>
       )}
       <form onSubmit={handleSubmit} noValidate>
-        <FormField
-          label="Mật khẩu mới (8 ký tự trở lên, có chữ và số)"
+        <AuthField
+          icon="lock"
+          label="Mật khẩu mới"
           error={fieldErrors.newPassword}
-        >
-          <input
-            type="password"
-            value={form.newPassword}
-            onChange={update('newPassword')}
-            autoComplete="new-password"
-          />
-        </FormField>
-        <FormField label="Nhập lại mật khẩu mới" error={fieldErrors.confirmPassword}>
-          <input
-            type="password"
-            value={form.confirmPassword}
-            onChange={update('confirmPassword')}
-            autoComplete="new-password"
-          />
-        </FormField>
+          type="password"
+          value={form.newPassword}
+          onChange={update('newPassword')}
+          autoComplete="new-password"
+        />
+        <AuthField
+          icon="lock"
+          label="Nhập lại mật khẩu mới"
+          error={fieldErrors.confirmPassword}
+          type="password"
+          value={form.confirmPassword}
+          onChange={update('confirmPassword')}
+          autoComplete="new-password"
+        />
         {error && <p className="alert alert-error">{error}</p>}
         <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
           {submitting ? 'Đang lưu...' : 'Đặt mật khẩu mới'}
@@ -110,7 +108,7 @@ function ResetPasswordPage() {
           <Link to="/forgot-password">Xin liên kết mới</Link>
         </p>
       )}
-    </div>
+    </AuthCard>
   );
 }
 

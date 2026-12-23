@@ -27,12 +27,20 @@ const PATHS = {
   card: 'M3 6h18v12H3V6Zm0 4h18M7 15h3',
   pin: 'M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
   logout: 'M14 4H5v16h9M10 12h11m-4-4 4 4-4 4',
+  mail: 'M3 6h18v12H3V6Zm0 1 9 7 9-7',
+  lock: 'M6 11h12v9H6v-9Zm2 0V8a4 4 0 0 1 8 0v3m-4 3.5v2',
+  eyeOff:
+    'M4 4l16 16M9.9 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a18 18 0 0 1-3 3.9M6.2 6.9A17.5 17.5 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.6-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2',
+  login: 'M10 4h9v16h-9M3 12h11m-4-4 4 4-4 4',
+  userPlus: 'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0m1-12v6m-3-3h6',
+  calendar: 'M4 6h16v14H4V6Zm0 4h16M8 3v5m8-5v5',
   gauge: 'M4 17a8 8 0 1 1 16 0M12 17l4-5M7 13.5h.01M12 9h.01M17 13.5h.01',
 };
 
 /**
  * Biểu tượng tên name: bag, eye, star, heart, receipt, user, menu, close, search, chevron, arrow;
- * trang chủ và thanh trên cùng: cart, gift, truck, card, pin, logout; menu quản trị dùng thêm gauge,
+ * trang chủ và thanh trên cùng: cart, gift, truck, card, pin, logout; trang đăng nhập, đăng ký: mail,
+ * lock, eyeOff, login, userPlus, calendar; menu quản trị dùng thêm gauge,
  * box, grid, tag, users, pie, ticket, chart.
  */
 function Icon({ name, size = 20, className = '' }) {

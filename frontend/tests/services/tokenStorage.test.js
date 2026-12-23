@@ -24,6 +24,15 @@ describe('tokenStorage', () => {
     expect(getToken()).toBeNull();
   });
 
+  it('không ghi nhớ thì chỉ lưu trong phiên của tab, thay phiên cũ đã ghi nhớ', () => {
+    saveToken('cu', 60);
+    saveToken('moi', 60, false);
+    expect(getToken()).toBe('moi');
+    expect(localStorage.length).toBe(0);
+    clearToken();
+    expect(getToken()).toBeNull();
+  });
+
   it('clearToken xóa cả token và hạn', () => {
     saveToken('abc', 60);
     clearToken();

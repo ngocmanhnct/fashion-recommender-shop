@@ -145,10 +145,7 @@ function PasswordForm() {
             autoComplete="current-password"
           />
         </FormField>
-        <FormField
-          label="Mật khẩu mới (8 ký tự trở lên, có chữ và số)"
-          error={status.fieldErrors.newPassword}
-        >
+        <FormField label="Mật khẩu mới" error={status.fieldErrors.newPassword}>
           <input
             type="password"
             value={form.newPassword}

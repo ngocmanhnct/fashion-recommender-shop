@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router';
+import EmptyState from '../components/EmptyState';
 import PendingReviews from '../components/PendingReviews';
 import Pagination from '../components/Pagination';
 import { useApiData } from '../hooks/useApiData';
@@ -29,9 +30,6 @@ function OrdersPage() {
   return (
     <div className="narrow-page">
       <h1>Đơn hàng của tôi</h1>
-      <p className="small">
-        <Link to="/addresses">Sổ địa chỉ</Link>
-      </p>
       <PendingReviews />
       {error && (
         <div className="alert alert-error">
@@ -43,12 +41,12 @@ function OrdersPage() {
       )}
       {!orders && loading && <p className="muted">Đang tải...</p>}
       {orders && orders.totalElements === 0 && (
-        <div className="empty-state">
+        <EmptyState icon="receipt">
           <p>Bạn chưa có đơn hàng nào.</p>
           <Link to="/products" className="btn btn-primary">
             Xem sản phẩm
           </Link>
-        </div>
+        </EmptyState>
       )}
       {orders && orders.content.length > 0 && (
         <>

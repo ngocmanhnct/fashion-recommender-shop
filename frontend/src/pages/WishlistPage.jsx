@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import EmptyState from '../components/EmptyState';
 import ProductCard from '../components/ProductCard';
 import { useApiData } from '../hooks/useApiData';
 import { useWishlist } from '../hooks/useWishlist';
@@ -61,12 +62,12 @@ function WishlistContent({ items, loading, error, onRetry, onRemove }) {
   }
   if (items.length === 0) {
     return (
-      <div className="empty-state">
+      <EmptyState icon="heart">
         <p>Bạn chưa lưu sản phẩm nào. Bấm hình trái tim trên sản phẩm để xem lại sau.</p>
         <Link to="/products" className="btn btn-primary">
           Xem sản phẩm
         </Link>
-      </div>
+      </EmptyState>
     );
   }
   return (

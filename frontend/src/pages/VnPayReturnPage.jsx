@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router';
+import EmptyState from '../components/EmptyState';
 import { useApiData } from '../hooks/useApiData';
 import { getErrorMessage } from '../services/errorMessage';
 import { confirmVnPayReturn } from '../services/orderApi';
@@ -16,12 +17,12 @@ function VnPayReturnPage() {
 
   if (!search.includes('vnp_')) {
     return (
-      <div className="empty-state">
+      <EmptyState icon="card">
         <h1>Không có kết quả thanh toán</h1>
         <Link to="/orders" className="btn btn-ghost">
           Xem đơn hàng của tôi
         </Link>
-      </div>
+      </EmptyState>
     );
   }
   if (loading) return <p className="muted">Đang xác nhận kết quả thanh toán...</p>;
@@ -37,7 +38,7 @@ function VnPayReturnPage() {
   }
 
   return (
-    <div className="empty-state">
+    <EmptyState icon="card">
       <h1>{data.paid ? 'Thanh toán thành công' : 'Thanh toán chưa thành công'}</h1>
       <p className={data.paid ? 'alert alert-success' : 'alert alert-warning'} role="status">
         {data.message}
@@ -51,7 +52,7 @@ function VnPayReturnPage() {
           Xem đơn hàng của tôi
         </Link>
       )}
-    </div>
+    </EmptyState>
   );
 }
 

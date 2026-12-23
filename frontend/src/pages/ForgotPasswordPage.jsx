@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import FormField from '../components/FormField';
+import AuthCard from '../components/AuthCard';
+import AuthField from '../components/AuthField';
 import { requestPasswordReset } from '../services/authApi';
 import { getErrorMessage, getFieldErrors } from '../services/errorMessage';
 import { rememberReturnPath, returnState } from '../services/returnPath';
@@ -39,8 +40,7 @@ function ForgotPasswordPage() {
 
   if (sentTo) {
     return (
-      <div className="auth-card">
-        <h1>Kiểm tra hộp thư</h1>
+      <AuthCard title="Kiểm tra hộp thư">
         <p role="status">
           Nếu <strong>{sentTo}</strong> có tài khoản, liên kết đặt lại mật khẩu đã được gửi tới hộp
           thư đó. Liên kết dùng được 1 lần và hết hạn sau 30 phút.
@@ -63,23 +63,23 @@ function ForgotPasswordPage() {
             Quay lại đăng nhập
           </Link>
         </p>
-      </div>
+      </AuthCard>
     );
   }
 
   return (
-    <div className="auth-card">
-      <h1>Quên mật khẩu</h1>
+    <AuthCard title="Quên mật khẩu">
       <p className="muted">Nhập email đã đăng ký, chúng tôi sẽ gửi liên kết để đặt mật khẩu mới.</p>
       <form onSubmit={handleSubmit} noValidate>
-        <FormField label="Email" error={fieldErrors.email}>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-          />
-        </FormField>
+        <AuthField
+          icon="mail"
+          label="Email"
+          error={fieldErrors.email}
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+        />
         {error && <p className="alert alert-error">{error}</p>}
         <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
           {submitting ? 'Đang gửi...' : 'Gửi liên kết'}
@@ -91,7 +91,7 @@ function ForgotPasswordPage() {
           Đăng nhập
         </Link>
       </p>
-    </div>
+    </AuthCard>
   );
 }
 

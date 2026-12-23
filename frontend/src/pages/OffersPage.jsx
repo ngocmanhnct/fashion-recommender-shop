@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import EmptyState from '../components/EmptyState';
 import { useApiData } from '../hooks/useApiData';
 import { getErrorMessage } from '../services/errorMessage';
 import { formatPrice } from '../services/format';
@@ -29,12 +30,12 @@ function OffersPage() {
         </div>
       )}
       {data?.length === 0 && (
-        <div className="empty-state">
+        <EmptyState icon="ticket">
           <p>Hiện bạn chưa có ưu đãi nào.</p>
           <Link to="/products" className="btn btn-primary">
             Xem sản phẩm
           </Link>
-        </div>
+        </EmptyState>
       )}
       {data?.length > 0 && (
         <>

@@ -18,7 +18,7 @@ test.describe('Đăng ký và đăng nhập', () => {
     await page.getByRole('link', { name: 'Đăng ký' }).click();
     await page.getByLabel('Họ và tên').fill(account.fullName);
     await page.getByLabel('Email').fill(account.email);
-    await page.getByLabel('Mật khẩu (8 ký tự trở lên, có chữ và số)').fill(account.password);
+    await page.getByLabel('Mật khẩu', { exact: true }).fill(account.password);
     await page.getByLabel('Nhập lại mật khẩu').fill(account.password);
     await page.getByRole('button', { name: 'Đăng ký' }).click();
 

@@ -1,9 +1,10 @@
 import { Link } from 'react-router';
+import EmptyState from './EmptyState';
 
 /** Trạng thái "Không tìm thấy sản phẩm": mã sai, sản phẩm không có hoặc đã ngừng bán. */
 function ProductNotFound() {
   return (
-    <div className="hero">
+    <EmptyState icon="search">
       <h1>Không tìm thấy sản phẩm</h1>
       <p className="muted">Sản phẩm không tồn tại hoặc đã ngừng bán.</p>
       <p>
@@ -11,7 +12,7 @@ function ProductNotFound() {
           Xem các sản phẩm khác
         </Link>
       </p>
-    </div>
+    </EmptyState>
   );
 }
 

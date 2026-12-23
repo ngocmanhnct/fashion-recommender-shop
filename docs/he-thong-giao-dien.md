@@ -72,6 +72,21 @@ nhạt: `--shadow-soft` cho khối đứng yên, `--shadow-card` cho thẻ khi r
   đổi danh sách bằng 3 nút (`FeaturedProducts.jsx`), lời mời khảo sát và 3 cam kết, bộ sưu tập (dẫn tới
   danh sách theo danh mục), 3 bước cách gợi ý hoạt động. Khối 1 hàng 5 thẻ dùng lớp `.five-up`. Ảnh ở
   `public/anh-trang-chu/`, nguồn và cách dựng ở `data/anh-trang-chu/`.
+- **Khối nội dung ở mọi trang**: nền trắng, đổ bóng nhẹ `--shadow-soft`, không viền; viền mảnh chỉ dùng
+  cho ô nhập, ô chọn và bảng nằm trong khối khác. Khối cần nổi nhất trang dùng `--deep-gradient` (tím than
+  sang tím chàm): ô mở đầu, lời mời khảo sát, đầu thẻ khảo sát, trang 404, đầu vé ưu đãi, ô doanh thu.
+- **Trang tài khoản** (`components/AccountLayout.jsx`): hồ sơ, đơn hàng, địa chỉ, yêu thích, ưu đãi dùng
+  chung menu bên trái; dưới 960px menu thành 1 hàng vuốt ngang. Tên mục cố ý khác các liên kết trên thanh
+  trên cùng. Quản trị viên xem hồ sơ thì không có menu này.
+- **Đăng nhập, đăng ký, quên mật khẩu** (`components/AuthLayout.jsx`): trọn màn hình, không có
+  đầu trang và chân trang (bấm tên cửa hàng để về trang chủ); ảnh người mẫu (`public/anh-dang-nhap/`), khẩu hiệu bên trái, thẻ form bên phải; dưới 1200px chỉ
+  còn thẻ form. Ô nhập `AuthField.jsx` có biểu tượng, nhãn nằm trong ô và thu nhỏ lên trên khi có chữ, nút
+  hiện mật khẩu. Giới tính là nút tròn (radio), ngày sinh gõ dạng dd/mm/yyyy (`BirthdateField.jsx`), mật khẩu sai báo
+  ngay khi gõ (`services/registerForm.js`). Nút Google, Facebook, Apple (`SocialLogin.jsx`) chỉ báo chưa
+  hỗ trợ vì backend chưa có. "Ghi nhớ đăng nhập"
+  chọn nơi lưu token: `localStorage` hoặc `sessionStorage` (mất khi đóng tab).
+- **Trạng thái trống, không tìm thấy** (`components/EmptyState.jsx`): biểu tượng trong vòng tròn tím nhạt,
+  lời giải thích và 1 nút dẫn đi tiếp.
 - **Danh sách sản phẩm, chi tiết, giỏ hàng**: bảng lọc, ảnh sản phẩm và khối tạm tính đứng yên khi
   cuộn trên màn hình rộng (`position: sticky`, cách đầu trang `--header-height`).
 - **Quản trị** (`components/AdminLayout.jsx`, danh sách mục ở `services/adminMenu.js`): menu bên
