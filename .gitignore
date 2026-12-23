@@ -1,8 +1,3 @@
-# Java / Spring Boot
-backend/target/
-*.class
-*.jar
-
 # Node / React
 frontend/node_modules/
 perf/node_modules/

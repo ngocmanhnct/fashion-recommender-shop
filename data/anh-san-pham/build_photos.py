@@ -32,7 +32,7 @@ from PIL import Image, ImageOps
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-SEED = ROOT / "backend/src/main/resources/seed/tiki-catalog.json"
+SEED = ROOT / "api/seed/tiki-catalog.json"
 RAW = HERE / "raw"
 CREDITS = HERE / "nguon-anh.md"
 OUT = ROOT / "frontend/public/anh-danh-muc"

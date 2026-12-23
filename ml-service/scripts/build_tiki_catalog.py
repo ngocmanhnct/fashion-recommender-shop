@@ -21,7 +21,7 @@ mã sản phẩm; mã SKU "TK<mã Tiki>[-<mã màu>][-<cỡ>]". Thương hiệu 
 
 Chạy trong ml-service/:
     uv run python scripts/build_tiki_catalog.py
-Đọc mọi tệp .zip, .csv trong data/tiki/raw và ghi backend/src/main/resources/seed/tiki-catalog.json
+Đọc mọi tệp .zip, .csv trong data/tiki/raw và ghi api/seed/tiki-catalog.json
 (backend tự nạp khi bảng product còn trống). Hai đường dẫn này cố định theo vị trí của repo, không
 nhận từ dòng lệnh, để script không bao giờ đọc hay ghi ra ngoài repo.
 """
@@ -48,7 +48,7 @@ SOURCE = (
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = REPO_ROOT / "data" / "tiki" / "raw"
-OUT_FILE = REPO_ROOT / "backend" / "src" / "main" / "resources" / "seed" / "tiki-catalog.json"
+OUT_FILE = REPO_ROOT / "api" / "seed" / "tiki-catalog.json"
 
 MEN_SIZES = ["39", "40", "41", "42", "43"]
 WOMEN_SIZES = ["35", "36", "37", "38", "39"]
@@ -434,7 +434,7 @@ def fold(text: str) -> str:
 def compose(text: str) -> str:
     """Chữ ở dạng dựng sẵn (Unicode NFC), bỏ các dấu kết hợp còn sót (gạch chân trang trí, dấu lạc).
 
-    Backend tìm từ khóa bằng LIKE của MySQL, so từng ký tự: chữ tách dấu (NFD) hoặc chữ kèm dấu kết
+    Backend tìm từ khóa bằng cách so từng ký tự: chữ tách dấu (NFD) hoặc chữ kèm dấu kết
     hợp không tìm được. Chữ tiếng Việt ở dạng NFC không còn dấu kết hợp nào.
     """
     return COMBINING_MARK.sub("", unicodedata.normalize("NFC", text))

@@ -16,7 +16,7 @@ def _env_bool(name: str, default: bool) -> bool:
 class Settings:
     """Các giá trị cấu hình. Mặc định khớp lúc chạy trên máy dev (MongoDB ở localhost:27017)."""
 
-    mongodb_uri: str = "mongodb://localhost:27017/fashionshop?replicaSet=rs0"
+    mongodb_uri: str = "mongodb://localhost:27018/fashionshop?directConnection=true"
     worker_enabled: bool = True
     poll_interval_seconds: float = 2.0
     batch_size: int = 50

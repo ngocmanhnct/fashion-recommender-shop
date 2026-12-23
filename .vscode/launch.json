@@ -1,13 +1,12 @@
 {
     "configurations": [
         {
-            "type": "java",
-            "name": "Spring Boot-FashionshopApplication<fashionshop>",
+            "type": "node",
+            "name": "Backend (Express)",
             "request": "launch",
-            "cwd": "${workspaceFolder}",
-            "mainClass": "com.manhdn.fashionshop.FashionshopApplication",
-            "projectName": "fashionshop",
-            "args": "",
+            "cwd": "${workspaceFolder}/api",
+            "runtimeExecutable": "npm",
+            "runtimeArgs": ["run", "dev"],
             "envFile": "${workspaceFolder}/.env"
         }
     ]

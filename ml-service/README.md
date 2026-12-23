@@ -18,7 +18,7 @@ Dùng cùng biến `MONGODB_URI` với backend. MongoDB phải chạy dạng rep
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `MONGODB_URI` | `mongodb://localhost:27017/fashionshop?replicaSet=rs0` | Máy chủ và tên CSDL |
+| `MONGODB_URI` | `mongodb://localhost:27018/fashionshop?directConnection=true` | Máy chủ và tên CSDL |
 | `RECOMPUTE_WORKER_ENABLED` | `true` | Bật tiến trình lấy việc |
 | `RECOMPUTE_POLL_SECONDS` / `RECOMPUTE_BATCH_SIZE` | `2` / `50` | Nhịp lấy việc, số yêu cầu mỗi lượt |
 

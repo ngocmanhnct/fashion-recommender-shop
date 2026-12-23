@@ -37,8 +37,8 @@ if not defined PUBLIC_URL (
 )
 echo     Link công khai: %PUBLIC_URL%
 
-echo [2/3] Build và chạy MySQL, ml-service, backend, frontend, Caddy (lần đầu mất 10-15 phút)...
-%DC% up -d --build --wait mysql ml-service backend frontend caddy
+echo [2/3] Build và chạy MongoDB, ml-service, backend, frontend, Caddy (lần đầu mất 10-15 phút)...
+%DC% up -d --build --wait mongo ml-service backend frontend caddy
 if errorlevel 1 (
   echo [Lỗi] Có container chưa chạy được. Xem: docker compose -p fashionshop-demo ps
   goto :loi

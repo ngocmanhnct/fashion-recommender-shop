@@ -1,5 +1,5 @@
 @echo off
-rem Dừng website chạy bằng chay-demo.bat. Dữ liệu MySQL vẫn giữ (volume fashionshop-demo_mysql_data).
+rem Dừng website chạy bằng chay-demo.bat. Dữ liệu MongoDB vẫn giữ (volume fashionshop-demo_mongo_data).
 rem Muốn xóa hẳn dữ liệu: docker compose -p fashionshop-demo down -v
 chcp 65001 >nul
 cd /d "%~dp0"

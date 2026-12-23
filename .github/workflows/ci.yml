@@ -25,69 +25,55 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend (Spring Boot)
+    name: Backend (Express)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
       run:
-        working-directory: backend
-    # Test FashionshopApplicationTests khởi động cả Spring context: Flyway chạy migration lên
-    # MySQL thật, rồi Hibernate kiểm tra entity khớp schema (ddl-auto=validate, khi đã có entity).
-    # Nên CI cần 1 MySQL 8.4. Kiểm tra sức khỏe qua 127.0.0.1 (TCP) để chỉ báo "sẵn sàng" khi
-    # MySQL đã mở cổng 3306, không phải lúc nó còn đang khởi tạo.
-    # Mật khẩu dưới đây chỉ dùng cho container tạm của CI, không phải mật khẩu thật nào.
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_DATABASE: fashionshop
-          MYSQL_ROOT_PASSWORD: ci_only_password
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pci_only_password"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-    env:
-      DB_HOST: 127.0.0.1
-      MYSQL_ROOT_PASSWORD: ci_only_password
+        working-directory: api
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false # không job nào cần đẩy code, không giữ token trong .git
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-node@v7
         with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: api/package-lock.json
 
-      # mvnw được commit từ Windows nên không có quyền thực thi trên Linux -> gọi qua sh,
-      # giống backend/Dockerfile. -B: không hỏi tương tác; -ntp: không in hàng nghìn dòng tải thư viện.
-      - name: Kiểm tra format (Spotless)
-        run: sh ./mvnw -B -ntp spotless:check
+      - name: Cài thư viện đúng package-lock.json
+        run: npm ci
 
-      # verify = biên dịch + chạy test + Checkstyle (pom.xml gắn checkstyle:check vào pha verify,
-      # và hạ ngưỡng xuống warning để vi phạm Google Java Style làm build thất bại thật).
-      # Tuần 7: verify cũng đo độ phủ test bằng JaCoCo (pom.xml), ghi target/site/jacoco/.
-      - name: Build, test, Checkstyle
-        run: sh ./mvnw -B -ntp verify
+      - name: Kiểm tra format (Prettier)
+        run: npx prettier --check .
 
-      # Tổng độ phủ (dòng, nhánh) hiện ở trang tóm tắt của lần chạy, làm minh chứng theo tuần.
+      - name: Kiểm tra quy tắc (ESLint)
+        run: npx eslint .
+
+      - name: Kiểm tra kiểu (TypeScript)
+        run: npm run typecheck
+
+      # Test tự bật 1 MongoDB tạm (mongodb-memory-server, replica set), không cần service container.
+      # Đo độ phủ ghi vào api/coverage/ (lcov.info cho SonarQube, coverage-summary.json cho tóm tắt).
+      - name: Test (Vitest)
+        run: npm run test:coverage
+
       - name: Ghi độ phủ test vào trang tóm tắt
         run: >-
-          awk -F, 'NR>1 {li+=$8; lc+=$9; bi+=$6; bc+=$7}
-          END {printf "### Backend: độ phủ dòng %.1f%%, nhánh %.1f%%\n", 100*lc/(li+lc), 100*bc/(bi+bc)}'
-          target/site/jacoco/jacoco.csv >> "$GITHUB_STEP_SUMMARY"
+          node -e "const t = JSON.parse(require('fs').readFileSync('coverage/coverage-summary.json')).total;
+          console.log('### Backend: độ phủ dòng ' + t.lines.pct + '%, nhánh ' + t.branches.pct + '%')"
+          >> "$GITHUB_STEP_SUMMARY"
 
-      # Job SonarQube Cloud tải file này về để hiện độ phủ, khỏi chạy lại test (cần MySQL).
       - name: Lưu báo cáo độ phủ cho SonarQube
         uses: actions/upload-artifact@v7
         with:
           name: backend-coverage
-          path: backend/target/site/jacoco/jacoco.xml
+          path: api/coverage/lcov.info
           retention-days: 7
+
+      - name: Build
+        run: npm run build
 
   frontend:
     name: Frontend (React + Vite)
@@ -144,24 +130,9 @@ jobs:
     defaults:
       run:
         working-directory: ml-service
-    # Tuần 8: test hàng đợi recompute_request cần MySQL thật. Test tự tạo CSDL fashionshop_mltest
-    # và chạy các file migration Flyway của backend (backend/src/main/resources/db/migration).
-    # ML_TEST_REQUIRE_DB=1: thiếu MySQL thì test báo lỗi, không lặng lẽ bỏ qua như trên máy dev.
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_ROOT_PASSWORD: ci_only_password
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pci_only_password"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
+    # ML_TEST_REQUIRE_DB=1: thiếu MongoDB thì test báo lỗi, không lặng lẽ bỏ qua như trên máy dev.
     env:
-      DB_HOST: 127.0.0.1
-      MYSQL_ROOT_PASSWORD: ci_only_password
+      ML_TEST_MONGODB_URI: mongodb://127.0.0.1:27017/?directConnection=true
       ML_TEST_REQUIRE_DB: "1"
     steps:
       - uses: actions/checkout@v7
@@ -187,6 +158,20 @@ jobs:
 
       - name: Kiểm tra quy tắc (Ruff)
         run: uv run ruff check .
+
+      # Chạy bằng docker run vì service container của GitHub không truyền được tham số --replSet
+      # (giao dịch của MongoDB cần replica set).
+      - name: Chạy MongoDB cho test
+        run: |
+          docker run -d --name mongo -p 127.0.0.1:27017:27017 mongo:8.0 --replSet rs0 --bind_ip_all
+          for _ in $(seq 1 30); do
+            docker exec mongo mongosh --quiet --eval "
+              try { rs.status() } catch (e) {
+                rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] }) }
+              if (!db.hello().isWritablePrimary) quit(1)" && exit 0
+            sleep 1
+          done
+          docker logs --tail 50 mongo && exit 1
 
       # pyproject.toml bật pytest-cov: in độ phủ và ghi coverage.xml.
       - name: Test (pytest)
@@ -214,7 +199,6 @@ jobs:
     # docker-compose.yml đọc biến từ .env (không có trên CI): đặt ở đây, chỉ dùng cho cụm tạm
     # trong job này. ADMIN_EMAIL, ADMIN_PASSWORD: backend tạo admin lúc khởi động, test đọc lại.
     env:
-      MYSQL_ROOT_PASSWORD: ci_only_password
       ADMIN_EMAIL: admin@e2e.test
       ADMIN_PASSWORD: ci_only_admin_2026
     steps:
@@ -225,7 +209,7 @@ jobs:
       - name: Build 3 image (backend, frontend, ml-service)
         run: docker compose build
 
-      # --wait chờ healthcheck của mysql, ml-service, backend. Backend chỉ báo UP sau khi nạp xong
+      # --wait chờ healthcheck của mongo, ml-service, backend. Backend chỉ báo UP sau khi nạp xong
       # danh mục mẫu và tạo tài khoản admin (các bước này chạy trước khi nhận request).
       - name: Chạy cả cụm (docker compose up)
         run: docker compose up -d --wait --wait-timeout 300
@@ -277,28 +261,12 @@ jobs:
           fetch-depth: 0 # Sonar cần lịch sử Git để biết dòng nào là code mới
           persist-credentials: false
 
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
-
-      # Sonar phân tích Java trên file .class kèm thư viện .jar, không chỉ đọc mã nguồn.
-      # test-compile chỉ biên dịch, không chạy test nên không cần MySQL. copy-dependencies chép
-      # thư viện của code chính (compile) và của test (test) ra 2 thư mục mà
-      # sonar-project.properties trỏ tới.
-      - name: Biên dịch backend cho Sonar
-        working-directory: backend
-        run: |
-          sh ./mvnw -B -ntp test-compile dependency:copy-dependencies -DincludeScope=compile -DoutputDirectory=target/sonar-libs/main
-          sh ./mvnw -B -ntp dependency:copy-dependencies -DincludeScope=test -DoutputDirectory=target/sonar-libs/test
-
       # Báo cáo độ phủ của 3 job test, đặt đúng đường dẫn mà sonar-project.properties trỏ tới.
       - name: Tải báo cáo độ phủ backend
         uses: actions/download-artifact@v8
         with:
           name: backend-coverage
-          path: backend/target/site/jacoco
+          path: api/coverage
 
       - name: Tải báo cáo độ phủ ml-service
         uses: actions/download-artifact@v8
@@ -400,7 +368,7 @@ jobs:
       # chuyển /api/* sang backend).
       - name: Build và đẩy 3 image (gắn tag mã commit và latest)
         run: |
-          docker build -t "$REGISTRY/backend:$IMAGE_TAG" -t "$REGISTRY/backend:latest" backend
+          docker build -t "$REGISTRY/backend:$IMAGE_TAG" -t "$REGISTRY/backend:latest" api
           docker build -t "$REGISTRY/ml-service:$IMAGE_TAG" -t "$REGISTRY/ml-service:latest" ml-service
           docker build --build-arg "VITE_API_BASE_URL=https://${{ vars.STAGING_DOMAIN }}" \
             -t "$REGISTRY/frontend:$IMAGE_TAG" -t "$REGISTRY/frontend:latest" frontend

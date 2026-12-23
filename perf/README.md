@@ -15,7 +15,7 @@ Trên staging dùng `--read-only` (chỉ đọc, không đăng nhập).
 
 Đây là lần đo duy nhất, trước 2 thay đổi lớn: danh mục mẫu H&M 4.212 sản phẩm (04/12/2026, thay
 bộ Tiki 1.050 sản phẩm) và giao diện "Bento" (10/12/2026). Chưa đo lại sau 2 thay đổi này, nên số
-dưới đây chỉ đúng cho bản code lúc đó; các mục đã sửa về Lighthouse nói về giao diện cũ.
+dưới đây chỉ đúng cho bản code lúc đó (backend Spring Boot + MySQL, chưa đo lại với Express + MongoDB); các mục đã sửa về Lighthouse nói về giao diện cũ.
 
 ### Môi trường
 

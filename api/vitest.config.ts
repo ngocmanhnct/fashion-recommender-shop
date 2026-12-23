@@ -13,7 +13,8 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.ts'],
       exclude: ['src/server.ts'],
-      reporter: ['text-summary', 'html', 'lcov'],
+      // lcov ghi đường dẫn tính từ gốc repo (api/src/...) để SonarQube khớp được file.
+      reporter: ['text-summary', 'html', 'json-summary', ['lcov', { projectRoot: '..' }]],
     },
   },
 });

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Test E2E (Playwright) chạy trên cả hệ thống thật: frontend, backend, MySQL đang chạy sẵn
+// Test E2E (Playwright) chạy trên cả hệ thống thật: frontend, backend, MongoDB đang chạy sẵn
 // (docker compose up -d), không giả lập API như Vitest. Xem docs/coding-convention.md Mục 2.6.
 const isCi = Boolean(process.env.CI);
 

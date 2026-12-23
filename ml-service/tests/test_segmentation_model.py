@@ -115,5 +115,5 @@ def test_helpers():
 
 
 def naive(*args: int) -> datetime:
-    """Thời điểm không kèm múi giờ, như cột DATETIME của MySQL."""
+    """Thời điểm không kèm múi giờ, như dữ liệu đọc qua `clock.to_local`."""
     return datetime(*args, tzinfo=UTC).replace(tzinfo=None)

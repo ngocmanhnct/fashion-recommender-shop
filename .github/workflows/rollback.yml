@@ -3,9 +3,10 @@
 # (7 ký tự đầu là đủ, lấy trong lịch sử Deployments/Actions của job "Deploy staging").
 # Mỗi commit đã deploy đều còn image trên GHCR, gắn tag mã commit đầy đủ, nên không cần build lại.
 # Lần merge kế tiếp vào main sẽ tự deploy bản mới nhất như bình thường.
-# Lưu ý CSDL: không có bước hạ migration. Flyway của bản cũ bỏ qua migration mới hơn nó, nên quay
-# về được khi các migration sau đó chỉ thêm bảng/cột. Nếu có migration đổi tên hay xóa cột thì
-# khôi phục luôn bản sao lưu CSDL của ngày trước đó (deploy/staging/README.md).
+# Lưu ý CSDL: MongoDB không có bước hạ lược đồ. Bản cũ chạy được với dữ liệu mới khi các thay đổi sau nó
+# chỉ thêm trường/collection. Nếu có đổi tên hay xóa trường thì khôi phục luôn bản sao lưu CSDL của ngày
+# trước đó (deploy/staging/README.md). Commit từ thời backend Spring Boot + MySQL không quay về được
+# bằng workflow này vì docker-compose.yml không còn MySQL.
 name: Rollback staging
 
 on:
@@ -52,6 +53,7 @@ jobs:
           fi
           sha=$(git rev-parse --verify --quiet "${INPUT}^{commit}") || { echo "Không tìm thấy commit $INPUT"; exit 1; }
           git merge-base --is-ancestor "$sha" origin/main || { echo "Commit $sha không nằm trên main"; exit 1; }
+          git cat-file -e "$sha:api/Dockerfile" 2>/dev/null || { echo "Commit $sha còn dùng Spring Boot + MySQL, không chạy được với cấu hình hiện tại"; exit 1; }
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "Quay về $sha: $(git log -1 --format=%s "$sha")"
 

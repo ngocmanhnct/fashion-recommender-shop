@@ -1,6 +1,6 @@
 # Tiến độ chuyển backend sang Express + MongoDB
 
-Cập nhật: 23/12/2026. Đã xong Giai đoạn 0–6 trên 8 giai đoạn. Code mới nằm trong `api/` và `ml-service/`; giai đoạn 0–5 đã commit trên nhánh `huy_dev`, giai đoạn 6 chưa commit. Thiết kế chi tiết ở `docs/superpowers/specs/2026-12-19-express-mongo-design.md`.
+Cập nhật: 23/12/2026. Đã xong cả 8 giai đoạn (0–7) trên nhánh `huy_dev`; `backend/` đã xóa. Việc còn lại nằm ở mục "Trước khi merge". Thiết kế chi tiết ở `docs/superpowers/specs/2026-12-19-express-mongo-design.md`.
 
 ## Quyết định đã chốt
 
@@ -100,14 +100,21 @@ Kết quả kiểm tra lần cuối (trong `api/`): `npx tsc --noEmit` không l�
 - Chạy thử 2 service thật trên mongod tạm: 306 khách mô phỏng, 560 yêu cầu tính lại xử lý hết, 0 lỗi; thêm 1 món vào giỏ thì gợi ý đổi sau khoảng 4 giây.
 - Với danh mục H&M, seed mặc định, phân nhóm ra 3 nhóm (Silhouette 0,44, ARI 0,40); seed 2027 ra 5 nhóm. Đã so R/F/M đọc từ MongoDB với giá trị tính trong bộ nhớ: khớp hoàn toàn.
 
-## Chưa làm
+### Giai đoạn 7: chuyển hẳn
 
-| Giai đoạn | Nội dung |
-|---|---|
-| 7. Chuyển hẳn | Dockerfile cho `api/`, docker-compose có MongoDB, CI, staging; chạy test E2E Playwright; xóa `backend/` và tài liệu cũ; viết lại `CLAUDE.md` |
+- `api/Dockerfile`; `docker-compose.yml`, staging và bản demo dự phòng chạy MongoDB thay MySQL. Tên service, tên image vẫn là `backend` nên Caddy, job deploy không đổi.
+- MongoDB trên máy dev mở cổng 27018, tránh MongoDB cài sẵn trên Windows (27017). Staging có mật khẩu và sao lưu mỗi đêm bằng `mongodump`.
+- CI: job backend chạy Prettier, ESLint, TypeScript, Vitest; job ml-service chạy MongoDB bằng `docker run`; SonarQube đọc độ phủ của `api/`.
+- Kiểm tra: E2E Playwright 6/6 đạt trên cả cụm Docker; mở 40 trang bằng khách, admin và ẩn danh với dữ liệu mô phỏng, không API nào lỗi, không lỗi JavaScript; test `api/` 94/94, frontend 413/413, ml-service 233/233.
+- Lỗi bắt được khi chạy thử cấu hình staging: MongoDB không khởi động lại được vì không ghi đè được file khóa cũ. Đã sửa, thử lại sao lưu, khôi phục và khởi động lại đều đúng.
+- Xóa `backend/`; viết lại `CLAUDE.md`, README, quy ước code.
+
+## Trước khi merge vào `main`
+
+1. Thêm `MONGO_ROOT_PASSWORD` vào `.env` trên máy ảo staging (`deploy/staging/README.md` Mục 4).
+2. Job CI đổi tên từ "Backend (Spring Boot)" thành "Backend (Express)": nếu nhánh `main` đang bắt buộc check tên cũ thì sửa trong Settings → Branches, nếu không PR không merge được.
 
 ## Lưu ý
 
-- Test chạy trên `mongodb-memory-server`. Ngày 23/12 đã chạy thử server thật trên một mongod tạm (nạp 4.212 sản phẩm, đăng ký, đặt hàng, giao hàng, xem bảng điều khiển); chưa thử với Docker.
-- Đến khi xong giai đoạn 7, `docker-compose.yml` và CI vẫn cấp MySQL nên không chạy được ml-service trên nhánh này.
-- Frontend chưa đổi gì; nó sẽ dùng được `api/` khi giai đoạn 7 thay `backend/` trong docker-compose.
+- CI trên GitHub chưa chạy thật với bản này (chưa push).
+- Tài liệu tiểu luận cũ (`submission_docs/`, báo cáo tuần, `database/`, phần kiến trúc trong đặc tả) vẫn mô tả bản Spring Boot + MySQL, chưa xóa.

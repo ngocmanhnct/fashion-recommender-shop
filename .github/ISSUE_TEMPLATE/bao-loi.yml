@@ -53,7 +53,7 @@ body:
         - backend
         - frontend
         - ml-service
-        - CSDL / Flyway
+        - CSDL (MongoDB)
         - CI / deploy
         - tài liệu
     validations:

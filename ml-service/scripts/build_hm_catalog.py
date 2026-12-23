@@ -4,7 +4,7 @@ Vì sao: mô hình gợi ý và phân nhóm được đánh giá trên hành vi 
 (scripts/eval_hm.py), nên từ 04/12/2026 website bán đúng các sản phẩm H&M đó thay cho bộ mẫu Tiki,
 để số đo ngoại tuyến và hàng trên website cùng một nguồn. Mạnh chọn đưa tập con nhỏ này lên repo
 và máy chủ dùng thử, chỉ để học tập, chấm tiểu luận (luật cuộc thi: 7A phi thương mại, 7B không
-chia sẻ lại; xem data/hm/README.md). Tệp ghi riêng ở backend/src/main/resources/seed/hm-catalog.json
+chia sẻ lại; xem data/hm/README.md). Tệp ghi riêng ở api/seed/hm-catalog.json
 nên muốn gỡ thì xóa tệp đó và đổi app.catalog-seed.location về tiki-catalog.json (vẫn giữ).
 
 Cách chọn và ánh xạ (cùng ánh xạ sản phẩm với eval_hm.py: 1 product_code = 1 sản phẩm):
@@ -48,7 +48,7 @@ from scripts.eval_hm import open_csv
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = REPO_ROOT / "data" / "hm" / "raw"
-OUT_FILE = REPO_ROOT / "backend" / "src" / "main" / "resources" / "seed" / "hm-catalog.json"
+OUT_FILE = REPO_ROOT / "api" / "seed" / "hm-catalog.json"
 # Ảnh thật do data/hm/anh_hm.py dựng (1 ảnh mỗi sản phẩm, tên = article_id 10 chữ số).
 IMAGE_DIR = REPO_ROOT / "frontend" / "public" / "anh-hm"
 IMAGE_URL_PREFIX = "/anh-hm/"

@@ -1,116 +1,57 @@
 ---
-title: Coding Convention — Java (Spring Boot), React & Python (FastAPI)
-description: Quy ước code dùng cho toàn bộ dự án, thực thi tự động qua Checkstyle/Spotless (Java), ESLint/Prettier (React) và Ruff (Python) trong pipeline CI
+title: Coding Convention — TypeScript (Express), React & Python (FastAPI)
+description: Quy ước code dùng cho toàn bộ dự án, thực thi tự động qua ESLint/Prettier (TypeScript, React) và Ruff (Python) trong pipeline CI
 ---
 
 # Coding Convention
 
 ## 0. Mục đích & phạm vi
 
-Đáp ứng mục cuối của TC2.1 Mức 5 (`dac-ta-yeu-cau.md` Mục 12 — yêu cầu phi chức năng): *"Viết coding convention thành văn bản"* (`ke-hoach-15-tuan.md` Tuần 3). Tài liệu này không chỉ mô tả — mọi quy tắc dưới đây đều được **thực thi tự động** qua công cụ đã chọn sẵn ở `ho-so-du-an.md` Mục 3 (Checkstyle, Spotless, ESLint, Prettier; Ruff cho Python — bổ sung 30/09/2026), chạy trong bước "lint" của pipeline GitHub Actions (`build → lint → test → quét bảo mật → đóng gói → deploy`) — vi phạm quy ước làm CI đỏ, không phải chỉ một khuyến nghị suông đọc rồi bỏ qua.
-
-Áp dụng từ Tuần 4 (`ke-hoach-15-tuan.md`, lúc khởi tạo 3 service) — các đoạn code mẫu trong `dac-ta-yeu-cau.md` (Mục 9 sequence diagram) đã đặt tên class đúng theo quy ước ở Mục 1 dưới đây (`OrderController`, `AuthService`, `ProductVariantRepository`...), nên khi code thật sẽ khớp thẳng, không cần đổi tên lại.
+Mọi quy tắc dưới đây được **thực thi tự động** trong pipeline GitHub Actions: vi phạm làm CI đỏ. Mục 1 viết lại ngày 23/12/2026 khi backend chuyển từ Spring Boot sang Express; các ghi chú có ngày cũ hơn ở mục 2, 3 giữ nguyên.
 
 ---
 
-## 1. Java — Spring Boot (Backend)
+## 1. TypeScript — Express (Backend, `api/`)
 
-### 1.1 Cấu trúc package
+### 1.1 Cấu trúc thư mục
 
-Theo layer, đúng kiến trúc layered đã chốt (`ho-so-du-an.md` Mục 3) — cũng là cấu trúc đã vẽ ở component diagram (`dac-ta-yeu-cau.md` Mục 10, Hình 7):
+Chia theo module nghiệp vụ, trong mỗi module chia theo tầng:
 
 ```
-com.manhdn.fashionshop
-├── controller/       # REST endpoints — @RestController, nhận request, gọi service, không chứa business logic
-├── service/          # Business logic — nơi các UPDATE có điều kiện (BR-08, BR-30...), transaction (@Transactional)
-├── repository/        # Spring Data JPA — @Repository, interface extends JpaRepository
-├── entity/            # @Entity — ánh xạ 1:1 bảng CSDL, khớp từ điển dữ liệu Mục 3 dac-ta-yeu-cau.md
-├── dto/               # Request/Response object — không để entity "rò rỉ" thẳng ra API
-├── security/          # JWT filter, Spring Security config (Security Layer ở Hình 7)
-├── exception/         # Custom exception (vd InsufficientStockException, VoucherExpiredException — đã dùng ở Hình 6b) + @ControllerAdvice xử lý tập trung
-├── client/            # Gọi service ngoài — MLServiceClient (gọi FastAPI, Hình 7), VNPayClient
-└── config/            # @Configuration — CORS (NFR liên quan ở Mục 11 dac-ta-yeu-cau.md), Docker profile...
+api/src
+├── modules/<tên>/
+│   ├── <tên>.routes.ts       # khai đường dẫn, quyền, kiểm tra dữ liệu vào
+│   ├── <tên>.controller.ts   # đọc request, gọi service, trả response; không chứa nghiệp vụ
+│   ├── <tên>.service.ts      # nghiệp vụ, giao dịch (withTransaction)
+│   ├── <tên>.repository.ts   # truy vấn Mongoose
+│   ├── <tên>.model.ts        # lược đồ, chỉ mục
+│   └── <tên>.schemas.ts      # kiểm tra dữ liệu vào bằng Zod
+├── core/                     # CSDL, HTTP, xác thực, chữ, giờ, email dùng chung
+├── clients/                  # gọi ml-service, VNPay
+└── config/env.ts             # đọc và kiểm tra biến môi trường
 ```
 
-*Vì sao package-by-layer, không package-by-feature:* khớp đúng cách kiến trúc đã được trình bày xuyên suốt tài liệu đặc tả (controller/service/repository là đơn vị tổ chức chính, không phải "feature module") — nhất quán dễ trình bày khi bảo vệ hơn là đổi cách tổ chức code so với cách đã vẽ sơ đồ.
+Module nhỏ có thể gộp controller vào routes. Controller không gọi thẳng repository hay model.
 
 ### 1.2 Quy ước đặt tên
 
 | Đối tượng | Quy ước | Ví dụ |
 | :---- | :---- | :---- |
-| Class, Interface | PascalCase | `OrderService`, `ProductVariantRepository` |
-| Method, biến | camelCase | `createOrder()`, `idempotencyKey` |
-| Hằng số | UPPER_SNAKE_CASE | `MAX_LOGIN_ATTEMPTS` |
-| Package | chữ thường, không gạch dưới | `com.manhdn.fashionshop.service` |
-| Chữ viết tắt trong tên | viết như 1 từ, chỉ hoa chữ đầu | `MlServiceClient`, `VnPayClient`, `JwtFilter` (không phải `MLServiceClient`) |
-| Cột/bảng CSDL | snake_case | `sku_code`, `order_item` (đã chốt ở Mục 3.4 `dac-ta-yeu-cau.md`) |
+| File | kebab-case, kèm vai trò | `order-admin.service.ts` |
+| Class, interface, type | PascalCase | `ConflictError`, `ProductVariant` |
+| Hàm, biến, trường MongoDB | camelCase | `placeOrder`, `idempotencyKey` |
+| Hằng số | UPPER_SNAKE_CASE | `MAX_ITEMS` |
+| Collection | snake_case số ít như từ điển dữ liệu | `product_variant` (ngoại lệ `orders`) |
 
-*Về lệch quy ước Java (camelCase) vs CSDL (snake_case):* đây là **cố ý, không phải thiếu nhất quán** — mỗi ngôn ngữ/hệ thống dùng đúng chuẩn phổ biến của nó, và Spring Data JPA tự động ánh xạ giữa 2 chuẩn này qua `CamelCaseToUnderscoresNamingStrategy` (mặc định sẵn có, không cần cấu hình tay): field Java `skuCode` tự khớp cột CSDL `sku_code`. Không cần ghi `@Column(name = "sku_code")` thủ công cho từng field trừ khi tên lệch nhiều hơn quy tắc mặc định xử lý được.
+### 1.3 Công cụ
 
-*Về chữ viết tắt (bổ sung 09/10/2026):* Checkstyle (quy tắc `AbbreviationAsWordInName` của Google Style) chặn tên có 2 chữ hoa liền nhau. Tài liệu đặc tả và báo cáo ghi `MLServiceClient`, `VNPayClient` là tên khái niệm; lớp Java thật đặt `MlServiceClient`, `VnPayClient`.
+- **TypeScript** chế độ `strict`, module ESM: import file trong dự án phải ghi đuôi `.js`. Kiểm tra: `npx tsc --noEmit`.
+- **ESLint 10** (flat config, `typescript-eslint`) và **Prettier** cùng cấu hình với frontend (Mục 2.4).
+- Hàm, class export có chú thích JSDoc tiếng Việt, 1 dòng là đủ; nói lý do khi cách làm không hiển nhiên.
 
-### 1.3 Checkstyle — kiểm tra quy tắc
+### 1.4 Test — Vitest + supertest
 
-Dùng thẳng ruleset **Google Java Style** (`google_checks.xml`, đóng gói sẵn trong Checkstyle, không tự viết ruleset riêng — tránh tốn thời gian bikeshedding quy tắc cho một dự án 1 người/15 tuần). Điểm chính: dòng ≤ 100 ký tự, thụt lề 2 space, không dùng wildcard import (`import java.util.*`), mỗi class 1 file.
-
-```xml
-<!-- pom.xml -->
-<plugin>
-    <groupId>org.apache.maven.plugins</groupId>
-    <artifactId>maven-checkstyle-plugin</artifactId>
-    <version>3.6.0</version>
-    <configuration>
-        <configLocation>google_checks.xml</configLocation>
-        <failOnViolation>true</failOnViolation>
-        <violationSeverity>warning</violationSeverity>
-    </configuration>
-    <dependencies>
-        <dependency>
-            <groupId>com.puppycrawl.tools</groupId>
-            <artifactId>checkstyle</artifactId>
-            <version>14.3.0</version>
-        </dependency>
-    </dependencies>
-    <executions>
-        <execution>
-            <goals><goal>check</goal></goals>
-            <phase>verify</phase>
-        </execution>
-    </executions>
-</plugin>
-```
-
-*Cập nhật 09/10/2026 (Bước 6, lúc dựng CI):* bản đầu thiếu 2 dòng, và với cấu hình đó Checkstyle **không bao giờ chặn** được gì:
-- `<violationSeverity>warning</violationSeverity>`: mọi quy tắc trong `google_checks.xml` ở mức *warning*, còn plugin mặc định chỉ tính vi phạm mức *error*, nên `failOnViolation` không có tác dụng và CI luôn xanh dù code sai style. Hạ ngưỡng xuống *warning* thì vi phạm làm build thất bại thật.
-- Phụ thuộc `checkstyle` 14.3.0: plugin 3.6.0 mặc định dùng Checkstyle 9.3 (2022), không đọc được cú pháp Java 21 như `switch` có `when` hay record pattern (báo lỗi phân tích cú pháp dù code biên dịch được).
-
-### 1.4 Spotless — tự động format
-
-Checkstyle chỉ **báo lỗi**, không tự sửa. Spotless tự **format lại** theo `google-java-format`, chạy trước khi commit hoặc trong CI:
-
-```xml
-<!-- pom.xml -->
-<plugin>
-    <groupId>com.diffplug.spotless</groupId>
-    <artifactId>spotless-maven-plugin</artifactId>
-    <configuration>
-        <java>
-            <googleJavaFormat/>
-            <removeUnusedImports/>
-        </java>
-    </configuration>
-</plugin>
-```
-
-Lệnh dùng hàng ngày: `mvn spotless:apply` (tự sửa format trước khi commit) — CI chạy `mvn spotless:check` (chặn merge nếu có file chưa format).
-
-### 1.5 Javadoc
-
-Checkstyle (`google_checks.xml`) bắt buộc Javadoc cho mọi class, interface, record, enum **public/protected**, và mọi method, constructor **public/protected** — trừ method có `@Override` hoặc `@Test`, và getter/setter đơn giản. Thiếu là CI đỏ.
-
-Mức chi tiết thì khác nhau: method public ở Controller và Service viết đầy đủ (đây là "hợp đồng" người khác/hội đồng đọc để hiểu API và business logic mà không cần đọc hết code). Ở chỗ khác (Repository, DTO, Entity, config) 1 dòng là đủ, vd `/** Tìm đơn theo khóa chống trùng. */` cho `findByIdempotencyKey`.
-
-*Cập nhật 09/10/2026:* bản đầu ghi "chỉ bắt buộc ở Controller và Service" — đúng ý nhưng khác quy tắc Checkstyle thật sự kiểm tra; Checkstyle không chạy chặn nên trước đây không lộ ra.
+Test ở `api/tests/`, chia thư mục giống `src/`, gọi API thật qua supertest trên MongoDB tạm (`mongodb-memory-server`, replica set nên giao dịch chạy thật). Mỗi file test 1 CSDL riêng, dữ liệu xóa trước mỗi ca. Cố định thời gian bằng `setNow`, dữ liệu mẫu ở `tests/fixtures.ts`, `tests/shop.ts`.
 
 ---
 
@@ -204,7 +145,7 @@ File `frontend/.prettierrc.json`:
 }
 ```
 
-*Vì sao `printWidth: 100` (khác mặc định Prettier là 80):* khớp đúng độ dài dòng đã chọn cho Java ở Checkstyle (Mục 1.3) — một chuẩn thống nhất cho cả 2 ngôn ngữ trong cùng dự án, dễ nhớ hơn 2 con số khác nhau.
+*Vì sao `printWidth: 100` (khác mặc định Prettier là 80):* một chuẩn thống nhất cho mọi ngôn ngữ trong dự án, dễ nhớ hơn 2 con số khác nhau.
 
 ### 2.5 Test — Vitest + Testing Library
 
@@ -227,7 +168,7 @@ npx vitest               # chế độ theo dõi: sửa file là chạy lại te
 
 ### 2.6 Test E2E — Playwright
 
-*Thêm 29/10/2026 (Tuần 9).* Test đầu-cuối chạy trình duyệt Chromium thật trên **cả hệ thống đang chạy** (frontend, backend, MySQL), không giả lập API như Mục 2.5. Cấu hình ở `frontend/playwright.config.js`, test ở `frontend/e2e/`, 4 luồng chính:
+*Thêm 29/10/2026 (Tuần 9).* Test đầu-cuối chạy trình duyệt Chromium thật trên **cả hệ thống đang chạy** (frontend, backend, MongoDB), không giả lập API như Mục 2.5. Cấu hình ở `frontend/playwright.config.js`, test ở `frontend/e2e/`, 4 luồng chính:
 
 | File | Luồng |
 | :---- | :---- |
@@ -273,7 +214,7 @@ ml-service/
 └── tests/                   # pytest — các file test_*.py (không cần __init__.py)
 ```
 
-Mỗi package có `__init__.py` kèm docstring mô tả vai trò — tương đương `package-info.java` ở Mục 1.1: vừa giữ thư mục trong Git, vừa là tài liệu thật.
+Mỗi package có `__init__.py` kèm docstring mô tả vai trò: vừa giữ thư mục trong Git, vừa là tài liệu thật.
 
 ### 3.2 Quy ước đặt tên (PEP 8)
 
@@ -284,11 +225,11 @@ Mỗi package có `__init__.py` kèm docstring mô tả vai trò — tương đ�
 | Class | PascalCase | `SegmentResult` |
 | Hằng số | UPPER_SNAKE_CASE | `DEFAULT_TOP_K` |
 
-*Vì sao khác Java/JS (camelCase cho hàm, biến):* PEP 8 là chuẩn đặt tên chính thức của Python — cùng nguyên tắc "mỗi ngôn ngữ dùng đúng chuẩn phổ biến của nó" đã nêu ở Mục 1.2.
+*Vì sao khác TypeScript/JS (camelCase cho hàm, biến):* PEP 8 là chuẩn đặt tên chính thức của Python.
 
 ### 3.3 Ruff — kiểm tra lỗi + format
 
-Python trước đây cần 3 công cụ riêng: flake8 (kiểm lỗi), black (format), isort (sắp xếp import). **Ruff** gộp cả 3 thành 1 — vai trò bằng Checkstyle + Spotless bên Java, ESLint + Prettier bên React — chạy nhanh hơn nhiều, cấu hình chung trong `pyproject.toml`:
+Python trước đây cần 3 công cụ riêng: flake8 (kiểm lỗi), black (format), isort (sắp xếp import). **Ruff** gộp cả 3 thành 1 — vai trò bằng ESLint + Prettier bên TypeScript, React — chạy nhanh hơn nhiều, cấu hình chung trong `pyproject.toml`:
 
 ```toml
 # ml-service/pyproject.toml
@@ -299,15 +240,15 @@ line-length = 100
 extend-select = ["I"]
 ```
 
-- `line-length = 100` — khớp Checkstyle (Mục 1.3) và Prettier (Mục 2.4): một chuẩn độ dài dòng cho cả 3 ngôn ngữ.
+- `line-length = 100` — khớp Prettier (Mục 2.4): một chuẩn độ dài dòng cho cả 3 ngôn ngữ.
 - `extend-select = ["I"]` — giữ bộ rule mặc định của Ruff và **thêm** rule sắp xếp import (`extend-select` = thêm vào bộ mặc định; `select` = thay hẳn bộ mặc định).
 - Format theo mặc định của Ruff (tương thích black: nháy kép, thụt lề 4 space) — khác nháy đơn/thụt 2 space bên React là cố ý, theo chuẩn phổ biến của từng ngôn ngữ.
 
-Lệnh dùng hằng ngày (trong `ml-service/`): `uv run ruff format .` (tự sửa format — như `spotless:apply` / `prettier --write`) và `uv run ruff check .` (kiểm lỗi; thêm `--fix` để tự sửa các lỗi sửa được, vd thứ tự import).
+Lệnh dùng hằng ngày (trong `ml-service/`): `uv run ruff format .` (tự sửa format — như `prettier --write`) và `uv run ruff check .` (kiểm lỗi; thêm `--fix` để tự sửa các lỗi sửa được, vd thứ tự import).
 
 ### 3.4 Docstring
 
-Bắt buộc cho mọi package (`__init__.py`), cho hàm endpoint (gắn `@app.get`, `@app.post`...) và hàm public của 2 module ML — cùng lý do Javadoc ở Mục 1.5: là "hợp đồng" người đọc/hội đồng hiểu được mà không cần đọc hết code. Không bắt buộc cho hàm test và hàm nội bộ ngắn đã tự mô tả qua tên.
+Bắt buộc cho mọi package (`__init__.py`), cho hàm endpoint (gắn `@app.get`, `@app.post`...) và hàm public của 2 module ML — là "hợp đồng" người đọc/hội đồng hiểu được mà không cần đọc hết code. Không bắt buộc cho hàm test và hàm nội bộ ngắn đã tự mô tả qua tên.
 
 ### 3.5 Quản lý thư viện — uv
 
@@ -337,12 +278,12 @@ testpaths = ["tests"]
 
 *(Mục này trước là Mục 3, đổi thành Mục 4 ngày 30/09/2026 khi thêm phần Python — các tham chiếu "Mục 3" trong nhật ký 23/09/2026 của `ho-so-du-an.md` là trỏ tới mục này.)*
 
-Các công cụ trên chạy trong pipeline GitHub Actions (`.github/workflows/ci.yml`, dựng ở Bước 6 Tuần 4) trên mỗi Pull Request vào `main`, mỗi lệnh chạy trong đúng thư mục service của nó (`backend/`, `frontend/`, `ml-service/`):
+Các công cụ trên chạy trong pipeline GitHub Actions (`.github/workflows/ci.yml`, dựng ở Bước 6 Tuần 4) trên mỗi Pull Request vào `main`, mỗi lệnh chạy trong đúng thư mục service của nó (`api/`, `frontend/`, `ml-service/`):
 
 | Bước | Lệnh | Chặn merge nếu |
 | :---- | :---- | :---- |
-| Java — kiểm tra format | `sh ./mvnw -B -ntp spotless:check` | Có file chưa format đúng |
-| Java — build, test, kiểm tra quy tắc | `sh ./mvnw -B -ntp verify` (Checkstyle gắn vào pha `verify`) | Lỗi biên dịch, test hỏng, hoặc vi phạm Google Java Style |
+| Backend — kiểm tra format, quy tắc, kiểu | `npx prettier --check .`, `npx eslint .`, `npm run typecheck` | Sai format, có lỗi ESLint hoặc lỗi kiểu |
+| Backend — test, build | `npm run test:coverage`, `npm run build` | Test hỏng hoặc không biên dịch được |
 | React — kiểm tra format | `npx prettier --check .` | Có file chưa format đúng |
 | React — kiểm tra quy tắc | `npx eslint .` | Có lỗi ESLint |
 | React — test | `npm run test:coverage` (Vitest, Mục 2.5) | Test hỏng |
@@ -352,16 +293,10 @@ Các công cụ trên chạy trong pipeline GitHub Actions (`.github/workflows/c
 | Cả repo — phân tích tĩnh | SonarQube Cloud (cấu hình ở `sonar-project.properties`, Bước 7) | Lần quét bị lỗi (sai cấu hình, token hết hạn). Cổng chất lượng chưa chặn, xem đoạn dưới bảng |
 | Cả repo — quét secret | `gitleaks git .` trên toàn bộ lịch sử Git (Bước 7) | Có token hoặc khóa mà bộ quy tắc mặc định của gitleaks nhận ra, trong bất kỳ commit nào (không bắt được mật khẩu người tự đặt, không quét .docx và ảnh) |
 
-CI gọi `sh ./mvnw` vì `mvnw` commit từ Windows không có quyền thực thi trên Linux. Test của backend khởi động cả Spring context nên CI bật kèm 1 MySQL 8.4 tạm. Trên máy (Windows), kiểm tra nhanh không cần MySQL: `.\mvnw.cmd spotless:check checkstyle:check`; muốn chạy giống hệt CI: bật MySQL rồi `.\mvnw.cmd verify`. Frontend còn chạy `npm run build`; CI có thêm 1 job build 3 Docker image, chạy cả cụm và test E2E trên đó.
+Test backend tự bật MongoDB tạm; test ml-service trên CI dùng 1 container MongoDB chạy bằng `docker run` (service container của GitHub không truyền được `--replSet`). Frontend còn chạy `npm run build`.
 
 SonarQube Cloud (trước gọi là SonarCloud) dùng gói Free, nên cổng chất lượng là "Sonar way" cố định, trong đó có điều kiện coverage của code mới từ 80%. Coverage đến Tuần 11 mới đo, nên tới lúc đó cổng chỉ để báo cáo, không chặn merge. Trước khi merge, tự xem kết quả Sonar trên PR và chỉ merge khi: 0 bug mới, 0 lỗ hổng mới, mọi issue bảo mật mới đã được xử lý (sửa, hoặc đánh dấu False positive/Accept trên SonarQube Cloud kèm lý do), trùng lặp trên code mới không quá 3%. Coverage báo đỏ là chuyện đã biết cho tới Tuần 11.
 
-*Cập nhật 14/10/2026:* SonarQube Cloud đã bỏ trang Security Hotspots; các phát hiện kiểu "hãy chắc chắn chỗ này an toàn" (vd tắt CSRF trong `SecurityConfig.java`) giờ hiện như issue bảo mật ở trang Issues. Đánh dấu ngay trên issue, không dùng `// NOSONAR` để ẩn: trạng thái và lý do được lưu lại trên SonarQube Cloud làm bằng chứng review. Ví dụ đầu tiên: PR #6, tắt CSRF đánh dấu False positive vì API stateless dùng JWT trong header `Authorization`, không có cookie phiên.
+Bước **test** chạy thêm `uv run pytest` cho `ml-service` — Python không có bước biên dịch, nên cài đúng thư viện theo `uv.lock` rồi chạy test qua được cũng chính là bằng chứng app khởi động được.
 
-Bước **test** chạy thêm `uv run pytest` cho `ml-service` — Python không có bước biên dịch như Java, nên cài đúng thư viện theo `uv.lock` rồi chạy test qua được cũng chính là bằng chứng app khởi động được.
-
-Khuyến nghị thêm (tùy chọn, không bắt buộc Tuần 4): cài **Husky + lint-staged** để tự chạy `spotless:apply`/`prettier --write`/`ruff format` ngay lúc `git commit`, tránh việc CI đỏ chỉ vì quên format — chi phí cài đặt thấp (1 lần), lợi ích giữ pipeline xanh liên tục (đúng mục tiêu đã ghi ở `ke-hoach-15-tuan.md` Tuần 6: *"Giữ pipeline CI xanh liên tục"*).
-
----
-
-**Tổng cộng:** quy ước đặt tên + cấu trúc thư mục cho cả 3 ngôn ngữ, cấu hình sẵn dùng được cho Checkstyle (Google Java Style) + Spotless (google-java-format) + ESLint 10 (flat config, recommended + react-hooks + react-refresh + eslint-config-prettier — xem cập nhật 23/09/2026 ở Mục 2.3) + Prettier + Ruff (lint + format) + pytest, thư viện Python quản lý bằng uv. Phần Java/React đáp ứng yêu cầu Tuần 3 của `ke-hoach-15-tuan.md`; phần Python bổ sung ở Tuần 4 lúc dựng `ml-service`.
+Khuyến nghị thêm (tùy chọn, không bắt buộc Tuần 4): cài **Husky + lint-staged** để tự chạy `prettier --write`/`ruff format` ngay lúc `git commit`, tránh việc CI đỏ chỉ vì quên format — chi phí cài đặt thấp (1 lần), lợi ích giữ pipeline xanh liên tục (đúng mục tiêu đã ghi ở `ke-hoach-15-tuan.md` Tuần 6: *"Giữ pipeline CI xanh liên tục"*).

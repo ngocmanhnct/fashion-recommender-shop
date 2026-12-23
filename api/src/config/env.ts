@@ -15,7 +15,7 @@ const bool = (fallback: boolean) =>
 const schema = z.object({
   NODE_ENV: z.string().default('development'),
   PORT: z.coerce.number().int().positive().default(8080),
-  MONGODB_URI: z.string().default('mongodb://localhost:27017/fashionshop?replicaSet=rs0'),
+  MONGODB_URI: z.string().default('mongodb://localhost:27018/fashionshop?directConnection=true'),
   CORS_ALLOWED_ORIGINS: z.string().default('http://localhost:5173'),
   JWT_SECRET: optional,
   JWT_EXPIRATION_SECONDS: z.coerce

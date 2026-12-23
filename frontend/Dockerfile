@@ -9,7 +9,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
-# Vite "đóng cứng" biến VITE_* vào file JS lúc build (không đọc lúc chạy như Spring Boot),
+# Vite "đóng cứng" biến VITE_* vào file JS lúc build (không đọc lúc chạy như backend),
 # nên địa chỉ backend phải truyền vào đây qua build arg.
 ARG VITE_API_BASE_URL=http://localhost:8080
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL

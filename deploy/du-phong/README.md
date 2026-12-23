@@ -15,7 +15,11 @@ Thư mục này chuẩn bị sẵn 2 cách thay thế, **chưa chạy**, chỉ d
 **Đề xuất:** dùng A cho buổi báo cáo và bảo vệ. Chỉ làm B nếu Khoa hay GVHD cần link staging chạy
 liên tục.
 
-**Bản sao lưu CSDL staging:** đã lấy về máy ngày 15/12/2026 theo mục 0 (`D:\fashionshop-sao-luu\`,
+> **Từ 23/12/2026 hệ thống dùng MongoDB.** Bản sao lưu `.sql.gz` lấy trước ngày này là của MySQL, không nạp được vào
+> bản hiện tại. Cần lấy bản mới (`.archive.gz`) sau khi staging đã chuyển sang MongoDB, hoặc dùng danh mục mẫu kèm
+> dữ liệu mô phỏng.
+
+**Bản sao lưu CSDL staging (MySQL, bản cũ):** đã lấy về máy ngày 15/12/2026 theo mục 0 (`D:\fashionshop-sao-luu\`,
 file `fashionshop-20261215-075615.sql.gz` và `staging.env`). Có bản này thì A hay B đều có đúng dữ
 liệu đang demo (tài khoản demo, đơn hàng, nhóm khách). Muốn bản mới hơn thì làm lại mục 0 khi Azure
 còn credit.
@@ -33,11 +37,11 @@ set VM=azureuser@fashionshop-staging.eastasia.cloudapp.azure.com
 ssh -i "%KEY%" %VM% "cd fashionshop && docker compose exec -T backup bash /sao-luu.sh now && ls -1t backup | head -1"
 ```
 
-Dòng cuối in tên file mới nhất, vd `fashionshop-20261214-160501.sql.gz`. Chép về:
+Dòng cuối in tên file mới nhất, vd `fashionshop-20261224-023000.archive.gz`. Chép về:
 
 ```bat
 mkdir D:\fashionshop-sao-luu
-scp -i "%KEY%" %VM%:fashionshop/backup/fashionshop-20261214-160501.sql.gz D:\fashionshop-sao-luu\
+scp -i "%KEY%" %VM%:fashionshop/backup/fashionshop-20261224-023000.archive.gz D:\fashionshop-sao-luu\
 scp -i "%KEY%" %VM%:fashionshop/.env D:\fashionshop-sao-luu\staging.env
 ```
 
@@ -61,27 +65,27 @@ File trong `may-ca-nhan/`:
 
 | File | Việc |
 |---|---|
-| `docker-compose.yml` | 6 container: mysql, ml-service, backend, frontend, caddy (cổng 8088), cloudflared. Tên dự án `fashionshop-demo`, CSDL riêng, **không đụng CSDL máy dev** |
+| `docker-compose.yml` | 6 container: mongo, ml-service, backend, frontend, caddy (cổng 8088), cloudflared. Tên dự án `fashionshop-demo`, CSDL riêng, **không đụng CSDL máy dev** |
 | `Caddyfile` | Ghép frontend và backend vào 1 địa chỉ, giống staging |
 | `chay-demo.bat` | Mở tunnel, lấy link, build và chạy cả web, in link, mở trình duyệt |
 | `dung-demo.bat` | Dừng tất cả, giữ dữ liệu |
-| `nap-sao-luu.bat` | Nạp bản sao lưu `.sql.gz` (mục 0) vào CSDL của bản demo |
+| `nap-sao-luu.bat` | Nạp bản sao lưu `.archive.gz` (mục 0) vào CSDL của bản demo |
 
 ### A.1 Lần đầu
 
 1. Mở Docker Desktop. Tắt cụm Docker của máy dev nếu đang chạy (đỡ tốn RAM):
    `docker compose down` ở `D:\fashion-recommender-shop` (không có `-v`, dữ liệu dev vẫn giữ).
-2. Kiểm tra `D:\fashion-recommender-shop\.env` có `MYSQL_ROOT_PASSWORD`, `JWT_SECRET`,
+2. Kiểm tra `D:\fashion-recommender-shop\.env` có `JWT_SECRET`,
    `ADMIN_EMAIL`, `ADMIN_PASSWORD` (bản demo đọc chính file này). Muốn giống hệt staging thì lấy các
    giá trị trong `staging.env` (mục 0) điền vào.
 3. Có bản sao lưu thì nạp trước (cmd):
 
 ```bat
 cd /d D:\fashion-recommender-shop\deploy\du-phong\may-ca-nhan
-nap-sao-luu.bat D:\fashionshop-sao-luu\fashionshop-20261214-160501.sql.gz
+nap-sao-luu.bat D:\fashionshop-sao-luu\fashionshop-20261224-023000.archive.gz
 ```
 
-   (Đường dẫn file theo chỗ mình đã chép ở mục 0.) Lần đầu script tải image MySQL, mất 1–2 phút.
+   (Đường dẫn file theo chỗ mình đã chép ở mục 0.) Lần đầu script tải image MongoDB, mất 1–2 phút.
 
 4. Bấm đúp `chay-demo.bat`. Lần đầu build 3 image mất 10–15 phút; các lần sau khoảng 1–2 phút.
    Xong thì cửa sổ in:
@@ -172,7 +176,7 @@ trên máy AWS cho khớp.
   - `c7i-flex.large` (2 vCPU, 4 GB): giống máy Azure hiện tại, cấu hình staging đã chỉnh cho 4 GB.
   - `m7i-flex.large` (2 vCPU, 8 GB) nếu muốn dư RAM. Giá tham khảo ở Singapore khoảng 0,12 USD/giờ
     (≈ 2,9 USD/ngày nếu bật 24/7, tức 100 USD chạy liên tục khoảng 1 tháng).
-  - Không dùng `t3.small` (2 GB): backend, ml-service, MySQL cộng lại không đủ.
+  - Không dùng `t3.small` (2 GB): backend, ml-service, MongoDB cộng lại không đủ.
 - Trước khi tạo máy, xem lại danh sách loại máy ở trang Free Tier của AWS và chạy
   `aws ec2 describe-instance-types --filters Name=free-tier-eligible,Values=true` (CloudShell) vì
   AWS có thể đổi.
@@ -244,7 +248,7 @@ chờ `/actuator/health` trả UP. Lần đầu nạp danh mục mẫu mất và
    `deploy/staging/README.md` (thay `<IP>`, tên miền theo máy mới):
 
 ```bat
-scp -i "%KEY%" D:\fashionshop-sao-luu\fashionshop-20261214-160501.sql.gz azureuser@13.212.10.5:fashionshop/backup/
+scp -i "%KEY%" D:\fashionshop-sao-luu\fashionshop-20261224-023000.archive.gz azureuser@13.212.10.5:fashionshop/backup/
 ```
 
 2. VNPay môi trường test (`sandbox.vnpaytest.vn`, trang quản trị của mã website đang dùng): đổi IPN URL thành

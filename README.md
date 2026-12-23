@@ -12,10 +12,10 @@ Website thương mại điện tử (danh mục sản phẩm H&M, trước 04/12
 
 | Thành phần | Công nghệ | Thư mục |
 |---|---|---|
-| Backend API | Spring Boot (Java 21), Flyway | `backend/` |
+| Backend API | Express 5 (TypeScript), Mongoose | `api/` |
 | Giao diện | React + Vite, hệ thống giao diện "Bento" (`docs/he-thong-giao-dien.md`) | `frontend/` |
 | Dịch vụ học máy | FastAPI (Python, uv) | `ml-service/` |
-| Cơ sở dữ liệu | MySQL 8.4 | `database/`, `backend/src/main/resources/db/migration/` |
+| Cơ sở dữ liệu | MongoDB 8.0 (replica set) | Lược đồ: `api/src/modules/*/*.model.ts` |
 | Triển khai | Docker Compose, GitHub Actions, Caddy | `deploy/staging/`, `.github/workflows/` |
 | Tài liệu | Đặc tả, coding convention, hệ thống giao diện, Postman, báo cáo tuần | `docs/` |
 | Hồ sơ nộp Khoa | Theo checklist của Khoa | `submission_docs/` |
@@ -31,20 +31,22 @@ Website thương mại điện tử (danh mục sản phẩm H&M, trước 04/12
 
 ## 2. Hướng dẫn chạy máy nội bộ
 
-**Yêu cầu:** Docker Desktop, JDK 21, Node.js LTS, Python và [uv](https://docs.astral.sh/uv/).
+**Yêu cầu:** Docker Desktop, Node.js 22 trở lên, Python và [uv](https://docs.astral.sh/uv/).
 
 ```powershell
-# 1. Cấu hình: tạo .env từ mẫu rồi điền MYSQL_ROOT_PASSWORD, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
+# 1. Cấu hình: tạo .env từ mẫu rồi điền JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
 #    (VNPAY_* chỉ cần khi thử thanh toán)
 copy .env.example .env
 
-# 2. Cơ sở dữ liệu (MySQL trong Docker, cổng 3306)
-docker compose up -d mysql
+# 2. Cơ sở dữ liệu (MongoDB trong Docker, cổng 27018)
+docker compose up -d --wait mongo
 
-# 3. Backend (cổng 8080). Lần chạy đầu, Flyway tạo toàn bộ bảng, hệ thống tự nạp
-#    4.212 sản phẩm mẫu H&M (khoảng 1 phút) và tạo tài khoản admin theo ADMIN_EMAIL/ADMIN_PASSWORD
-cd backend
-.\mvnw.cmd spring-boot:run
+# 3. Backend (cổng 8080). Không tự đọc .env: nạp biến vào terminal trước.
+#    Lần chạy đầu tự nạp 4.212 sản phẩm mẫu H&M (khoảng nửa phút) và tạo tài khoản admin
+cd api
+npm ci
+Get-Content ..\.env | Where-Object { $_ -match '^\w+=' } | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "env:$k" $v }
+npm run dev
 
 # 4. Dịch vụ học máy (terminal khác)
 cd ml-service
@@ -56,19 +58,19 @@ npm install
 npm run dev
 ```
 
-**Chạy cả cụm bằng Docker (không cần cài JDK, Node, uv):** sau bước 1, chạy `docker compose up -d --build --wait` ở gốc repo, mở http://localhost:3000 (backend ở cổng 8080). Tắt backend, ml-service đang chạy trên máy trước để không trùng cổng.
+**Chạy cả cụm bằng Docker (không cần cài Node, uv):** sau bước 1, chạy `docker compose up -d --build --wait` ở gốc repo, mở http://localhost:3000 (backend ở cổng 8080). Tắt backend, ml-service đang chạy trên máy trước để không trùng cổng.
 
 **Dữ liệu khách mô phỏng (để thấy gợi ý và phân nhóm):** trong `ml-service/`, đặt `SIM_DEMO_PASSWORD` rồi chạy `uv run python -m app.simulation`: sinh khoảng 300 khách `@mophong.test` và 6 tài khoản demo (`demo.vip`, `demo.tietkiem`, `demo.ngungmua`, `demo.chixem`, `demo.khaosat`, `demo.moi`). Chi tiết ở [ml-service/README.md](ml-service/README.md).
 
 **Kiểm thử:**
-- Backend: `.\mvnw.cmd verify` trong `backend/` (dùng CSDL riêng `fashionshop_test`, có báo cáo JaCoCo).
+- Backend: `npx vitest run` trong `api/` (tự bật MongoDB tạm; `npm run test:coverage` kèm độ phủ).
 - ML service: `uv run pytest` trong `ml-service/`.
 - Frontend: `npm test` trong `frontend/` (Vitest, không cần backend; `npm run test:coverage` kèm độ phủ).
 - Đầu cuối (E2E): sau `docker compose up -d --build --wait`, chạy `npm run test:e2e` trong `frontend/` (Playwright: đăng nhập, giỏ hàng, đặt hàng, admin đổi trạng thái đơn; cách đặt biến admin xem `docs/coding-convention.md` Mục 2.6).
 - API: import `docs/postman/fashion-shop.postman_collection.json` vào Postman.
 
 **Lỗi hay gặp:**
-- Nếu Windows có sẵn dịch vụ MySQL80 thì cổng 3306 có thể bị chiếm; tắt dịch vụ đó trước khi chạy.
+- MongoDB trong Docker dùng cổng 27018, không đụng MongoDB cài sẵn trên Windows (27017). MongoDB cài sẵn không dùng được cho dự án nếu chưa bật replica set.
 - Muốn nạp lại dữ liệu mẫu từ đầu: `docker compose down -v`, sau đó làm lại bước 2 và 3. Lệnh này xóa dữ liệu local.
 
 ## 3. Danh mục nợ kỹ thuật (Technical Debt)

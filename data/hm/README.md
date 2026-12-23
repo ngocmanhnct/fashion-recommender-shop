@@ -114,7 +114,7 @@ bên dưới), để hàng trên website và số đo ngoại tuyến cùng mộ
 ## Danh mục sản phẩm của website (từ 04/12/2026)
 
 `ml-service/scripts/build_hm_catalog.py` chọn 4.212 sản phẩm (42.472 biến thể) trong 55 danh mục và ghi
-`backend/src/main/resources/seed/hm-catalog.json`; backend nạp tệp này lúc khởi động khi bảng
+`api/seed/hm-catalog.json`; backend nạp tệp này lúc khởi động khi bảng
 `product` chưa có dòng nào (như bộ Tiki trước đây).
 
 - Mục đích: chỉ để học tập và chấm tiểu luận, không thương mại (luật cuộc thi điều 7A). Điều 7B cấm
@@ -158,6 +158,6 @@ bên dưới), để hàng trên website và số đo ngoại tuyến cùng mộ
   ```
 
 - Đổi danh mục trên CSDL đã nạp bộ Tiki: việc nạp chỉ chạy khi chưa có sản phẩm, nên phải xóa dữ
-  liệu MySQL (`docker compose down -v` trên máy, xóa volume MySQL trên staging, mất cả tài khoản và
+  liệu MongoDB (`docker compose down -v` trên máy, xóa volume MongoDB trên staging, mất cả tài khoản và
   đơn), khởi động lại để nạp, rồi chạy lại dữ liệu mô phỏng. Quay về Tiki: đặt
   `CATALOG_SEED_LOCATION=classpath:seed/tiki-catalog.json` rồi làm như trên.

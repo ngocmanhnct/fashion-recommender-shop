@@ -1,7 +1,5 @@
 {
   "recommendations": [
-    "vscjava.vscode-java-pack",
-    "vmware.vscode-boot-dev-pack",
     "dbaeumer.vscode-eslint",
     "esbenp.prettier-vscode",
     "ms-python.python",

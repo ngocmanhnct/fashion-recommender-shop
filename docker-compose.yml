@@ -1,23 +1,33 @@
 # 4 container theo deployment diagram (docs/dac-ta-yeu-cau.md Mục 11).
-# Trong mạng nội bộ Compose, các service gọi nhau bằng tên service (mysql, ml-service...),
+# Trong mạng nội bộ Compose, các service gọi nhau bằng tên service (mongo, ml-service...),
 # không dùng localhost — localhost bên trong 1 container là chính container đó.
 services:
-  mysql:
-    image: mysql:8.4
-    container_name: fashionshop-mysql
+  mongo:
+    image: mongo:8.0
+    container_name: fashionshop-mongo
     restart: unless-stopped
-    environment:
-      MYSQL_DATABASE: fashionshop
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    # Cổng 27018 để không đụng MongoDB cài sẵn trên Windows (27017). Chỉ mở cho chính máy này vì
+    # CSDL dev không đặt mật khẩu. Kết nối từ máy: mongodb://localhost:27018/?directConnection=true
     ports:
-      - "3306:3306"
+      - "127.0.0.1:27018:27017"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - mongo_data:/data/db
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      # Giao dịch của MongoDB cần replica set: lần chạy đầu tự khởi tạo bộ 1 node, sau đó chỉ kiểm tra
+      # node này đã là PRIMARY (nhận ghi) chưa.
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - >-
+          try { rs.status() } catch (e) {
+          rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) }
+          if (!db.hello().isWritablePrimary) quit(1)
       interval: 5s
-      timeout: 5s
-      retries: 10
+      timeout: 10s
+      retries: 20
 
   ml-service:
     build: ./ml-service
@@ -34,15 +44,10 @@ services:
         limits:
           cpus: "1.0"
           memory: 1g
-    # Tuần 8: ml-service đọc/ghi MySQL (hàng đợi recompute_request). Chờ MySQL sẵn sàng; bảng do
-    # Flyway của backend tạo, chưa có bảng thì tiến trình lấy việc tự chờ, /health vẫn UP.
     environment:
-      # Giờ Việt Nam như máy dev: backend lưu LocalDateTime theo giờ JVM, trang web hiện nguyên giá trị đó.
-      TZ: Asia/Ho_Chi_Minh
-      DB_HOST: mysql
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MONGODB_URI: mongodb://mongo:27017/fashionshop?replicaSet=rs0
     depends_on:
-      mysql:
+      mongo:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
@@ -52,17 +57,14 @@ services:
       start_period: 10s
 
   backend:
-    build: ./backend
+    build: ./api
     container_name: fashionshop-backend
     restart: unless-stopped
     environment:
-      # Giờ Việt Nam như máy dev: backend lưu LocalDateTime theo giờ JVM, trang web hiện nguyên giá trị đó.
-      TZ: Asia/Ho_Chi_Minh
-      DB_HOST: mysql
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MONGODB_URI: mongodb://mongo:27017/fashionshop?replicaSet=rs0
       ML_SERVICE_URL: http://ml-service:8000
       CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:3000
-      # Bước 2 Tuần 5: lấy từ .env, để trống thì backend tự xử lý (xem application.properties)
+      # Bước 2 Tuần 5: lấy từ .env, để trống thì backend tự xử lý (xem api/src/config/env.ts)
       JWT_SECRET: ${JWT_SECRET:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
@@ -81,16 +83,16 @@ services:
     ports:
       - "8080:8080"
     depends_on:
-      mysql:
+      mongo:
         condition: service_healthy
       ml-service:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/actuator/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 10
-      # Lần chạy đầu nạp 4.212 sản phẩm mẫu H&M (khoảng 1 phút sau dòng "Started").
+      # Lần chạy đầu nạp 4.212 sản phẩm mẫu H&M trước khi nhận request (khoảng 1 phút).
       start_period: 120s
 
   frontend:
@@ -108,4 +110,4 @@ services:
       - backend
 
 volumes:
-  mysql_data:
+  mongo_data:

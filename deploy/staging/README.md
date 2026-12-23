@@ -9,10 +9,11 @@ Các lệnh dưới đây chạy trên máy ảo, trong thư mục `~/fashionsho
 Container `backup` (script `sao-luu.sh`) tự sao lưu:
 
 - Mỗi ngày lúc 02:30 giờ Việt Nam, dump CSDL `fashionshop` thành
-  `~/fashionshop/backup/fashionshop-<ngày>-<giờ>.sql.gz`.
+  `~/fashionshop/backup/fashionshop-<ngày>-<giờ>.archive.gz`.
 - Khởi động mà chưa có bản nào trong 24 giờ qua thì dump ngay (máy ảo hay tắt lúc 02:30).
 - Giữ 7 bản mới nhất, xóa bản cũ hơn. Đổi bằng `BACKUP_AT`, `BACKUP_KEEP_DAYS` trong `docker-compose.yml`.
-- Dump dùng `--single-transaction`: không khóa ghi, web vẫn chạy trong lúc sao lưu.
+- `mongodump` không khóa ghi, web vẫn chạy trong lúc sao lưu. Dữ liệu ghi đúng vài giây đó có thể lệch nhau giữa
+  các collection, nên hẹn lúc vắng khách.
 
 ```bash
 ls -lh backup/                                 # các bản đã có
@@ -24,7 +25,7 @@ Bản sao lưu nằm trên cùng máy ảo: mất máy ảo là mất luôn. Tr�
 về máy mình (chạy trên máy Windows, cmd):
 
 ```bat
-scp -i "%USERPROFILE%\.ssh\fashionshop-staging_key.pem" azureuser@<IP>:fashionshop/backup/<tên file>.sql.gz .
+scp -i "%USERPROFILE%\.ssh\fashionshop-staging_key.pem" azureuser@<IP>:fashionshop/backup/<tên file>.archive.gz .
 ```
 
 ## 2. Khôi phục CSDL từ bản sao lưu
@@ -33,21 +34,21 @@ Khôi phục **ghi đè toàn bộ** dữ liệu hiện tại (đơn hàng, tài
 
 ```bash
 cd ~/fashionshop
-FILE=backup/fashionshop-20261105-023000.sql.gz      # chọn bản cần khôi phục
+FILE=backup/fashionshop-20261105-023000.archive.gz      # chọn bản cần khôi phục
 
 docker compose exec backup bash /sao-luu.sh now     # 1. sao lưu bản hiện tại phòng khi cần quay lại
 docker compose stop backend ml-service              # 2. dừng 2 service đang ghi CSDL
 
-# 3. Xóa CSDL cũ, tạo lại rỗng rồi nạp bản sao lưu (mật khẩu đọc từ biến trong container)
-docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "DROP DATABASE fashionshop; CREATE DATABASE fashionshop"'
-gunzip -c "$FILE" | docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" fashionshop'
+# 3. Xóa CSDL cũ rồi nạp bản sao lưu (mật khẩu đọc từ biến trong container)
+docker compose exec -T mongo sh -c 'mongosh --quiet -u root -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin fashionshop --eval "db.dropDatabase()"'
+docker compose exec -T mongo sh -c 'mongorestore --gzip --archive --nsInclude="fashionshop.*" -u root -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin' < "$FILE"
 
-docker compose start ml-service backend             # 4. chạy lại; Flyway thấy lược đồ đúng phiên bản
+docker compose start ml-service backend             # 4. chạy lại
 curl -s https://<tên miền staging>/actuator/health  # 5. phải ra "UP"
 ```
 
-Đã thử trên máy dev (04/11/2026): dump CSDL mô phỏng (880 KB nén), nạp vào CSDL mới, số bảng
-và số dòng của `orders`, `account`, `product_event_log` khớp bản gốc.
+Đã thử trên máy dev (23/12/2026) với đúng `docker-compose.yml` này: sao lưu, xóa CSDL, khôi phục, dữ liệu và
+chỉ mục trở lại đủ. Bản sao lưu `.sql.gz` của thời MySQL không nạp được vào MongoDB.
 
 ## 3. Quay staging về bản cũ (rollback)
 
@@ -61,10 +62,9 @@ Khi bản vừa merge làm staging lỗi:
 
 Sau đó sửa lỗi bằng PR như thường; lần merge kế tiếp tự deploy bản mới nhất.
 
-**CSDL khi rollback:** không có bước hạ migration. Flyway của bản cũ bỏ qua các migration mới hơn
-nó, nên quay về được khi các migration sau đó chỉ thêm bảng, hoặc thêm cột cho phép NULL hay có
-giá trị mặc định. Nếu có migration đổi tên, xóa cột, hay thêm cột bắt buộc mà code cũ không ghi,
-rollback xong phải khôi phục luôn bản sao lưu CSDL trước lần deploy lỗi (mục 2).
+**CSDL khi rollback:** MongoDB không có bước hạ lược đồ. Bản cũ chạy được với dữ liệu mới khi các thay đổi sau nó chỉ
+thêm trường hoặc collection. Nếu có đổi tên hay xóa trường, rollback xong phải khôi phục luôn bản sao lưu CSDL
+trước lần deploy lỗi (mục 2). Không quay về được commit còn dùng Spring Boot + MySQL (workflow tự từ chối).
 
 Cách thủ công, không qua GitHub (trên máy ảo):
 
@@ -74,3 +74,15 @@ docker compose pull -q && docker compose up -d
 ```
 
 (Máy ảo cần đăng nhập GHCR trước: `docker login ghcr.io` bằng token có quyền `read:packages`.)
+
+## 4. Chuyển máy ảo từ MySQL sang MongoDB (làm 1 lần)
+
+Làm **trước khi** merge bản Express + MongoDB vào `main`, nếu không job deploy sẽ đỏ:
+
+1. Sao lưu MySQL lần cuối nếu còn cần xem lại dữ liệu cũ: `docker compose exec backup bash /sao-luu.sh now`,
+   rồi chép file về máy. Dữ liệu cũ không chuyển sang MongoDB: hệ thống bắt đầu từ danh mục mẫu.
+2. Thêm vào `~/fashionshop/.env` dòng `MONGO_ROOT_PASSWORD=<chuỗi>`, sinh bằng `openssl rand -hex 24`.
+   Giữ `JWT_SECRET`, `ADMIN_*`, `VNPAY_*`, `MAIL_*`; bỏ được `MYSQL_ROOT_PASSWORD`.
+3. Merge. Container MySQL cũ tự bị gỡ, volume `fashionshop_mysql_data` vẫn còn. Khi chắc chắn không cần nữa thì
+   xóa tay: `docker volume rm fashionshop_mysql_data`.
+4. Muốn có khách demo: chạy dữ liệu mô phỏng (`ml-service/README.md`).

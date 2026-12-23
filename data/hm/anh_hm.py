@@ -46,7 +46,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CATALOG = REPO_ROOT / "backend" / "src" / "main" / "resources" / "seed" / "hm-catalog.json"
+CATALOG = REPO_ROOT / "api" / "seed" / "hm-catalog.json"
 RAW_DIR = REPO_ROOT / "data" / "hm" / "raw" / "images"
 OUT_DIR = REPO_ROOT / "frontend" / "public" / "anh-hm"
 URL_PREFIX = "/anh-hm/"

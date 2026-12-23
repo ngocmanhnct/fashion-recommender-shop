@@ -20,7 +20,7 @@ def clear_env(monkeypatch):
 def test_defaults_match_local_dev(clear_env):
     settings = Settings.from_env()
     assert settings == Settings()
-    assert settings.mongodb_uri == "mongodb://localhost:27017/fashionshop?replicaSet=rs0"
+    assert settings.mongodb_uri == "mongodb://localhost:27018/fashionshop?directConnection=true"
     assert settings.worker_enabled is True
     assert settings.poll_interval_seconds == 2.0
 
