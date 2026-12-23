@@ -76,6 +76,8 @@ describe('PersonalRecommendations', () => {
     );
     expect(screen.getByText('Tương tự')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Gợi ý cho bạn' })).toBeInTheDocument();
+    // Thẻ ở "Gợi ý cho bạn" không hiện lý do từng sản phẩm.
+    expect(screen.queryByText('Lý do 1')).not.toBeInTheDocument();
     expect(screen.getByText('Cập nhật 2 phút trước')).toBeInTheDocument();
     // Lần đầu chưa có gì để so nên không có nhãn "Mới".
     expect(screen.queryByText('Mới')).not.toBeInTheDocument();

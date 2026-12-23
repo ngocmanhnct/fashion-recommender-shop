@@ -27,7 +27,7 @@ const HOME_SHOWN = 5;
  * Khối gợi ý ở trang chủ (US-13):
  * - Hàng "Vì bạn vừa xem / vừa thêm vào giỏ ...": sản phẩm liên quan của hành động gần nhất, đổi
  *   ngay theo từng lần xem hay thêm giỏ.
- * - "Gợi ý cho bạn": danh sách ml-service tính sẵn (theo hành vi hoặc khảo sát) kèm lý do, giờ cập
+ * - "Gợi ý cho bạn": danh sách ml-service tính sẵn (theo hành vi hoặc khảo sát), kèm giờ cập
  *   nhật và nhãn "Mới" cho sản phẩm chưa có ở lần khách thấy trước. Khi backend báo đang tính lại,
  *   khối tự tải lại sau vài giây để khách thấy danh sách mới mà không phải tải lại trang.
  * Chưa có danh sách riêng, chưa đăng nhập, hay tải lỗi thì hiện phần khảo sát thay danh sách.
@@ -104,7 +104,12 @@ function PersonalRecommendations() {
               )
             )}
           </p>
-          <RecommendationGrid items={homeItems} placement="HOME" newIds={newIds} />
+          <RecommendationGrid
+            items={homeItems}
+            placement="HOME"
+            newIds={newIds}
+            showReasons={false}
+          />
         </section>
       ) : (
         <SurveyHome />
