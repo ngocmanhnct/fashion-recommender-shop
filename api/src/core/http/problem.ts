@@ -51,7 +51,10 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   // JSON gửi lên hỏng hoặc quá lớn (body-parser).
   const status = typeof err?.status === 'number' ? err.status : undefined;
   if (status && status >= 400 && status < 500) {
-    const detail = err.type === 'entity.parse.failed' ? 'Nội dung JSON không hợp lệ' : err.message;
+    const detail =
+      err.type === 'entity.parse.failed'
+        ? 'Dữ liệu gửi lên sai định dạng, hãy kiểm tra lại các ô đã nhập'
+        : err.message;
     res
       .status(status)
       .type('application/problem+json')

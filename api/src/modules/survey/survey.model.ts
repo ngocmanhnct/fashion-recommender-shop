@@ -14,6 +14,8 @@ export interface SurveyOption {
   label: string;
   displayOrder: number;
   nextQuestionId: number | null;
+  /** Câu chi tiết hỏi ngay sau câu này khi chọn đáp án, null nếu không có. */
+  detailQuestionId: number | null;
   purpose: Purpose | null;
   gender: SurveyGender | null;
   style: Exclude<ShoppingStyle, 'GIFT'> | null;
@@ -46,6 +48,7 @@ const optionSchema = new Schema<SurveyOption>(
     label: String,
     displayOrder: Number,
     nextQuestionId: { type: Number, default: null },
+    detailQuestionId: { type: Number, default: null },
     purpose: { type: String, default: null },
     gender: { type: String, default: null },
     style: { type: String, default: null },

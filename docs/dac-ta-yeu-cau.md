@@ -116,17 +116,17 @@ Website bán hàng thời trang tích hợp Machine Learning (gợi ý mua hàng
 
 - Chỉ hiển thị khi đã có đủ dữ liệu hành vi (xem ngưỡng ở BR-19); chưa đủ dữ liệu thì hiển thị sản phẩm phổ biến thay thế (tránh khu vực trống)  
 - Gợi ý tính sẵn, cập nhật vài giây sau hành động rõ ý và khoảng 30 giây sau lượt xem (xem BR-20); mở trang chủ không phải chờ tính. Trang chủ có thêm hàng "Vì bạn vừa xem / vừa thêm vào giỏ …" gồm sản phẩm liên quan của hành động gần nhất trong 24 giờ, đổi ngay theo từng hành động; trong lúc danh sách đang được tính lại, trang chủ báo "Đang cập nhật" và tự tải lại, sản phẩm mới so với lần khách thấy trước có nhãn "Mới"  
-- Tín hiệu hành vi đầu vào phân cấp trọng số theo **loại hành vi**: đã mua (5) \> đã thêm giỏ hàng (3) \> yêu thích (2) \> chỉ xem (1), lấy từ các bảng đơn hàng, giỏ hàng, yêu thích và nhật ký xem ở Mục 3; không đo thời gian xem (dwell time) vì cần cơ chế tracking phức tạp và dễ nhiễu. Tương tác càng gần đây càng nặng: trọng số nhân thêm (1 + 3 · 0,5^(tuổi tính bằng ngày)). Các số này nằm ở `INTERACTION_WEIGHTS`, `RECENT_BOOST`, `RECENT_HALF_LIFE_DAYS` trong `ml-service/app/recommendation/model.py` **\[Giả định\]**
+- Tín hiệu hành vi đầu vào phân cấp trọng số theo **loại hành vi**: đã mua (5) \> đã thêm giỏ hàng (3) \> yêu thích (2) \> chỉ xem (1), lấy từ các bảng đơn hàng, giỏ hàng, yêu thích và nhật ký xem ở Mục 3; không đo thời gian xem (dwell time) vì cần cơ chế tracking phức tạp và dễ nhiễu. Tương tác càng gần đây càng nặng: trọng số nhân thêm (1 + 3 · 0,5^(tuổi tính bằng ngày)). Các số này nằm ở `INTERACTION_WEIGHTS`, `RECENT_BOOST`, `RECENT_HALF_LIFE_DAYS` trong `ml-service/app/recommendation/model.py` **\[Giả định\]**. Vector khảo sát có trọng số 0,5 (`SURVEY_WEIGHT`); khách vừa làm hoặc làm lại khảo sát được cộng thêm tổng trọng số hành vi × 0,5^(số ngày từ lần làm khảo sát / 7) (`SURVEY_FRESH_SHARE`, `SURVEY_FRESH_HALF_LIFE_DAYS`, bổ sung 21/12/2026), nên khảo sát vừa làm lại nặng ngang toàn bộ hành vi rồi nhẹ dần về 0,5
 - Điểm của mỗi sản phẩm = 0,7 · độ giống hồ sơ sở thích (lọc theo nội dung) + 0,2 · hay mua cùng + 0,1 · bán chạy mọi thời điểm + 1 · đang bán chạy + 0,15 · điểm hợp khảo sát; mỗi sản phẩm cùng danh mục đã được chọn trước đó trừ 0,05 để danh sách đa dạng (`model.Weights`). "Đang bán chạy" (`trending.py`, thêm 06/11/2026) cộng lượt bán 30 ngày trước lúc gợi ý, lượt bán càng cũ càng nhẹ (bán rã 7 ngày), và thu nhỏ khi sản phẩm bán chạy nhất chưa tới 20 lượt để cửa hàng ít đơn không bị lượt bán lẻ chi phối. Trọng số w_t = 1 và chu kỳ 7 ngày chọn trên tuần kiểm định của dữ liệu mua hàng thật H&M, các trọng số khác chọn trên dữ liệu mô phỏng; kết quả kiểm chứng ở `data/hm/` và Mục 6 (K1)
 
-**US-23: Khảo sát sở thích lần đầu cho người dùng mới** *(bổ sung 07/10/2026 theo yêu cầu của GVHD; cài đặt 22/10/2026, migration V5; hỏi kỹ hơn từ 04/11/2026, migration V11, V12)* Là khách mới chưa có lịch sử mua hay xem, tôi muốn trả lời vài câu hỏi ngắn về nhu cầu, để thấy ngay gợi ý hợp với mình thay vì chỉ thấy sản phẩm bán chạy. Tiêu chí chấp nhận:
+**US-23: Khảo sát sở thích lần đầu cho người dùng mới** *(bổ sung 07/10/2026 theo yêu cầu của GVHD; cài đặt 22/10/2026, migration V5; hỏi kỹ hơn từ 04/11/2026, migration V11, V12; câu chi tiết theo loại đồ từ 21/12/2026, migration V17)* Là khách mới chưa có lịch sử mua hay xem, tôi muốn trả lời vài câu hỏi ngắn về nhu cầu, để thấy ngay gợi ý hợp với mình thay vì chỉ thấy sản phẩm bán chạy. Tiêu chí chấp nhận:
 
 - Trang chủ mời khách chưa có dữ liệu làm khảo sát (trang `/survey`); khách bỏ qua được, hệ thống ghi trạng thái SKIPPED và không hỏi lại
-- Câu hỏi rẽ nhánh theo câu trả lời trước (mua cho bản thân hay tìm quà, đồ nam hay đồ nữ, loại sản phẩm, dịp sử dụng, thương hiệu, khoảng giá, kiểu người mua); cây câu hỏi lưu trong CSDL, backend kiểm tra đúng thứ tự câu, số đáp án và thương hiệu được đề nghị
+- Câu hỏi rẽ nhánh theo câu trả lời trước (mua cho bản thân hay tìm quà, đồ nam hay đồ nữ, loại sản phẩm và câu chi tiết của từng loại đã chọn, dịp sử dụng, thương hiệu, khoảng giá, kiểu người mua); đáp án "Thương hiệu" chỉ hiện khi cửa hàng có từ 2 thương hiệu có sản phẩm; cây câu hỏi lưu trong CSDL, backend kiểm tra đúng thứ tự câu, số đáp án và thương hiệu được đề nghị
 - Kết quả hiện ngay 8 sản phẩm gợi ý; chọn đồ nam hoặc đồ nữ thì không gợi ý sản phẩm của giới tính kia (BR-41, BR-42); sản phẩm trong khoảng giá khách chọn đứng trước
 - Khách chưa đăng nhập vẫn làm được; kết quả lưu ở trình duyệt và được gửi lên tài khoản ngay lần đầu tải trang sau khi đăng nhập
 - Nhánh tìm quà chỉ xem kết quả, không lưu vào sở thích của tài khoản (BR-42)
-- Lưu khảo sát ghi yêu cầu tính lại gợi ý (BR-20); khi khách đã có hành vi đủ ngưỡng (BR-19), gợi ý trang chủ chuyển sang dựa trên hành vi
+- Lưu khảo sát ghi yêu cầu tính lại gợi ý (BR-20); khi khách đã có hành vi đủ ngưỡng (BR-19), gợi ý trang chủ chuyển sang dựa trên hành vi; khảo sát vừa làm lại được tính nặng ngang toàn bộ hành vi rồi nhẹ dần (bán rã 7 ngày), nên gợi ý đổi theo câu trả lời mới
 - ml-service lỗi hoặc chậm quá 500 ms thì dùng gợi ý theo quy tắc, vẫn đủ 8 sản phẩm (BR-22)
 
 ### Epic 7 — Tính năng phụ, ưu tiên thấp (có thể cắt nếu thiếu thời gian)
@@ -232,7 +232,7 @@ Cài đặt (31/10/2026): trang quản trị "Mã giảm giá" (nhóm Bán hàng
 
 ---
 
-**Tổng cộng: 22 user story gốc, 100% có acceptance criteria. Bổ sung sau: US-23 (khảo sát lần đầu, tiêu chí chấp nhận ở Epic 6), US-24 (tặng mã theo nhóm khách hàng: tặng ngay và tự tặng cho khách mới vào nhóm), US-25 (hồ sơ nhóm khách hàng), US-26 (trang tổng quan của Quản trị viên); trang hiệu quả gợi ý là phần mở rộng của US-13, hồ sơ cá nhân, đổi mật khẩu và quên mật khẩu là phần mở rộng của US-04, US-05. Số US và BR khớp luận văn (Phụ lục A) và bản cam kết.**
+**Tổng cộng: 22 user story gốc, 100% có acceptance criteria. Bổ sung sau: US-23 (khảo sát lần đầu, tiêu chí chấp nhận ở Epic 6), US-24 (tặng mã theo nhóm khách hàng: tặng ngay và tự tặng cho khách mới vào nhóm), US-25 (hồ sơ nhóm khách hàng), US-26 (trang tổng quan của Quản trị viên); trang hiệu quả gợi ý là phần mở rộng của US-13, hồ sơ cá nhân, đổi mật khẩu và quên mật khẩu là phần mở rộng của US-04, US-05. Số US và BR khớp luận văn (Phụ lục B) và bản cam kết.**
 
 ## 2\. Business rules
 
@@ -373,13 +373,13 @@ Các rule dưới đây rút ra trực tiếp từ acceptance criteria ở Mục
 
 ### 2.9 Khảo sát sở thích và đơn thanh toán trực tuyến (BR-37 đến BR-42)
 
-*Bổ sung 06/11/2026 vào file này cho đủ BR-01 đến BR-49; nội dung lấy từ Phụ lục A của báo cáo (đã có từ 22/10/2026), mã nguồn ghi đúng các số này.*
+*Bổ sung 06/11/2026 vào file này cho đủ BR-01 đến BR-49; nội dung lấy từ Phụ lục B của báo cáo (đã có từ 22/10/2026), mã nguồn ghi đúng các số này.*
 
 - **BR-37 — Mời khảo sát một lần** *(US-23)*: khảo sát sở thích chỉ tự hiện một lần, bỏ qua được và làm lại được từ mục "Gợi ý cho bạn" trên trang chủ.
 - **BR-38 — Thứ tự nguồn gợi ý trang chủ** *(US-13, US-23)*: đủ dữ liệu hành vi (BR-19) thì theo hành vi; chưa đủ nhưng có sở thích khảo sát thì theo sở thích; không có cả hai thì sản phẩm bán chạy nhất. Trong gợi ý theo hành vi, sở thích khảo sát có trọng số thấp nhất.
 - **BR-39 — Đơn trực tuyến chờ thanh toán** *(US-10, US-17)*: đơn thanh toán trực tuyến được tạo ở trạng thái Chờ xử lý với trạng thái thanh toán PENDING và chỉ được chuyển sang Đang xử lý khi trạng thái thanh toán là PAID. Giao diện hiển thị nhãn "Chờ thanh toán" cho đơn này; danh sách đơn của Quản trị viên hiển thị trạng thái thanh toán cạnh trạng thái đơn.
 - **BR-40 — Đổi trạng thái đơn tuần tự** *(US-10, US-17, US-20)*: mọi thay đổi trạng thái đơn và trạng thái thanh toán khóa dòng tài khoản rồi đọc lại đơn bằng truy vấn có khóa (SELECT … FOR UPDATE) và kiểm tra trạng thái hiện tại trước khi đổi, nên callback VNPay, tác vụ tự hủy và yêu cầu hủy chạy lần lượt và không thể cùng thành công trên một đơn. Callback báo thanh toán thành công đến khi đơn đã bị hủy thì hệ thống vẫn ghi nhận PAID và tự khởi tạo hoàn tiền 100% theo BR-28, không khôi phục đơn. Mỗi giao dịch VNPay chỉ được xử lý một lần; nhận lại cùng callback không cập nhật hay hoàn tiền thêm.
-- **BR-41 — Cây câu hỏi rẽ nhánh** *(US-23)*: khảo sát là cây câu hỏi lưu trong CSDL (Mục 3.16): mỗi đáp án trỏ tới câu hỏi tiếp theo, mỗi đường đi dài 6 đến 8 câu khi mua cho bản thân và 4 đến 5 câu khi tìm quà. Câu đầu hỏi mục đích (tìm đồ nam, tìm đồ nữ hoặc tìm quà); tiếp theo là loại đồ cần tìm (tối đa 3), gu ăn mặc và dịp sử dụng, trong đó dịp sử dụng thu hẹp từng loại đồ đã chọn về các danh mục hợp dịp (loại nào không có danh mục hợp dịp thì giữ nguyên); câu hỏi tiêu chí quan trọng nhất xác định phong cách mua sắm (tiết kiệm, thương hiệu, cầu toàn, theo xu hướng). Hệ thống chỉ nhận câu trả lời đi đúng thứ tự trên cây.
+- **BR-41 — Cây câu hỏi rẽ nhánh** *(US-23)*: khảo sát là cây câu hỏi lưu trong CSDL (Mục 3.16): mỗi đáp án trỏ tới câu hỏi tiếp theo, mỗi đường đi dài 6 đến 12 câu khi mua cho bản thân (tùy số loại đồ đã chọn có câu chi tiết) và 4 đến 5 câu khi tìm quà. Câu đầu hỏi mục đích (tìm đồ nam, tìm đồ nữ hoặc tìm quà); tiếp theo là loại đồ cần tìm (tối đa 3), câu chi tiết của từng loại đã chọn (quần áo hỏi kiểu quần áo rồi dáng mặc, giày hỏi chất liệu hoặc kiểu đế, túi và balo hỏi cỡ; hỏi ngay sau câu chọn loại đồ, theo thứ tự đã chọn, mỗi câu một lần), gu ăn mặc và dịp sử dụng, trong đó dịp sử dụng thu hẹp từng loại đồ đã chọn về các danh mục hợp dịp (loại nào không có danh mục hợp dịp thì giữ nguyên); câu hỏi tiêu chí quan trọng nhất xác định phong cách mua sắm (tiết kiệm, thương hiệu, cầu toàn, theo xu hướng); đáp án thương hiệu chỉ hiện khi cửa hàng có từ 2 thương hiệu có sản phẩm. Hệ thống chỉ nhận câu trả lời đi đúng thứ tự trên cây.
 - **BR-42 — Kết quả khảo sát** *(US-13, US-23)*: gợi ý theo sở thích khảo sát được xếp hạng lại theo phong cách mua sắm và mỗi sản phẩm kèm lý do theo phong cách, ví dụ "Giá tốt trong tầm giá bạn chọn". Kết quả nhánh tìm quà chỉ dùng để gợi ý ngay sau khi làm xong, không lưu thành sở thích của người mua. Người dùng chọn đồ nam hoặc đồ nữ thì mọi gợi ý theo khảo sát, kể cả phần lấp bằng sản phẩm bán chạy, chỉ gồm đồ đúng giới tính đó và đồ dùng chung (cách suy giới tính của sản phẩm ở Mục 3.16). Gợi ý theo hành vi cũng giữ quy tắc này, trừ khi người mua đã mua, thêm vào giỏ hoặc yêu thích đồ của giới tính kia.
 
 ---
@@ -677,7 +677,7 @@ UNIQUE(account\_id, rank\_position); UNIQUE(account\_id, product\_id). Mỗi l�
 
 ### 3.14 Nhật ký sự kiện gợi ý — `product_event_log`
 
-*Nguồn: US-06, US-12, US-13, BR-20 (bổ sung 15/10/2026, migration V3). Dùng để đo tỷ lệ bấm vào gợi ý (Chương 5), không dùng để tìm tài khoản cần tính lại.*
+*Nguồn: US-06, US-12, US-13, BR-20 (bổ sung 15/10/2026, migration V3). Dùng để đo tỷ lệ bấm vào gợi ý (mục 5.7 của báo cáo), không dùng để tìm tài khoản cần tính lại.*
 
 | Cột | Kiểu | Ràng buộc | Ghi chú |
 | :---- | :---- | :---- | :---- |
@@ -711,9 +711,9 @@ Khóa chính (account\_id, task\_type): mỗi tài khoản có tối đa 1 yêu 
 
 ### 3.16 Cây khảo sát và kết quả — `survey_question`, `survey_option`, `survey_option_category`, `survey_result`
 
-*Nguồn: US-23, BR-37, BR-38 (bổ sung 22/10/2026, migration V5; hỏi kỹ hơn từ 04/11/2026, migration V11; V12 thêm "Phụ kiện, vệ sinh giày" vào đáp án Phụ kiện của đồ nữ). Câu hỏi rẽ nhánh theo câu trả lời trước, dựa trên thang kiểu người mua Sproles & Kendall (rút gọn). Cây câu hỏi là dữ liệu nạp sẵn trong migration, chưa có trang quản trị để sửa.*
+*Nguồn: US-23, BR-37, BR-38 (bổ sung 22/10/2026, migration V5; hỏi kỹ hơn từ 04/11/2026, migration V11; V12 thêm "Phụ kiện, vệ sinh giày" vào đáp án Phụ kiện của đồ nữ; V15, V16 đổi từ khóa và thêm quần áo theo danh mục H&M; V17 thêm câu chi tiết theo loại đồ). Câu hỏi rẽ nhánh theo câu trả lời trước, dựa trên thang kiểu người mua Sproles & Kendall (rút gọn). Cây câu hỏi là dữ liệu nạp sẵn trong migration, chưa có trang quản trị để sửa.*
 
-Đường đi (V11): mua cho bản thân Q1 → loại đồ cần tìm (N1 đồ nam / F1 đồ nữ, chọn tối đa 3, có "Chưa biết") → gu ăn mặc (AM / AF) → dịp sử dụng (Q2) → điều quan trọng nhất (Q3) → nhánh theo kiểu người mua (tiết kiệm S1-S2, thương hiệu B1-B2-P1, cầu toàn C1-P1, xu hướng P1): 6 đến 8 câu. Tìm quà Q1 → giới tính người nhận (G1) → loại quà (GN / GF, bỏ qua nếu "Không muốn nói") → dịp (G2) → ngân sách (G3): 4 đến 5 câu. Dịp sử dụng **thu hẹp** từng loại đồ đã chọn về danh mục hợp dịp; loại nào không có danh mục hợp dịp thì giữ nguyên, nên không mất loại đồ khách đã chọn.
+Đường đi (V11, V17): mua cho bản thân Q1 → loại đồ cần tìm (N1 đồ nam / F1 đồ nữ, chọn tối đa 3, có "Chưa biết") → câu chi tiết của từng loại đã chọn, theo thứ tự chọn, mỗi câu một lần (quần áo: loại quần áo NC / FC rồi dáng mặc CF; giày nam và giày thể thao: chất liệu SM; giày nữ khác: kiểu đế SF; túi, balo: cỡ BS) → gu ăn mặc (AM / AF) → dịp sử dụng (Q2) → điều quan trọng nhất (Q3) → nhánh theo kiểu người mua (tiết kiệm S1-S2, thương hiệu B1-B2-P1, cầu toàn C1-P1, xu hướng P1): 6 đến 12 câu. Câu Q3 chỉ đưa đáp án "Thương hiệu" khi cửa hàng có từ 2 thương hiệu có sản phẩm (`SurveyService.getSurvey`); câu trả lời cũ đi qua nhánh này vẫn hợp lệ. Tìm quà Q1 → giới tính người nhận (G1) → loại quà (GN / GF, bỏ qua nếu "Không muốn nói") → dịp (G2) → ngân sách (G3): 4 đến 5 câu. Dịp sử dụng **thu hẹp** từng loại đồ đã chọn về danh mục hợp dịp; loại nào không có danh mục hợp dịp thì giữ nguyên, nên không mất loại đồ khách đã chọn.
 
 `survey_question` — câu hỏi:
 
@@ -738,6 +738,7 @@ Khóa chính (account\_id, task\_type): mỗi tài khoản có tối đa 1 yêu 
 | label | VARCHAR(200) | NOT NULL | Chữ hiện cho khách |
 | display\_order | INT | NOT NULL | Thứ tự hiện |
 | next\_question\_id | BIGINT UNSIGNED | FK → survey\_question.id, NULLABLE | Câu tiếp theo; NULL \= hết khảo sát. Câu MULTIPLE đi theo đáp án chọn đầu tiên |
+| detail\_question\_id | BIGINT UNSIGNED | FK → survey\_question.id, NULLABLE | Câu chi tiết (V17): đáp án được chọn thì câu này được hỏi ngay sau câu hiện tại, trước câu tiếp theo |
 | purpose | ENUM('SELF','GIFT') | NULLABLE | Mua cho mình hay tìm quà |
 | gender | ENUM('MALE','FEMALE') | NULLABLE | Bỏ danh mục của giới tính còn lại |
 | style | ENUM('SAVER','BRAND','QUALITY','TREND') | NULLABLE | Kiểu người mua: tiết kiệm, thương hiệu, cầu toàn, theo xu hướng |
@@ -745,7 +746,7 @@ Khóa chính (account\_id, task\_type): mỗi tài khoản có tối đa 1 yêu 
 | price\_flexible | BOOLEAN | NULLABLE | Chấp nhận giá cao hơn 30% |
 | brand\_loyalty | ENUM('STRONG','OPEN') | NULLABLE | Trung thành hay sẵn sàng thử thương hiệu khác |
 | min\_rating | DECIMAL(2,1) | NULLABLE | Điểm đánh giá tối thiểu |
-| keywords | VARCHAR(255) | NULLABLE | Từ khóa gu, dịp sử dụng (vd "thanh lịch công sở"), đưa vào khối chữ TF-IDF của vector sở thích |
+| keywords | VARCHAR(255) | NULLABLE | Từ khóa gu, dịp sử dụng, dáng mặc, chất liệu, kiểu đế, cỡ túi (vd "thanh lịch công sở"), đưa vào khối chữ TF-IDF của vector sở thích |
 
 `survey_option_category` — danh mục ứng với mỗi loại đồ và mỗi dịp sử dụng: khóa chính (option\_id, category\_name), option\_id FK → survey\_option.id, category\_name VARCHAR(100). Nối theo **tên** danh mục vì danh mục mẫu được nạp sau migration; đổi tên danh mục thì sửa cả bảng này.
 

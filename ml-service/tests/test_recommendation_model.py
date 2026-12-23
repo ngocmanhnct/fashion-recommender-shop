@@ -15,10 +15,13 @@ from app.recommendation.model import (
     INTEREST_REASON,
     SOURCE_BEHAVIOUR,
     SOURCE_SURVEY,
+    SURVEY_FRESH_HALF_LIFE_DAYS,
+    SURVEY_WEIGHT,
     TRENDING_REASON,
     Recommender,
     Weights,
     short_name,
+    survey_weight_for,
 )
 from app.recommendation.trending import TRENDING_FULL_VOLUME, SalesHistory
 
@@ -293,6 +296,37 @@ def test_behaviour_also_counts_the_survey(model):
     )
     assert 6 in [s.product_id for s in mixed]
     assert mixed != plain
+
+
+def test_fresh_survey_weighs_as_much_as_behaviour_then_fades():
+    now = datetime(2026, 12, 21, 9, 0)
+    survey = SurveyProfile((SOCKS,), None, 0, None, "TREND", answered_at=now)
+    assert survey_weight_for(survey, now, 10.0) == pytest.approx(SURVEY_WEIGHT + 10.0)
+    week = now + timedelta(days=SURVEY_FRESH_HALF_LIFE_DAYS)
+    assert survey_weight_for(survey, week, 10.0) == pytest.approx(SURVEY_WEIGHT + 5.0)
+    assert survey_weight_for(survey, now + timedelta(days=90), 10.0) < SURVEY_WEIGHT + 0.2
+
+
+def test_survey_without_time_or_after_now_keeps_the_base_weight():
+    now = datetime(2026, 12, 21, 9, 0)
+    survey = SurveyProfile((SOCKS,), None, 0, None, "TREND")
+    assert survey_weight_for(survey, now, 10.0) == SURVEY_WEIGHT
+    later = replace(survey, answered_at=now + timedelta(hours=1))
+    assert survey_weight_for(later, now, 10.0) == SURVEY_WEIGHT
+    assert survey_weight_for(replace(survey, answered_at=now), None, 10.0) == SURVEY_WEIGHT
+
+
+def test_retaken_survey_moves_a_heavy_buyer_towards_the_new_answers(model):
+    now = datetime(2026, 12, 21, 9, 0)
+    old = SurveyProfile((SOCKS,), None, 0, None, "TREND", answered_at=now - timedelta(days=90))
+    fresh = replace(old, answered_at=now)
+
+    def rank_of_sock(survey):
+        signals = UserSignals(1, purchased={4, 5}, delivered_orders=2, survey=survey, now=now)
+        ids = [s.product_id for s in model.for_account(signals, limit=8)]
+        return ids.index(7) if 7 in ids else len(ids)
+
+    assert rank_of_sock(fresh) < rank_of_sock(old)
 
 
 def test_no_behaviour_and_no_survey_means_best_sellers_elsewhere(model):

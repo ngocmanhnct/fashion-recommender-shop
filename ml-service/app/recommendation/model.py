@@ -2,7 +2,7 @@
 
 Trang chủ (US-13), nguồn chọn theo BR-38:
 1. Đủ dữ liệu hành vi (BR-19): hồ sơ P(u) là trung bình có trọng số vector các sản phẩm khách đã
-   tương tác, cộng vector khảo sát s(u) với trọng số thấp nhất (công thức (1.3)). Tương tác càng
+   tương tác, cộng vector khảo sát s(u) với trọng số thấp nhất (công thức (2.3)). Tương tác càng
    gần đây càng nặng (nhân hệ số 1 + β · 0,5^(tuổi / chu kỳ bán rã)), để việc khách vừa làm thấy
    ngay trên trang chủ. Điểm của sản phẩm j:
 
@@ -12,13 +12,13 @@ Trang chủ (US-13), nguồn chọn theo BR-38:
    cf(j) là tổng có trọng số độ tương đồng "hay mua cùng" giữa j và các sản phẩm đã tương tác,
    chia cho giá trị lớn nhất; pop(j) là số đã bán (thang log) chia cho lớn nhất; trend(j) là số
    đã bán mấy ngày gần đây, lượt bán càng mới càng nặng (trending.py); λ · b(j) là điểm cộng theo
-   kiểu người mua trong khảo sát (công thức (1.4)), bằng 0 nếu chưa làm khảo sát. int(j) là
+   kiểu người mua trong khảo sát (công thức (2.4)), bằng 0 nếu chưa làm khảo sát. int(j) là
    "loại hàng khách quan tâm" (`Recommender.interest`): tỷ phần tương tác của khách rơi vào danh mục
    của j, nhân độ phổ biến của j trong danh mục (lượt xem và lượt bán của mọi khách), nhân độ hợp
    giá (vị trí giá của j trong danh mục so với vị trí giá trung bình các món khách đã tương tác),
    chia cho giá trị lớn nhất.
 2. Chưa đủ dữ liệu nhưng đã làm khảo sát: score(j) = cos(s(u), v(j)) + w_s · pop(j) + λ · b(j)
-   (công thức (1.4) thêm thành phần bán chạy).
+   (công thức (2.4) thêm thành phần bán chạy).
 3. Không có cả hai: không có danh sách riêng, trang chủ hiện sản phẩm bán chạy.
 
 Chỉ gợi ý sản phẩm đang bán, còn hàng, khách chưa mua và chưa có trong giỏ. Danh sách được dàn
@@ -60,6 +60,14 @@ SURVEY_WEIGHT = 0.5
 RECENT_BOOST = 3.0
 RECENT_HALF_LIFE_DAYS = 1.0
 
+# Khảo sát vừa làm (lần đầu hoặc làm lại) là lúc khách tự báo sở thích mới, nên được cộng thêm
+# một phần bằng SURVEY_FRESH_SHARE × tổng trọng số hành vi, giảm một nửa sau mỗi
+# SURVEY_FRESH_HALF_LIFE_DAYS: ngay sau khi làm lại, khảo sát chiếm khoảng một nửa hồ sơ P(u) dù
+# khách đã mua nhiều; vài tuần sau về lại SURVEY_WEIGHT, và nếu khách vẫn mua theo kiểu cũ thì hành
+# vi lại chiếm ưu thế. Khảo sát ghi sau thời điểm tính (dữ liệu đánh giá) thì không cộng thêm.
+SURVEY_FRESH_SHARE = 1.0
+SURVEY_FRESH_HALF_LIFE_DAYS = 7.0
+
 # Độ phổ biến trong danh mục của int(j) chỉ dựa vào lượt xem của mọi khách (+1 để sản phẩm chưa ai
 # xem vẫn có điểm), chia cho tổng của danh mục: lượt xem dày hơn lượt bán nhiều lần nên ước lượng
 # độ ưa chuộng ổn định khi shop có hàng nghìn sản phẩm mà mỗi sản phẩm chỉ bán vài cái. Không có
@@ -69,6 +77,17 @@ RECENT_HALF_LIFE_DAYS = 1.0
 
 INTEREST_PRICE_SIGMA = 0.2
 """Độ hợp giá exp(−(r(j) − r̄(u))² / (2σ²)), r là vị trí giá trong danh mục (0 rẻ nhất, 1 đắt nhất)."""
+
+
+def survey_weight_for(survey: SurveyProfile, now: datetime | None, behaviour_total: float) -> float:
+    """Trọng số của vector khảo sát trong P(u): SURVEY_WEIGHT, cộng phần "vừa làm khảo sát"
+    SURVEY_FRESH_SHARE × tổng trọng số hành vi × 0,5^(tuổi / SURVEY_FRESH_HALF_LIFE_DAYS)."""
+    if now is None or survey.answered_at is None or survey.answered_at > now:
+        return SURVEY_WEIGHT
+    age_days = (now - survey.answered_at).total_seconds() / 86_400
+    fresh = 0.5 ** (age_days / SURVEY_FRESH_HALF_LIFE_DAYS)
+    return SURVEY_WEIGHT + SURVEY_FRESH_SHARE * fresh * behaviour_total
+
 
 INTEREST_REASON = "Được nhiều người xem trong loại hàng bạn quan tâm, hợp tầm giá của bạn"
 INTEREST_REASON_MAX_SIMILARITY = 0.3
@@ -112,7 +131,7 @@ class Weights:
     trending_half_life_days: float = 7.0
     """Lượt bán chừng này ngày trước nặng bằng nửa lượt bán hôm nay."""
     style: float = 0.15
-    """λ của công thức (1.4)."""
+    """λ của công thức (2.4)."""
     diversity: float = 0.05
     """Điểm trừ cho mỗi sản phẩm cùng danh mục đã được chọn trước đó."""
     survey_popular: float = 0.2
@@ -332,7 +351,7 @@ class Recommender:
             self._snapshot_memo = memo
         return memo[1]
 
-    # ---- điểm cộng theo kiểu người mua, công thức (1.4) ----
+    # ---- điểm cộng theo kiểu người mua, công thức (2.4) ----
 
     def style_bonus(self, survey: SurveyProfile | None) -> np.ndarray:
         """b(j) theo kiểu người mua: tiết kiệm (giá rẻ trong danh mục), thương hiệu (đúng thương
@@ -425,8 +444,9 @@ class Recommender:
             )
         )
         if survey_vector is not None:
-            profile = profile + SURVEY_WEIGHT * survey_vector
-            total += SURVEY_WEIGHT
+            survey_weight = survey_weight_for(survey, signals.now, total)
+            profile = profile + survey_weight * survey_vector
+            total += survey_weight
         profile /= total
         norm = np.linalg.norm(profile)
         content = matrix @ (profile / norm) if norm > 0 else np.zeros(matrix.shape[0])

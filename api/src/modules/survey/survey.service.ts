@@ -43,6 +43,8 @@ export const START_QUESTION = 'Q1';
 export const RECOMMENDATION_LIMIT = 8;
 export const MAX_ANSWERS = 12;
 export const BRAND_CHOICE_LIMIT = 15;
+/** Số thương hiệu tối thiểu để khảo sát hỏi phong cách "theo thương hiệu" (BR-41). */
+const MIN_BRANDS_FOR_BRAND_STYLE = 2;
 
 const REASON_PRICE = 'Giá tốt trong tầm giá bạn chọn';
 const REASON_FAVORITE_BRAND = 'Thương hiệu bạn tin dùng';
@@ -107,11 +109,16 @@ const toAnswer = (a: AnswerInput): SurveyAnswer => ({
 class Tree {
   readonly byId = new Map<number, SurveyQuestion>();
   readonly byCode = new Map<string, SurveyQuestion>();
+  /** Câu chi tiết của một loại đồ, chỉ hỏi khi khách đã chọn loại đồ đó. */
+  readonly detailIds = new Set<number>();
 
   constructor(questions: SurveyQuestion[]) {
     for (const q of questions) {
       this.byId.set(q._id, q);
       this.byCode.set(q.code, q);
+      for (const o of q.options) {
+        if (o.detailQuestionId !== null) this.detailIds.add(o.detailQuestionId);
+      }
     }
   }
 
@@ -121,8 +128,12 @@ class Tree {
 }
 
 async function loadTree(): Promise<Tree> {
-  await seedSurveyTree();
-  const questions = await SurveyQuestionModel.find().sort({ _id: 1 }).lean<SurveyQuestion[]>();
+  const read = () => SurveyQuestionModel.find().sort({ _id: 1 }).lean<SurveyQuestion[]>();
+  let questions = await read();
+  if (questions.length === 0) {
+    await seedSurveyTree();
+    questions = await read();
+  }
   return new Tree(questions);
 }
 
@@ -133,7 +144,7 @@ class Walk {
   style: Exclude<ShoppingStyle, 'GIFT'> | null = null;
   /** Mỗi loại đồ đã chọn 1 nhóm danh mục, hoặc 1 nhóm theo dịp nếu chưa chọn loại. */
   readonly groups: Set<string>[] = [];
-  /** Các nhóm như lúc khách chọn loại đồ, trước khi thu hẹp theo dịp. */
+  /** Các nhóm như lúc khách chọn loại đồ và loại chi tiết, trước khi thu hẹp theo dịp. */
   readonly wholeGroups: Set<string>[] = [];
   readonly keywords = new Set<string>();
   priceMin: number | null = null;
@@ -173,19 +184,24 @@ class Walk {
 
   /**
    * Thu hẹp theo danh mục của dịp đã chọn (câu NARROW): nhóm không còn danh mục hợp dịp và hợp giới
-   * tính thì giữ nguyên. Chưa có nhóm nào thì các danh mục này là 1 nhóm mới.
+   * tính thì giữ nguyên. Chưa có nhóm nào thì các danh mục này là 1 nhóm mới. Câu chi tiết của loại
+   * đồ (detail): khách nói rõ loại cần tìm, nên nhóm gốc cũng thu hẹp.
    */
-  narrow(names: Set<string>): void {
+  narrow(names: Set<string>, detail: boolean): void {
     if (this.groups.length === 0) {
       this.addGroup(names);
       return;
     }
-    for (const group of this.groups) {
-      const kept = [...group].filter((n) => names.has(n));
-      if (kept.some((n) => this.fitsGender(n))) {
-        for (const n of [...group]) if (!kept.includes(n)) group.delete(n);
+    const keepOnly = (group: Set<string>, kept: Set<string>) => {
+      for (const n of [...group]) if (!kept.has(n)) group.delete(n);
+    };
+    this.groups.forEach((group, i) => {
+      const kept = new Set([...group].filter((n) => names.has(n)));
+      if ([...kept].some((n) => this.fitsGender(n))) {
+        keepOnly(group, kept);
+        if (detail) keepOnly(this.wholeGroups[i], kept);
       }
-    }
+    });
   }
 
   /** Danh mục dùng chung hoặc đúng giới tính đã chọn (đồ nam / đồ nữ). */
@@ -234,7 +250,8 @@ async function matchingProducts(
 
 /**
  * Danh mục của hồ sơ: nhóm đã thu hẹp theo dịp mà còn ít hơn 8 sản phẩm hợp tầm giá thì dùng lại cả
- * nhóm loại đồ (nếu cả nhóm có nhiều hơn), để gợi ý không phải lấp bằng món khác loại.
+ * nhóm loại đồ (nếu cả nhóm có nhiều hơn), để gợi ý không phải lấp bằng món khác loại. Loại quần áo
+ * khách chọn ở câu chi tiết thì không nới ra loại khác.
  */
 async function profileCategories(
   walk: Walk,
@@ -276,10 +293,16 @@ async function brandsIn(categoryIds: number[]): Promise<Brand[]> {
     .map((c) => brands.get(c._id)!);
 }
 
-/** Đi cây từ câu đầu tiên theo các câu trả lời, gộp thông tin của từng đáp án. */
+/**
+ * Đi cây từ câu đầu tiên theo các câu trả lời, gộp thông tin của từng đáp án. Câu chi tiết của các
+ * đáp án đã chọn được hỏi ngay sau câu hiện tại, theo thứ tự chọn, mỗi câu tối đa 1 lần, rồi mới tới
+ * câu tiếp theo.
+ */
 async function walk(tree: Tree, answers: SurveyAnswer[]): Promise<Walk> {
   const w = new Walk();
   let current = tree.byCode.get(START_QUESTION) ?? null;
+  const pending: number[] = [];
+  const seen = new Set<number>();
   for (const answer of answers) {
     if (!current) throw new InvalidRequestError('Khảo sát đã kết thúc nhưng vẫn còn câu trả lời');
     if (current.code !== answer.questionCode) {
@@ -287,11 +310,22 @@ async function walk(tree: Tree, answers: SurveyAnswer[]): Promise<Walk> {
         `Câu trả lời không đúng thứ tự, cần trả lời câu ${current.code}`
       );
     }
+    seen.add(current._id);
     const nextId =
       current.answerType === 'BRAND'
         ? await applyBrand(current, answer, w)
-        : applyOptions(current, answer, w);
-    current = nextId === null ? null : (tree.byId.get(nextId) ?? null);
+        : applyOptions(current, answer, w, tree.detailIds.has(current._id));
+    const upcoming: number[] = [];
+    for (const code of answer.optionCodes ?? []) {
+      const detail = current.options.find((o) => o.code === code)?.detailQuestionId ?? null;
+      if (detail !== null && ![...seen, ...pending, ...upcoming].includes(detail)) {
+        upcoming.push(detail);
+      }
+    }
+    if (nextId !== null) upcoming.push(nextId);
+    pending.unshift(...upcoming);
+    const currentId = pending.shift();
+    current = currentId === undefined ? null : (tree.byId.get(currentId) ?? null);
   }
   w.next = current;
   return w;
@@ -312,7 +346,12 @@ async function applyBrand(q: SurveyQuestion, answer: SurveyAnswer, w: Walk) {
   return q.nextQuestionId;
 }
 
-function applyOptions(q: SurveyQuestion, answer: SurveyAnswer, w: Walk): number | null {
+function applyOptions(
+  q: SurveyQuestion,
+  answer: SurveyAnswer,
+  w: Walk,
+  detail: boolean
+): number | null {
   const codes = answer.optionCodes ?? [];
   const max = q.answerType === 'SINGLE' ? 1 : q.maxChoices;
   if (codes.length === 0 || codes.length > max) {
@@ -334,7 +373,7 @@ function applyOptions(q: SurveyQuestion, answer: SurveyAnswer, w: Walk): number 
     else option.categories.forEach((c) => chosenCategories.add(c));
     if (i === 0) nextId = option.nextQuestionId;
   });
-  if (q.categoryMode === 'NARROW') w.narrow(chosenCategories);
+  if (q.categoryMode === 'NARROW') w.narrow(chosenCategories, detail);
   return nextId;
 }
 
@@ -602,9 +641,14 @@ async function lockAccount(accountId: number): Promise<void> {
 
 /** Khảo sát lần đầu rẽ nhánh theo phong cách mua sắm (US-23; BR-37, BR-38, BR-41, BR-42). */
 export const surveyService = {
-  /** Toàn bộ cây câu hỏi để client hiển thị và rẽ nhánh. */
+  /**
+   * Toàn bộ cây câu hỏi để client hiển thị và rẽ nhánh. Cửa hàng có dưới 2 thương hiệu thì ẩn đáp án
+   * phong cách "Thương hiệu"; câu trả lời cũ đi qua nhánh này vẫn hợp lệ.
+   */
   async getSurvey() {
     const tree = await loadTree();
+    const brands = await productRepository.distinctBrandIds();
+    const brandStyle = brands.length >= MIN_BRANDS_FOR_BRAND_STYLE;
     const questions = [...tree.byId.values()].map((q) => ({
       code: q.code,
       content: q.content,
@@ -612,11 +656,14 @@ export const surveyService = {
       answerType: q.answerType,
       maxChoices: q.maxChoices,
       nextQuestionCode: tree.codeOf(q.nextQuestionId),
-      options: q.options.map((o) => ({
-        code: o.code,
-        label: o.label,
-        nextQuestionCode: tree.codeOf(o.nextQuestionId),
-      })),
+      options: q.options
+        .filter((o) => brandStyle || o.style !== 'BRAND')
+        .map((o) => ({
+          code: o.code,
+          label: o.label,
+          nextQuestionCode: tree.codeOf(o.nextQuestionId),
+          detailQuestionCode: tree.codeOf(o.detailQuestionId),
+        })),
     }));
     return { startQuestionCode: START_QUESTION, questions };
   },

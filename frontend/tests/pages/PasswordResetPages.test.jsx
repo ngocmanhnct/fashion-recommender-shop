@@ -1,11 +1,11 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ForgotPasswordPage from '../../src/pages/ForgotPasswordPage';
 import LoginPage from '../../src/pages/LoginPage';
 import ResetPasswordPage from '../../src/pages/ResetPasswordPage';
 import * as authApi from '../../src/services/authApi';
-import { renderWithContext } from '../renderWithContext';
+import { authValue, renderWithContext, users } from '../renderWithContext';
 
 vi.mock('../../src/services/authApi');
 
@@ -30,6 +30,19 @@ describe('ForgotPasswordPage', () => {
     expect(screen.getByLabelText('Email')).toHaveValue('khach@example.com');
   });
 
+  it('giữ trang đang muốn vào: quay lại đăng nhập và nhớ cho tab mở từ email', async () => {
+    renderWithContext(<ForgotPasswordPage />, {
+      path: '/forgot-password',
+      state: { from: '/checkout' },
+    });
+    await userEvent.type(screen.getByLabelText('Email'), 'khach@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Gửi liên kết' }));
+    expect(JSON.parse(localStorage.getItem('fashionshop.return-path')).path).toBe('/checkout');
+    await userEvent.click(await screen.findByRole('link', { name: 'Quay lại đăng nhập' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/login {"from":"/checkout"}');
+    localStorage.clear();
+  });
+
   it('email sai định dạng thì hiện lỗi dưới ô', async () => {
     authApi.requestPasswordReset.mockRejectedValue(
       badRequest('Dữ liệu không hợp lệ', { email: 'Email không đúng định dạng' })
@@ -44,6 +57,10 @@ describe('ForgotPasswordPage', () => {
 describe('ResetPasswordPage', () => {
   beforeEach(() => {
     authApi.resetPassword.mockResolvedValue({});
+  });
+
+  afterEach(() => {
+    localStorage.clear();
   });
 
   async function fill(password, confirm = password) {
@@ -66,6 +83,32 @@ describe('ResetPasswordPage', () => {
     expect(await screen.findByTestId('location')).toHaveTextContent(
       '/login {"notice":"Đã đặt mật khẩu mới. Hãy đăng nhập bằng mật khẩu mới."}'
     );
+  });
+
+  it('đang đăng nhập tài khoản khác thì báo trước, đặt xong đăng xuất để đăng nhập lại', async () => {
+    const auth = authValue({ user: users.ADMIN });
+    renderWithContext(<ResetPasswordPage />, { auth, path: '/reset-password?token=abc' });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Bạn đang đăng nhập bằng admin@example.com'
+    );
+    await fill('matkhaumoi2');
+    expect(auth.logout).toHaveBeenCalledTimes(1);
+    expect(await screen.findByTestId('location')).toHaveTextContent('/login');
+  });
+
+  it('chưa đăng nhập thì không đăng xuất; về lại trang đã nhớ lúc xin liên kết', async () => {
+    localStorage.setItem(
+      'fashionshop.return-path',
+      JSON.stringify({ path: '/checkout', at: Date.now() })
+    );
+    const auth = authValue();
+    renderWithContext(<ResetPasswordPage />, { auth, path: '/reset-password?token=abc' });
+    await fill('matkhaumoi2');
+    expect(auth.logout).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('location')).toHaveTextContent(
+      '/login {"notice":"Đã đặt mật khẩu mới. Hãy đăng nhập bằng mật khẩu mới.","from":"/checkout"}'
+    );
+    expect(localStorage.getItem('fashionshop.return-path')).toBeNull();
   });
 
   it('liên kết hết hạn thì báo lỗi và mời xin liên kết mới', async () => {
@@ -109,5 +152,20 @@ describe('LoginPage sau khi đặt lại mật khẩu', () => {
       'href',
       '/forgot-password'
     );
+  });
+
+  it('liên kết quên mật khẩu giữ trang đang muốn vào', async () => {
+    renderWithContext(<LoginPage />, { path: '/login', state: { from: '/orders' } });
+    await userEvent.click(screen.getByRole('link', { name: 'Quên mật khẩu?' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/forgot-password {"from":"/orders"}');
+  });
+
+  it('đăng nhập xong đúng tài khoản vừa đặt lại thì về trang đã nhớ', () => {
+    renderWithContext(<LoginPage />, {
+      auth: authValue({ user: users.CUSTOMER }),
+      path: '/login',
+      state: { notice: 'Đã đặt mật khẩu mới.', from: '/checkout' },
+    });
+    expect(screen.getByTestId('location')).toHaveTextContent('/checkout');
   });
 });

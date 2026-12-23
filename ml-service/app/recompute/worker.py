@@ -285,7 +285,7 @@ class RecomputeWorker:
             )
             return
         self.processed += 1
-        # Số đo cho Chương 5: thời gian từ lúc đến hạn tới lúc xong, và thời gian tính.
+        # Số đo cho mục 7.5 của báo cáo: thời gian từ lúc đến hạn tới lúc xong, và thời gian tính.
         waited_ms = max((utc_now() - request.due_at).total_seconds() * 1000, 0)
         logger.info(
             "Đã tính %s cho tài khoản %d: xong sau hạn %.0f ms, tính %.0f ms%s",

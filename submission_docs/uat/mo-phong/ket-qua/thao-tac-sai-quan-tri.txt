@@ -1,0 +1,27 @@
+% 101 → 400 "Giảm theo phần trăm chỉ từ 1 đến 100%"
+% 0 → 400 {"discountValue":"Mức giảm phải lớn hơn 0"}
+ngày ngược → 400 "Thời điểm hết hạn phải sau thời điểm bắt đầu"
+mã có dấu cách → 400 {"code":"Mã gồm 3 đến 50 ký tự: chữ không dấu, số, dấu - hoặc _"}
+mã có dấu → 400 {"code":"Mã gồm 3 đến 50 ký tự: chữ không dấu, số, dấu - hoặc _"}
+ngày sai dạng → 400 "Dữ liệu gửi lên sai định dạng, hãy kiểm tra lại các ô đã nhập"
+trùng khác hoa thường → 409 "Mã này đã có, hãy chọn mã khác"
+đúng → 201 ""
+đúng, lặp lại → 409 "Mã này đã có, hãy chọn mã khác"
+chiến dịch nhóm lạ → 400 {"voucher":"Chưa nhập mã","target":"Chưa chọn đối tượng"}
+xóa hãng còn hàng → 409 "Thương hiệu còn sản phẩm, không xóa được"
+2 biến thể trùng → 409 "Trùng biến thể den"
+thiếu giá trị tầng → 400 "Phải nhập giá trị cho tầng phân loại \"Cỡ\""
+danh mục lạ → 404 "Không tìm thấy danh mục"
+giá quá lớn → 400 {"variants[0].price":"Giá tối đa 1.000.000.000đ"}
+tồn quá lớn → 400 "Dữ liệu gửi lên sai định dạng, hãy kiểm tra lại các ô đã nhập"
+sku trùng → 409 "Mã SKU HM744961001 đã được dùng cho biến thể khác"
+ảnh javascript → 400 {"imageUrls[0]":"Đường dẫn ảnh phải bắt đầu bằng https://, http:// hoặc /"}
+method sai → 401 ""
+đường dẫn lạ → 404 {"timestamp":"2026-12-22T21:51:48.626Z","status":404,"error":"Not Found","path":"/api/khongco"}
+khách theo id chữ → 400 "Giá trị của tham số id không hợp lệ"
+trạng thái lạ → 400 "Giá trị của tham số status không hợp lệ"
+đổi mk sai → 400 "Mật khẩu hiện tại không đúng"
+đăng nhập sai lần 6 → 429 "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút"
+đăng nhập sai lần 7 → 429 "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút"
+đúng mk khi khóa → 429 "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút"
+quên mk email lạ → 202 ""

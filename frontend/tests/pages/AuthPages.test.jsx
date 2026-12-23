@@ -42,6 +42,15 @@ describe('LoginPage', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/admin');
   });
 
+  it('admin bấm đăng nhập khi đang xem cửa hàng vẫn vào trang quản trị', () => {
+    renderWithContext(<LoginPage />, {
+      auth: authValue({ user: users.ADMIN }),
+      path: '/login',
+      state: { from: '/products/5' },
+    });
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/admin$/);
+  });
+
   it('liên kết đăng ký giữ trang đang muốn vào', async () => {
     renderWithContext(<LoginPage />, { path: '/login', state: { from: '/checkout' } });
     await userEvent.click(screen.getByRole('link', { name: 'Đăng ký' }));

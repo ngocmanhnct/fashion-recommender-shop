@@ -35,9 +35,11 @@ Monorepo 3 service + 1 CSDL, chạy bằng Docker Compose trên 1 VPS. Từ 23/1
 - Biến môi trường khai và kiểm tra ở `src/config/env.ts`; chuỗi rỗng coi như không đặt. API không tự đọc `.env`: chạy trên máy thì nạp biến vào terminal trước.
 - `trust proxy` đang bật cho mọi nguồn: backend phải đứng sau Caddy khi mở ra internet.
 - Tên sản phẩm, danh mục, thương hiệu lưu dạng Unicode NFC; so trùng tên và tìm kiếm bỏ dấu, không phân biệt hoa thường (`core/text/normalize.ts`).
+- Tìm kiếm đổi cách gọi thông dụng sang chữ có trong dữ liệu ("mũ" → "nón", "jean" tìm cả trong mô tả, tên màu so với phân loại): thêm từ mới thì thêm 1 dòng ở `modules/catalog/search-dictionary.ts`. "đỏ" phải gõ dấu vì bỏ dấu trùng "đồ".
+- Khảo sát: câu chi tiết của đáp án (`detailQuestionId`) hỏi ngay sau câu hiện tại, mỗi câu tối đa 1 lần. Đường đi viết ở 3 nơi, sửa thì sửa cả 3: `survey.service.ts`, `frontend/src/services/surveyFlow.js`, `ml-service/app/simulation/survey.py`.
 - Chống bán vượt kho: trừ kho có điều kiện trong giao dịch đặt hàng; mọi đường hủy đơn phải hoàn kho, trả lượt mã giảm giá và tạo hoàn tiền nếu đã trả.
 - VNPay môi trường test `sandbox.vnpaytest.vn` (trang `sandbox.vnpayment.vn` cũ báo lỗi 71). Thiếu `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` thì chỉ có COD.
-- Danh mục mẫu: `api/seed/hm-catalog.json` (4.212 sản phẩm H&M) chỉ nạp khi chưa có sản phẩm nào; đổi file bằng `CATALOG_SEED_LOCATION` (vd `seed/tiki-catalog.json`), tắt bằng `CATALOG_SEED_ENABLED=false`. Không sửa tay file JSON: sửa script `ml-service/scripts/build_*_catalog.py` rồi chạy lại. Cây khảo sát ở `api/seed/survey-tree.json`, nối đáp án với danh mục **theo tên**.
+- Danh mục mẫu: `api/seed/hm-catalog.json` (4.212 sản phẩm H&M) chỉ nạp khi chưa có sản phẩm nào; đổi file bằng `CATALOG_SEED_LOCATION` (vd `seed/tiki-catalog.json`), tắt bằng `CATALOG_SEED_ENABLED=false`. Không sửa tay file JSON: sửa script `ml-service/scripts/build_*_catalog.py` rồi chạy lại. Cây khảo sát ở `api/seed/survey-tree.json`, nối đáp án với danh mục **theo tên**, ghi đè vào CSDL mỗi lần khởi động.
 - Test: Vitest + supertest trên MongoDB tạm (`mongodb-memory-server`), mỗi file test 1 CSDL riêng.
 
 ## Frontend

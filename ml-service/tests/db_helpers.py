@@ -166,7 +166,13 @@ def add_survey(
 ) -> None:
     """Thêm kết quả khảo sát đã hoàn thành và sở thích rút ra từ đó."""
     db.survey_result.insert_one(
-        {"_id": account_id, "status": "COMPLETED", "style": style, "gender": None}
+        {
+            "_id": account_id,
+            "status": "COMPLETED",
+            "style": style,
+            "gender": None,
+            "updatedAt": utc_now(),
+        }
     )
     for cid in category_ids:
         db.user_preference.insert_one(

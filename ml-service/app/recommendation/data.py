@@ -50,6 +50,8 @@ class SurveyProfile:
     """MALE / FEMALE: chỉ gợi ý đồ của giới tính này và đồ dùng chung; None = không lọc."""
     keywords: str | None = None
     """Từ khóa gu và dịp sử dụng đã chọn, cách nhau bằng dấu cách."""
+    answered_at: datetime | None = None
+    """Lần làm (hoặc làm lại) khảo sát gần nhất; None thì không tính độ mới của khảo sát."""
 
 
 @dataclass
@@ -281,6 +283,7 @@ def load_survey(db: Database, account_id: int) -> SurveyProfile | None:
         min_rating=None if min_rating is None else float(min_rating),
         gender=result.get("gender"),
         keywords=result.get("keywords"),
+        answered_at=to_local(result["updatedAt"]),
     )
 
 

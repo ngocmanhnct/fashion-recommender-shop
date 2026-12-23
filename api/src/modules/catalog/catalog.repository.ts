@@ -127,6 +127,10 @@ export const productRepository = {
   async existsByBrand(brandId: number): Promise<boolean> {
     return (await ProductModel.exists({ brandId })) !== null;
   },
+  /** Mã các thương hiệu có ít nhất 1 sản phẩm chưa xóa. */
+  distinctBrandIds(): Promise<(number | null)[]> {
+    return ProductModel.distinct('brandId', { deletedAt: null, brandId: { $ne: null } }).exec();
+  },
   count(): Promise<number> {
     return ProductModel.estimatedDocumentCount().exec();
   },
@@ -225,6 +229,12 @@ export const variantRepository = {
   },
   async releaseSkus(productId: number): Promise<void> {
     await ProductVariantModel.updateMany({ productId }, { $set: { skuCode: null } });
+  },
+  /** Mã các sản phẩm có biến thể mà phân loại tầng 1 (màu) khớp mẫu, không phân biệt hoa thường. */
+  productIdsByOption1(pattern: string): Promise<number[]> {
+    return ProductVariantModel.distinct('productId', {
+      option1Value: { $regex: pattern, $options: 'i' },
+    }).exec();
   },
   /** Trừ kho có điều kiện: chỉ trừ khi còn đủ (BR-08). Trả false nếu không đủ. */
   async decreaseStock(id: number, quantity: number): Promise<boolean> {

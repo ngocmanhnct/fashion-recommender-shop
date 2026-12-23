@@ -7,6 +7,7 @@ let n = 0;
 export async function createProduct(
   overrides: Partial<{
     name: string;
+    description: string;
     categoryId: number;
     brandId: number | null;
     price: number;
@@ -27,6 +28,7 @@ export async function createProduct(
   const hasOptions = variants.some((v) => v.option1Value);
   return productService.create({
     name: overrides.name ?? `Sản phẩm ${n}`,
+    description: overrides.description ?? null,
     categoryId,
     brandId,
     variationName1: hasOptions ? 'Màu sắc' : null,

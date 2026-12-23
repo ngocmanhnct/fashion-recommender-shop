@@ -321,13 +321,20 @@ def test_failed_write_keeps_the_old_data(sim_db, monkeypatch):
     assert writer.summary(sim_db) == before
 
 
+DETAIL_QUESTIONS = {"NC", "FC", "CF", "SM", "SF", "BS"}
+
+
 def test_survey_results_follow_the_question_tree(sim_db):
     assert main(["--customers", "40", "--seed", "11"], db=sim_db) == 0
     names = {c["_id"]: c["name"] for c in sim_db.category.find()}
     results = list(sim_db.survey_result.find({"status": "COMPLETED"}))
     assert results
     for r in results:
-        path = [a["questionCode"] for a in r["answers"]]
+        full = [a["questionCode"] for a in r["answers"]]
+        # Câu chi tiết theo loại đồ hỏi ngay sau câu loại đồ, trước câu gu.
+        details = [c for c in full if c in DETAIL_QUESTIONS]
+        assert full[2 : 2 + len(details)] == details
+        path = [c for c in full if c not in DETAIL_QUESTIONS]
         # Đồ nam: loại đồ N1, gu AM; đồ nữ: F1, AF; rồi dịp sử dụng và điều quan trọng nhất.
         expected = ["N1", "AM"] if r["gender"] == "MALE" else ["F1", "AF"]
         assert path[:5] == ["Q1", *expected, "Q2", "Q3"]

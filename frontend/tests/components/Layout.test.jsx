@@ -138,6 +138,15 @@ describe('Layout', () => {
       'href',
       '/login'
     );
+    await userEvent.click(within(drawer).getByRole('link', { name: 'Đăng ký' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/register {"from":"/cart"}');
+  });
+
+  it('bấm đăng nhập ở đầu trang thì đăng nhập xong quay lại trang đang xem', async () => {
+    renderLayout({ path: '/products?q=giay', route: '/products' });
+    const header = screen.getByRole('navigation', { name: 'Tài khoản' });
+    await userEvent.click(within(header).getByRole('link', { name: 'Đăng nhập' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/login {"from":"/products?q=giay"}');
   });
 
   it('menu danh mục mở bảng danh mục con khi bấm, rê chuột; Esc và bấm ra ngoài thì đóng', async () => {

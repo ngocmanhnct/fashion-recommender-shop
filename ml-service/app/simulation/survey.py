@@ -23,6 +23,7 @@ class Option:
 
     code: str
     next_question_id: int | None
+    detail_question_id: int | None
     purpose: str | None
     gender: str | None
     style: str | None
@@ -104,6 +105,7 @@ def _option(o: dict) -> Option:
     return Option(
         code=o["code"],
         next_question_id=_integer(o.get("nextQuestionId")),
+        detail_question_id=_integer(o.get("detailQuestionId")),
         purpose=o.get("purpose"),
         gender=o.get("gender"),
         style=o.get("style"),
@@ -152,12 +154,18 @@ def brand_choices(db: Database, category_ids: list[int]) -> list[int]:
 def walk(tree: SurveyTree, catalog: Catalog, choose: Chooser) -> SurveyOutcome:
     """Trả lời từ câu đầu đến hết theo `choose`, gộp thông tin như SurveyService.walk.
 
-    Câu MULTIPLE đi tiếp theo đáp án chọn đầu tiên; câu BRAND theo câu tiếp theo của câu hỏi.
+    Câu MULTIPLE đi tiếp theo đáp án chọn đầu tiên; câu BRAND theo câu tiếp theo của câu hỏi. Câu
+    chi tiết của các đáp án đã chọn (V17) hỏi ngay sau câu hiện tại, theo thứ tự chọn, mỗi câu tối
+    đa 1 lần, rồi mới tới câu tiếp theo.
     """
     answers: list[dict] = []
     state: dict = {"groups": [], "keywords": []}
+    pending: list[int] = []
+    seen: set[int] = set()
     current = tree.by_code[START_QUESTION]
     while current is not None:
+        seen.add(current.id)
+        upcoming: list[int] = []
         if current.answer_type == "BRAND":
             brand_id = choose(current, _category_ids(catalog, state))
             answers.append({"questionCode": current.code, "optionCodes": [], "brandId": brand_id})
@@ -181,8 +189,15 @@ def walk(tree: SurveyTree, catalog: Catalog, choose: Chooser) -> SurveyOutcome:
                     chosen += [n for n in option.category_names if n not in chosen]
             if current.category_mode == "NARROW":
                 _narrow(state, chosen)
+            for code in codes:
+                detail = current.options[code].detail_question_id
+                if detail is not None and detail not in seen | set(pending) | set(upcoming):
+                    upcoming.append(detail)
             next_id = current.options[codes[0]].next_question_id
-        current = None if next_id is None else tree.by_id[next_id]
+        if next_id is not None:
+            upcoming.append(next_id)
+        pending[:0] = upcoming
+        current = tree.by_id[pending.pop(0)] if pending else None
 
     if state.get("purpose") == "GIFT":
         raise ValueError("Nhánh tìm quà không lưu kết quả (BR-42)")
@@ -271,7 +286,10 @@ def make_runner(db: Database, tree: SurveyTree, catalog: Catalog) -> Callable:
                 return _choose_types(options, question.max_choices, catalog, customer, rng)
             if question.answer_type == "MULTIPLE":
                 picked = [o.code for o in options if o.code in customer.occasions]
-                return picked[: question.max_choices] or [rng.choice(options).code]
+                if picked:
+                    return picked[: question.max_choices]
+                # Câu chi tiết thu hẹp (loại quần áo, V17): chọn loại có danh mục khách quan tâm.
+                return _choose_types(options, question.max_choices, catalog, customer, rng)
             return [_choose_single(options, customer, budget, rng).code]
 
         return walk(tree, catalog, choose)

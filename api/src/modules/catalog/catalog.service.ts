@@ -1,7 +1,7 @@
 import { type MlSuggestion, mlServiceClient } from '../../clients/ml-service.client.js';
 import { InvalidRequestError, NotFoundError } from '../../core/http/errors.js';
 import { type Page, pageOf } from '../../core/http/page.js';
-import { escapeRegex, fold } from '../../core/text/normalize.js';
+import { accentInsensitivePattern, escapeRegex, searchText } from '../../core/text/normalize.js';
 import { orderQueries } from '../order/order.queries.js';
 import type { Product } from './catalog.model.js';
 import {
@@ -13,6 +13,7 @@ import {
 } from './catalog.repository.js';
 import { type ProductCard, toCard, toDetail } from './product.mapper.js';
 import { lookupNames } from './product.service.js';
+import { type Match, type SearchTerm, translate } from './search-dictionary.js';
 
 export const MAX_KEYWORD_LENGTH = 100;
 export const MAX_PAGE = 10_000;
@@ -72,25 +73,65 @@ export function tokenize(keyword: string | null): string[] {
   return [...new Set(tokens)].slice(0, MAX_TOKENS);
 }
 
+/** Các điều kiện của từ khóa: tách từ rồi đổi cách gọi thông dụng sang chữ có trong dữ liệu. */
+export const searchTerms = (keyword: string | null): SearchTerm[] => translate(tokenize(keyword));
+
+/** Mẫu RegExp khớp đầu một từ của mô tả gốc (có dấu, có dấu câu), không phân biệt dấu. */
+const descriptionPattern = (text: string) =>
+  `(^|[^\\p{L}\\p{N}])${text.split(' ').map(accentInsensitivePattern).join('[^\\p{L}\\p{N}]+')}`;
+
 /**
- * Điều kiện "từ khóa khớp đầu 1 từ" của tên sản phẩm, tên danh mục hoặc tên thương hiệu, so bỏ dấu
- * (giống REGEXP_REPLACE + LIKE '% từ%' của bản MySQL): "giay" khớp "Giày", "áo" không khớp "Cao".
+ * Đổi các điều kiện của từ khóa thành điều kiện tìm sản phẩm. Tên so bỏ dấu theo từ (giống
+ * REGEXP_REPLACE + LIKE của bản MySQL): "giay" khớp "Giày", "áo" không khớp "Cao".
  */
-async function tokenConditions(tokens: string[]): Promise<ProductFilter[]> {
+async function termConditions(terms: SearchTerm[]): Promise<ProductFilter[]> {
   const [categories, brands] = await Promise.all([
     taxonomyRepository.categories(),
     taxonomyRepository.brands(),
   ]);
-  const words = (name: string) => ` ${fold(name).replace(/[^\p{L}\p{N}]+/gu, ' ')}`;
-  return tokens.map((token) => {
-    const needle = ` ${fold(token)}`;
-    const categoryIds = categories.filter((c) => words(c.name).includes(needle)).map((c) => c._id);
-    const brandIds = brands.filter((b) => words(b.name).includes(needle)).map((b) => b._id);
-    const or: ProductFilter[] = [{ searchName: { $regex: `(^| )${escapeRegex(fold(token))}` } }];
-    if (categoryIds.length) or.push({ categoryId: { $in: categoryIds } });
-    if (brandIds.length) or.push({ brandId: { $in: brandIds } });
-    return { $or: or };
-  });
+  const words = (name: string) => ` ${searchText(name)} `;
+  const named = (rows: { _id: number; name: string }[], needle: string) =>
+    rows.filter((r) => words(r.name).includes(needle)).map((r) => r._id);
+
+  const conditions = async ({ field, text }: Match): Promise<ProductFilter[]> => {
+    switch (field) {
+      case 'NAME_PREFIX':
+      case 'NAME_WORD': {
+        const end = field === 'NAME_WORD' ? ' ' : '';
+        const needle = ` ${searchText(text)}${end}`;
+        return [
+          {
+            searchName: {
+              $regex: `(^| )${escapeRegex(searchText(text))}${end && '( |$)'}`,
+            },
+          },
+          { categoryId: { $in: named(categories, needle) } },
+          { brandId: { $in: named(brands, needle) } },
+        ];
+      }
+      case 'DESCRIPTION':
+        return [{ description: { $regex: descriptionPattern(text), $options: 'i' } }];
+      case 'COLOR':
+        return [
+          {
+            _id: {
+              $in: await variantRepository.productIdsByOption1(
+                `^${accentInsensitivePattern(text)}`
+              ),
+            },
+          },
+        ];
+      case 'UNISEX_CATEGORY': {
+        const gendered = new Set([...named(categories, ' nam '), ...named(categories, ' nu ')]);
+        return [
+          { categoryId: { $in: categories.map((c) => c._id).filter((id) => !gendered.has(id)) } },
+        ];
+      }
+    }
+  };
+  return Promise.all(
+    terms.map(async (term) => ({ $or: (await Promise.all(term.map(conditions))).flat() }))
+  );
 }
 
 /** Đổi danh sách sản phẩm thành thẻ. */
@@ -160,9 +201,9 @@ export const catalogService = {
     const filter: ProductFilter = { deletedAt: null };
     const and: ProductFilter[] = [];
     if (c.keyword !== null && c.keyword.trim() !== '') {
-      const tokens = tokenize(c.keyword);
-      if (tokens.length === 0) return pageOf([], c.page, c.size, 0);
-      and.push(...(await tokenConditions(tokens)));
+      const terms = searchTerms(c.keyword);
+      if (terms.length === 0) return pageOf([], c.page, c.size, 0);
+      and.push(...(await termConditions(terms)));
     }
     if (c.categoryId !== null) filter.categoryId = c.categoryId;
     if (c.brandId !== null) filter.brandId = c.brandId;
@@ -186,10 +227,10 @@ export const catalogService = {
   /** Gợi ý khi tìm không thấy: khớp nhiều từ nhất trước, không có thì bán chạy (US-02). */
   async suggestions(keyword: string | null): Promise<ProductCard[]> {
     validateKeyword(keyword);
-    const tokens = tokenize(keyword);
+    const terms = searchTerms(keyword);
     let products: Product[] = [];
-    if (tokens.length) {
-      const conditions = await tokenConditions(tokens);
+    if (terms.length) {
+      const conditions = await termConditions(terms);
       products = await productRepository.aggregate<Product>([
         { $match: { ...FOR_SALE_IN_STOCK, $or: conditions } },
         {
@@ -285,13 +326,11 @@ export const catalogService = {
 /** Đổi điều kiện tìm từ khóa (dạng find) thành biểu thức $expr cho $cond. */
 function toExpr(cond: ProductFilter): object {
   const or = (cond.$or as ProductFilter[]).map((c) => {
-    if (c.searchName) {
-      return {
-        $regexMatch: { input: '$searchName', regex: (c.searchName as { $regex: string }).$regex },
-      };
+    const [[field, value]] = Object.entries(c) as [string, { $regex: string; $in: number[] }][];
+    if (field === 'searchName' || field === 'description') {
+      return { $regexMatch: { input: `$${field}`, regex: value.$regex, options: 'i' } };
     }
-    if (c.categoryId) return { $in: ['$categoryId', (c.categoryId as { $in: number[] }).$in] };
-    return { $in: ['$brandId', (c.brandId as { $in: number[] }).$in] };
+    return { $in: [`$${field}`, value.$in] };
   });
   return { $or: or };
 }

@@ -109,6 +109,18 @@ Kết quả kiểm tra lần cuối (trong `api/`): `npx tsc --noEmit` không l�
 - Lỗi bắt được khi chạy thử cấu hình staging: MongoDB không khởi động lại được vì không ghi đè được file khóa cũ. Đã sửa, thử lại sao lưu, khôi phục và khởi động lại đều đúng.
 - Xóa `backend/`; viết lại `CLAUDE.md`, README, quy ước code.
 
+### Sau giai đoạn 7: đưa các thay đổi mới của `main` (đến 23/12) vào
+
+Nhánh `main` vẫn được sửa trên bản Spring Boot trong lúc chuyển đổi. Đã merge vào `huy_dev`, giữ việc xóa `backend/` và viết lại phần Java sang `api/`:
+
+- Tìm kiếm hiểu cách gọi thông dụng: `modules/catalog/search-dictionary.ts` (bảng từ chép nguyên từ `SearchDictionary.java`).
+- Khảo sát hỏi sâu theo loại đồ (migration V17): thêm 6 câu vào `api/seed/survey-tree.json` (24 câu, 133 đáp án). Cây được ghi đè theo file lúc khởi động nên CSDL đã nạp cây cũ tự có câu mới.
+- Ẩn đáp án "Thương hiệu" khi cửa hàng có dưới 2 thương hiệu; giữ loại quần áo đã chọn dù ít món trong tầm giá.
+- Chặn đường dẫn ảnh không phải `http(s)://` hoặc `/`, giá tối đa 1 tỷ đồng, thông báo khi JSON gửi lên hỏng.
+- ml-service: khảo sát vừa làm lại được tính nặng hơn trong hồ sơ gợi ý.
+- Phần `frontend/` và tài liệu của `main` lấy nguyên. Dependabot bỏ theo `main`.
+- Kiểm tra: `api/` 107/107, ml-service 241/241, frontend 432/432, E2E 6/6; đi khảo sát có câu chi tiết trên trình duyệt và thử tìm kiếm với 4.212 sản phẩm H&M đều đúng.
+
 ## Trước khi merge vào `main`
 
 1. Thêm `MONGO_ROOT_PASSWORD` vào `.env` trên máy ảo staging (`deploy/staging/README.md` Mục 4).
@@ -116,5 +128,5 @@ Kết quả kiểm tra lần cuối (trong `api/`): `npx tsc --noEmit` không l�
 
 ## Lưu ý
 
-- CI trên GitHub chưa chạy thật với bản này (chưa push).
+- CI trên GitHub chưa chạy thật với bản này (chỉ chạy khi mở PR vào `main`).
 - Tài liệu tiểu luận cũ (`submission_docs/`, báo cáo tuần, `database/`, phần kiến trúc trong đặc tả) vẫn mô tả bản Spring Boot + MySQL, chưa xóa.

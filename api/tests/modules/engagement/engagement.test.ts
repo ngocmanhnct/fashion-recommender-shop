@@ -5,6 +5,11 @@ import { productService } from '../../../src/modules/catalog/product.service.js'
 import { taxonomyService } from '../../../src/modules/catalog/taxonomy.service.js';
 import { RecomputeRequestModel } from '../../../src/modules/recompute/recompute.model.js';
 import { RecommendationModel } from '../../../src/modules/recommendation/recommendation.model.js';
+import {
+  SurveyQuestionModel,
+  SurveyResultModel,
+} from '../../../src/modules/survey/survey.model.js';
+import { seedSurveyTree } from '../../../src/modules/survey/survey-seed.js';
 import { createProduct } from '../../fixtures.js';
 import { api, bearer, createAdmin, createCustomer } from '../../helpers.js';
 import { customerWithCart, placeOrder } from '../../shop.js';
@@ -201,6 +206,7 @@ describe('khảo sát lần đầu', () => {
   const saverMale = [
     ans('Q1', 'SELF_MALE'),
     ans('N1', 'SNEAKER'),
+    ans('SM', 'ANY'),
     ans('AM', 'SPORTY'),
     ans('Q2', 'SPORT'),
     ans('Q3', 'PRICE'),
@@ -227,7 +233,7 @@ describe('khảo sát lần đầu', () => {
   it('trả cây câu hỏi, kiểm tra thứ tự và số đáp án', async () => {
     const tree = await api().get('/api/survey').expect(200);
     expect(tree.body.startQuestionCode).toBe('Q1');
-    expect(tree.body.questions).toHaveLength(18);
+    expect(tree.body.questions).toHaveLength(24);
     expect(tree.body.questions[0]).toMatchObject({
       code: 'Q1',
       answerType: 'SINGLE',
@@ -253,6 +259,104 @@ describe('khảo sát lần đầu', () => {
       .send({ answers: [{ questionCode: '' }] })
       .expect(400);
     expect(blank.body.errors['answers[0].questionCode']).toBe('Thiếu mã câu hỏi');
+  });
+
+  it('cây có câu chi tiết theo loại đồ; CSDL cũ tự có câu mới khi khởi động', async () => {
+    await api().get('/api/survey').expect(200);
+    await SurveyQuestionModel.deleteMany({ code: { $in: ['NC', 'BS'] } });
+    await SurveyQuestionModel.updateOne({ code: 'N1' }, { $set: { content: 'Bản cũ' } });
+    await seedSurveyTree();
+    const { questions } = (await api().get('/api/survey').expect(200)).body as {
+      questions: {
+        code: string;
+        content: string;
+        options: { code: string; nextQuestionCode: string; detailQuestionCode: string | null }[];
+      }[];
+    };
+    const question = (code: string) => questions.find((q) => q.code === code)!;
+    const detail = (code: string, option: string) =>
+      question(code).options.find((o) => o.code === option)!.detailQuestionCode;
+    expect(question('N1').content).not.toBe('Bản cũ');
+    expect(detail('N1', 'SNEAKER')).toBe('SM');
+    expect(detail('N1', 'CLOTHES')).toBe('NC');
+    expect(detail('F1', 'HEELS')).toBe('SF');
+    expect(detail('F1', 'BAG')).toBe('BS');
+    expect(detail('Q1', 'SELF_MALE')).toBeNull();
+    expect(question('NC').options[0].nextQuestionCode).toBe('CF');
+    expect(questions.slice(18).map((q) => q.code)).toEqual(['NC', 'FC', 'CF', 'SM', 'SF', 'BS']);
+  });
+
+  it('chỉ hỏi theo thương hiệu khi cửa hàng có từ 2 thương hiệu', async () => {
+    const styles = async () => {
+      const res = await api().get('/api/survey').expect(200);
+      return res.body.questions[2].options.map((o: { code: string }) => o.code);
+    };
+    await createProduct();
+    await createProduct({ brandId: null });
+    expect(await styles()).toHaveLength(3);
+    expect(await styles()).not.toContain('BRAND');
+    await createProduct();
+    expect((await styles())[1]).toBe('BRAND');
+  });
+
+  it('câu chi tiết: chỉ giữ loại quần áo đã chọn, hỏi theo thứ tự chọn, thêm từ khóa', async () => {
+    const id = async (name: string) => (await taxonomyService.createCategory(name)).id;
+    const [dresses, shirts] = [await id('Váy đầm nữ'), await id('Áo sơ mi nữ')];
+    await id('Chân váy nữ');
+    await id('Quần dài nữ');
+    const bags = await id('Túi xách nữ');
+    const tail = [ans('AF', 'ANY'), ans('Q2', 'WORK'), ans('Q3', 'TREND'), ans('P1', 'OVER_1M')];
+    const clothes = [ans('FC', 'DRESS', 'SHIRT'), ans('CF', 'SLIM')];
+    const answers = [ans('Q1', 'SELF_FEMALE'), ans('F1', 'CLOTHES'), ...clothes, ...tail];
+    const res = await api().post('/api/survey/evaluate').send({ answers }).expect(200);
+    expect(res.body.profile.categories.map((c: { id: number }) => c.id)).toEqual([dresses, shirts]);
+
+    const c = await createCustomer();
+    await api().put('/api/survey/me').set(bearer(c.token)).send({ answers }).expect(200);
+    expect((await SurveyResultModel.findById(c.id).lean())!.keywords).toContain('slim');
+
+    // Chọn 2 loại đồ: hết câu chi tiết của quần áo mới tới túi, rồi mới tới gu ăn mặc.
+    const two = (...details: ReturnType<typeof ans>[]) =>
+      api()
+        .post('/api/survey/evaluate')
+        .send({
+          answers: [
+            ans('Q1', 'SELF_FEMALE'),
+            ans('F1', 'CLOTHES', 'BAG'),
+            ...clothes,
+            ...details,
+            ...tail,
+          ],
+        });
+    const both = await two(ans('BS', 'SMALL')).expect(200);
+    expect(both.body.profile.categories.map((x: { id: number }) => x.id)).toContain(bags);
+    const skipped = await two().expect(400);
+    expect(skipped.body.detail).toBe('Câu trả lời không đúng thứ tự, cần trả lời câu BS');
+  });
+
+  it('loại quần áo đã chọn được giữ dù ít món trong tầm giá', async () => {
+    const shirts = (await taxonomyService.createCategory('Áo thun nữ')).id;
+    const jackets = (await taxonomyService.createCategory('Áo khoác nữ')).id;
+    for (let i = 0; i < 8; i++) {
+      await createProduct({ categoryId: shirts, brandId: null, price: 200_000 });
+      await createProduct({ categoryId: jackets, brandId: null, price: 1_500_000 });
+    }
+    const answers = [
+      ans('Q1', 'SELF_FEMALE'),
+      ans('F1', 'CLOTHES'),
+      ans('FC', 'TSHIRT'),
+      ans('CF', 'ANY'),
+      ans('AF', 'ANY'),
+      ans('Q2', 'OUTING'),
+      ans('Q3', 'TREND'),
+      ans('P1', 'OVER_1M'),
+    ];
+    const res = await api().post('/api/survey/evaluate').send({ answers }).expect(200);
+    expect(res.body.profile.categories).toEqual([{ id: shirts, name: 'Áo thun nữ' }]);
+    const shown = res.body.products.map(
+      (p: { product: { categoryName: string } }) => p.product.categoryName
+    );
+    expect(shown).toEqual(Array(8).fill('Áo thun nữ'));
   });
 
   it('người mua tiết kiệm: rẻ trước, trong tầm giá, bỏ đồ nữ, lấp bằng bán chạy', async () => {
@@ -353,6 +457,7 @@ describe('khảo sát lần đầu', () => {
     const head = [
       ans('Q1', 'SELF_MALE'),
       ans('N1', 'SNEAKER'),
+      ans('SM', 'LEATHER'),
       ans('AM', 'SPORTY'),
       ans('Q2', 'SPORT'),
       ans('Q3', 'BRAND'),

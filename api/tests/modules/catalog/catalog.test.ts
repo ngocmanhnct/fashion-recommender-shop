@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { setMlOverride } from '../../../src/clients/ml-service.client.js';
 import { RecomputeRequestModel } from '../../../src/modules/recompute/recompute.model.js';
 import { seedService } from '../../../src/modules/catalog/seed.service.js';
+import { taxonomyService } from '../../../src/modules/catalog/taxonomy.service.js';
 import { createProduct } from '../../fixtures.js';
 import { api, bearer, createAdmin, createCustomer } from '../../helpers.js';
 
@@ -101,6 +102,35 @@ describe('admin sản phẩm', () => {
       .expect(400);
     expect(res.body.detail).toBe('Phải nhập giá trị cho tầng phân loại "Màu"');
   });
+
+  it('đường dẫn ảnh lạ, giá quá lớn, JSON hỏng thì 400', async () => {
+    const { token } = await createAdmin();
+    const cat = await api().post('/api/admin/categories').set(bearer(token)).send({ name: 'Bút' });
+    const send = (imageUrl: string, price: number) =>
+      api()
+        .post('/api/admin/products')
+        .set(bearer(token))
+        .send({
+          name: 'Bút',
+          categoryId: cat.body.id,
+          imageUrls: [imageUrl],
+          variants: [{ price, stock: 1 }],
+        });
+    const image = await send('javascript:alert(1)', 5000).expect(400);
+    expect(image.body.errors).toEqual({
+      'imageUrls[0]': 'Đường dẫn ảnh phải bắt đầu bằng https://, http:// hoặc /',
+    });
+    const price = await send('/a.webp', 1_000_000_001).expect(400);
+    expect(price.body.errors['variants[0].price']).toBe('Giá tối đa 1.000.000.000đ');
+    await send('/a.webp', 1_000_000_000).expect(201);
+    const broken = await api()
+      .post('/api/admin/products')
+      .set(bearer(token))
+      .type('application/json')
+      .send('{"name":')
+      .expect(400);
+    expect(broken.body.detail).toContain('Dữ liệu gửi lên sai định dạng');
+  });
 });
 
 describe('trang người dùng', () => {
@@ -118,6 +148,48 @@ describe('trang người dùng', () => {
     ]);
     await api().get('/api/products?sort=SAI').expect(400);
     await api().get('/api/products?size=100').expect(400);
+  });
+
+  const names = async (keyword: string) => {
+    const res = await api().get('/api/products').query({ keyword }).expect(200);
+    return res.body.content.map((p: { name: string }) => p.name).sort();
+  };
+
+  it('hiểu cách gọi hằng ngày; "nam", "nữ" nhận cả danh mục dùng chung', async () => {
+    const inCategory = async (category: string, name: string) =>
+      createProduct({ name, categoryId: (await taxonomyService.createCategory(category)).id });
+    await inCategory('Nón nam', 'Beanie');
+    // "mũ" bỏ dấu là "mu": không được khớp đầu từ "Mule".
+    await inCategory('Giày nam', 'Mule');
+    await inCategory('Giày nữ', 'Pump');
+    await inCategory('Kính mát', 'Shades');
+    expect(await names('mũ nam')).toEqual(['Beanie']);
+    expect(await names('kinh ram')).toEqual(['Shades']);
+    expect(await names('nam')).toEqual(['Beanie', 'Mule', 'Shades']);
+    expect(await names('nữ')).toEqual(['Pump', 'Shades']);
+  });
+
+  it('từ khóa đọc cả màu và mô tả', async () => {
+    const categoryId = (await taxonomyService.createCategory('Quần dài')).id;
+    const color = (option1Value: string) => [{ option1Value, price: 300_000, stock: 1 }];
+    await createProduct({
+      name: 'Slim',
+      description: '5-pocket jeans in washed denim, with a round-neck.',
+      categoryId,
+      variants: color('Đen'),
+    });
+    await createProduct({ name: 'Chino', categoryId, variants: color('Trắng') });
+    expect(await names('quần jean')).toEqual(['Slim']);
+    expect(await names('cổ tròn')).toEqual(['Slim']);
+    expect(await names('quần den')).toEqual(['Slim']);
+    expect(await names('quần trắng')).toEqual(['Chino']);
+    expect(await names('quần jean trắng')).toEqual([]);
+    // Gợi ý khi không ra kết quả: khớp nhiều điều kiện nhất đứng trước.
+    const res = await api()
+      .get('/api/products/suggestions')
+      .query({ keyword: 'quần jean đen nam' })
+      .expect(200);
+    expect(res.body.map((p: { name: string }) => p.name)).toEqual(['Slim', 'Chino']);
   });
 
   it('gợi ý khi tìm không thấy: bán chạy', async () => {

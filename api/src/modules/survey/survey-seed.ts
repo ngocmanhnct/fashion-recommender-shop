@@ -12,12 +12,11 @@ interface TreeFile {
 const TREE_FILE = join(dirname(fileURLToPath(import.meta.url)), '../../../seed/survey-tree.json');
 
 /**
- * Nạp cây câu hỏi khảo sát (seed/survey-tree.json, dựng từ migration V5–V16 của bản MySQL) khi
- * collection survey_question còn trống.
+ * Ghi cây câu hỏi khảo sát (seed/survey-tree.json, dựng từ migration V5–V17 của bản MySQL) vào
+ * collection survey_question. Cây chỉ sửa trong file, nên mỗi lần khởi động ghi đè theo file: CSDL
+ * cũ tự có câu hỏi mới.
  */
 export async function seedSurveyTree(): Promise<void> {
-  // exists chứ không estimatedDocumentCount: MongoDB cấm lệnh count trong giao dịch (lưu khảo sát).
-  if ((await SurveyQuestionModel.exists({})) !== null) return;
   const tree = JSON.parse(await readFile(TREE_FILE, 'utf8')) as TreeFile;
   const docs = tree.questions.map((q) => {
     const { id, ...rest } = q;
@@ -27,6 +26,10 @@ export async function seedSurveyTree(): Promise<void> {
       .map(({ questionId: _questionId, ...o }) => o);
     return { _id: id, ...rest, options };
   });
-  await SurveyQuestionModel.insertMany(docs);
-  logger.info(`Đã nạp cây khảo sát: ${docs.length} câu hỏi`);
+  const { upsertedCount, modifiedCount } = await SurveyQuestionModel.bulkWrite(
+    docs.map((d) => ({ replaceOne: { filter: { _id: d._id }, replacement: d, upsert: true } }))
+  );
+  if (upsertedCount + modifiedCount > 0) {
+    logger.info(`Đã cập nhật cây khảo sát: thêm ${upsertedCount}, sửa ${modifiedCount} câu hỏi`);
+  }
 }
