@@ -31,6 +31,30 @@ xám tím, chữ tím than và nền be ấm cho bộ sưu tập Thu Đông.
 | `--on-deep`, `--on-deep-muted` | `#f1efff`, `#bab4e6` | Chữ trên nền tím than |
 | `--danger`, `--success-*`, `--error-*`, `--warning-*` | | Thông báo lỗi, thành công, cảnh báo |
 
+### Giao diện tối
+
+Khối `:root[data-theme='dark']` ngay dưới `:root` ghi đè các biến trên, không có quy tắc CSS riêng cho
+từng trang. Thêm biến màu mới thì khai cả 2 khối.
+
+| Biến | Giá trị tối | Ghi chú |
+| --- | --- | --- |
+| `--bg` | `#0b0a18` | Nền trang |
+| `--deep`, `--header-bg`, `--field-bg`, `--block-soft` | `#121126` | Nền phụ: thanh trên cùng, chân trang, ô nhập, khối gợi ý riêng |
+| `--surface` | `#211f3d` | Thẻ, khối |
+| `--surface-muted` | `#29264a` | Thẻ phụ, ô tìm |
+| `--primary` | `#a78bfa` | Chữ, biểu tượng, viền tím |
+| `--primary-fill` | `#7045e8` | Nền tím có chữ trắng (nút chính, ô lớn) |
+| `--text`, `--muted` | `#f8f7ff`, `#b7b2cc` | Chữ chính, chữ phụ |
+| `--border` | `#393451` | Viền |
+| `--accent`, `--on-accent` | `#e94b78`, `#1a0610` | Nhãn, số trên giỏ; chữ tối vì chữ trắng nhỏ không đủ 4,5:1 |
+
+- Nền tím có chữ trắng luôn dùng `--primary-fill`, chữ và biểu tượng tím dùng `--primary`. Ở giao diện
+  sáng 2 biến bằng nhau nên dùng nhầm chỉ lộ ra ở giao diện tối. Nút trắng trên nền tím dùng `--on-primary`.
+- Công tắc `components/ThemeSwitch.jsx` nằm trên thanh trên cùng, ở trang đăng nhập, đăng ký thì ở góc
+  phải trên. Chưa bấm thì theo cài đặt của máy, bấm rồi thì nhớ trong `localStorage` (`services/theme.js`).
+- `index.html` có đoạn script đặt `data-theme` trước khi trang vẽ, dùng chung khóa với `services/theme.js`.
+- Ảnh H&M dính sẵn nền trắng nên vẫn là khung sáng trong thẻ tối, chỉ hạ độ sáng 10% (`--photo-filter`).
+
 ## Chữ
 
 - Tiêu đề (`h1`–`h3`, logo): **Plus Jakarta Sans** 600/700/800 (`--font-heading`, đậm 800,

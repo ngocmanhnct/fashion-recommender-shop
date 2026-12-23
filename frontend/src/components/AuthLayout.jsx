@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { usePressRipple } from '../hooks/usePressRipple';
+import ThemeSwitch from './ThemeSwitch';
 
 const SCENES = {
   login: { art: 'dang-nhap', title: ['Mặc đẹp', 'mỗi ngày.'] },
@@ -35,6 +36,7 @@ function AuthLayout() {
           {title[1]}
         </p>
       </div>
+      <ThemeSwitch className="auth-theme-switch" />
       <Outlet />
     </main>
   );

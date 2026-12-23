@@ -17,6 +17,7 @@ import Icon from './Icon';
 import PromoBar from './PromoBar';
 import SearchBox from './SearchBox';
 import SurveyNotice from './SurveyNotice';
+import ThemeSwitch from './ThemeSwitch';
 
 // Trang hiện thông báo mời làm khảo sát: nơi khách bắt đầu xem hàng. Không hiện ở trang có nút
 // thao tác chính (chi tiết, giỏ, thanh toán) để thông báo không đè lên nút.
@@ -133,8 +134,8 @@ function useLoginState() {
 }
 
 /**
- * Lối tắt bên phải ô tìm: đơn hàng, giỏ hàng (có số lượng), rồi lời chào hoặc nút đăng nhập. Yêu
- * thích nằm trong bảng mở từ lời chào. Vạch dọc ngăn ô tìm, đơn hàng và giỏ hàng.
+ * Lối tắt bên phải ô tìm: đơn hàng, giỏ hàng (có số lượng), công tắc sáng/tối, rồi lời chào hoặc nút
+ * đăng nhập. Yêu thích nằm trong bảng mở từ lời chào. Vạch dọc ngăn ô tìm, đơn hàng và giỏ hàng.
  */
 function HeaderActions({ user, onLogout }) {
   const loginState = useLoginState();
@@ -169,6 +170,7 @@ function HeaderActions({ user, onLogout }) {
           )}
         </NavLink>
       )}
+      <ThemeSwitch />
       {!user && (
         <>
           <NavLink to="/login" state={loginState} className="icon-link guest-link">
