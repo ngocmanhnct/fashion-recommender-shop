@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 
 /**
  * Một sự kiện với sản phẩm, bảng product_event_log (Mục 3.14; BR-20). Dùng để đo tỷ lệ bấm vào gợi
- * ý ở Chương 5. placement, source, rank_position chỉ có giá trị với sự kiện của gợi ý
+ * ý (mục 5.7 của báo cáo). placement, source, rank_position chỉ có giá trị với sự kiện của gợi ý
  * (RECOMMENDATION_SHOWN, RECOMMENDATION_CLICKED).
  */
 @Entity

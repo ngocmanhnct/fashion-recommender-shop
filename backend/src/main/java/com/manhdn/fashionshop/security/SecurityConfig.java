@@ -20,7 +20,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Cấu hình Spring Security (Security Layer, Bảng 2.8 mục 2 và mục 5).
+ * Cấu hình Spring Security (Security Layer, Bảng 3.8 mục 2 và mục 5).
  *
  * <ul>
  *   <li>Không dùng session: mỗi request tự mang JWT trong header {@code Authorization: Bearer}.
@@ -106,7 +106,7 @@ public class SecurityConfig {
     return http.build();
   }
 
-  /** Băm mật khẩu bằng BCrypt, cost factor mặc định 10 (Bảng 2.8 mục 2). */
+  /** Băm mật khẩu bằng BCrypt, cost factor mặc định 10 (Bảng 3.8 mục 2). */
   @Bean
   public PasswordEncoder passwordEncoder() {
     return new BCryptPasswordEncoder();

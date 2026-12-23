@@ -55,6 +55,8 @@ Chạy trong ml-service/ (không cần MySQL; đọc hết tệp 3,5 GB mất v�
     uv run python -m scripts.eval_hm --products shoes-bags-accessories
     uv run python -m scripts.eval_hm --data-size
     uv run python -m scripts.eval_hm --repurchase   (tính cả mua lại, ghi data/hm/ket-qua-mua-lai.md)
+    uv run python -m scripts.eval_hm --formula-grid (chọn lại trọng số công thức trên tuần kiểm định,
+                                                    ghi data/hm/ket-qua-chon-trong-so.md)
 Đọc articles.csv, customers.csv, transactions_train.csv (hoặc tệp .zip của từng tệp) trong
 data/hm/raw, ghi kết quả vào data/hm/ket-qua.md (chỉ giày, túi, phụ kiện:
 data/hm/ket-qua-giay-tui-phu-kien.md).
@@ -74,8 +76,9 @@ from array import array
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
+from itertools import product
 from operator import attrgetter
 from pathlib import Path
 
@@ -139,6 +142,20 @@ REPURCHASE_WINDOWS = (7, 14, 28, None)
 """Chỉ gợi ý lại món mua trong chừng này ngày trước mốc (None = mọi món đã mua)."""
 REBUY = "Mua lại món mua gần nhất (không mô hình)"
 POPULAR_ALL = f"Bán chạy {REC_HOLDOUT_DAYS} ngày trước mốc, kể cả món đã mua"
+FORMULA_GRID_RESULT = "ket-qua-chon-trong-so.md"
+FORMULA_GRID = {
+    "content": (0.35, 0.7, 1.0),
+    "copurchase": (0.1, 0.2, 0.5, 1.0),
+    "popular": (0.0, 0.1, 0.3),
+    "trending": (0.5, 1.0, 2.0, 4.0),
+}
+"""--formula-grid: các giá trị thử cho 4 trọng số của công thức (5.2) có tác dụng trên H&M (H&M không
+có lượt xem nên int(j) = 0, không có khảo sát nên b(j) = 0). Bộ mặc định (0,7; 0,2; 0,1; 1) nằm
+trong lưới."""
+FORMULA_GRID_CASES = 5_000
+"""--formula-grid: số khách của tuần kiểm định dùng để dò lưới."""
+FORMULA_GRID_TOP = 10
+TUNED_FORMULA = "Công thức (5.2), trọng số chọn trên tuần kiểm định H&M"
 TOP_TYPES = 10
 """Số loại hàng nhiều lượt mua nhất ghi trong phần mô tả dữ liệu."""
 
@@ -641,6 +658,177 @@ def evaluate_recommendations(
     return lines
 
 
+# ---- chọn lại trọng số công thức trên H&M (--formula-grid) ----
+
+
+def formula_grid() -> list[Weights]:
+    """Mọi bộ trọng số trong FORMULA_GRID; các trọng số khác giữ như mặc định."""
+    keys = list(FORMULA_GRID)
+    return [
+        replace(DEFAULT_WEIGHTS, **dict(zip(keys, values, strict=True)))
+        for values in product(*(FORMULA_GRID[k] for k in keys))
+    ]
+
+
+def _pick_fast(model: Recommender, score: np.ndarray, allowed: np.ndarray, limit: int) -> list[int]:
+    """Như `Recommender._pick` nhưng lấy nhóm ứng viên bằng argpartition (nhanh hơn sắp xếp mọi
+    sản phẩm), để thử hàng trăm bộ trọng số cho mỗi khách."""
+    masked = np.where(allowed, score, -np.inf)
+    size = min(max(limit * 15, 100), int(allowed.sum()))
+    if size <= 0 or limit <= 0:
+        return []
+    top = np.sort(np.argpartition(-masked, size - 1)[:size])
+    pool = top[np.argsort(-masked[top], kind="stable")]  # hòa điểm: hàng nhỏ trước, như `_pick`
+    categories = model.vectors.category_ids[pool]
+    adjusted = masked[pool].astype(np.float64).copy()
+    taken = np.zeros(pool.size, dtype=bool)
+    picked: list[int] = []
+    for _ in range(min(limit, pool.size)):
+        best = int(np.argmax(np.where(taken, -np.inf, adjusted)))
+        taken[best] = True
+        picked.append(int(pool[best]))
+        adjusted[categories == categories[best]] -= model.weights.diversity
+    return picked
+
+
+def grid_hits(model: Recommender, cases: list[Case], grid: list[Weights]) -> np.ndarray:
+    """Trúng (0/1) của từng bộ trọng số (hàng) với từng khách (cột). Các thành phần điểm của mỗi
+    khách tính 1 lần rồi ghép theo từng bộ, nên kết quả giống `_ids` với bộ đó."""
+    model.weights = DEFAULT_WEIGHTS
+    model.ranker = None
+    hits = np.zeros((len(grid), len(cases)))
+    for j, case in enumerate(cases):
+        if j and j % 500 == 0:
+            _progress(f"  đã thử {j}/{len(cases)} khách")
+        weights = model.interaction_weights(case.signals)
+        if not (case.signals.has_enough_behaviour and weights):
+            continue
+        parts = model.behaviour_parts(case.signals, weights)
+        interest = 0.0 if parts.interest is None else parts.interest
+        rest = parts.score - parts.base + DEFAULT_WEIGHTS.interest * interest
+        for i, w in enumerate(grid):
+            score = (
+                w.content * parts.content
+                + w.copurchase * parts.copurchase
+                + w.popular * model.popularity
+                + w.trending * parts.trend
+                + rest
+            )
+            ids = model.vectors.ids[_pick_fast(model, score, parts.allowed, K)]
+            hits[i, j] = 1.0 if any(int(p) in case.targets for p in ids) else 0.0
+    return hits
+
+
+def _weights_label(w: Weights) -> str:
+    return " | ".join(_decimal(getattr(w, k), 2) for k in FORMULA_GRID)
+
+
+def grid_table(grid: list[Weights], hits: np.ndarray, rounds: int) -> tuple[Weights, list[str]]:
+    """Bộ trọng số trúng nhiều nhất (hòa thì bộ đứng trước trong lưới) và bảng các bộ tốt nhất.
+    Không có khách nào thì giữ bộ mặc định."""
+    if hits.shape[1] == 0:
+        return DEFAULT_WEIGHTS, [
+            "Không có khách nào ở tuần kiểm định để chọn trọng số; giữ bộ mặc định."
+        ]
+    means = hits.mean(axis=1)
+    order = [int(i) for i in np.argsort(-means, kind="stable")]
+    best_index, default_index = order[0], grid.index(DEFAULT_WEIGHTS)
+    lines = [
+        (
+            f"{_decimal(hits.shape[1], 0)} khách, {len(grid)} bộ trọng số. "
+            f"{min(FORMULA_GRID_TOP, len(grid))} bộ tốt nhất:"
+        ),
+        "",
+        f"| Hạng | {' | '.join(FORMULA_GRID)} | Tỷ lệ trúng |",
+        "|---:|" + "---:|" * len(FORMULA_GRID) + "---:|",
+    ]
+    for rank, i in enumerate(order[:FORMULA_GRID_TOP], start=1):
+        lines.append(f"| {rank} | {_weights_label(grid[i])} | {_percent(means[i])} |")
+    diff = hits[best_index] - hits[default_index]
+    low, high = bootstrap_ci(diff, rounds)
+    lines += [
+        "",
+        (
+            f"Bộ mặc định ({_weights_label(DEFAULT_WEIGHTS)}) đứng hạng "
+            f"{order.index(default_index) + 1}, trúng {_percent(means[default_index])}. Bộ chọn hơn "
+            f"bộ mặc định {_signed(_mean(diff))} điểm % (khoảng tin cậy 95% {_signed(low)} – "
+            f"{_signed(high)}) trên chính tuần dùng để chọn, nên con số này lạc quan; kết quả thật "
+            "là tuần kiểm tra bên dưới."
+        ),
+    ]
+    return grid[best_index], lines
+
+
+def run_formula_grid(
+    shop: Shop, ages: dict[int, int], per_mille: int, rounds: int, max_cases: int
+) -> str:
+    """Chọn lại trọng số công thức (5.2) trên tuần kiểm định H&M, rồi đo tuần kiểm tra 1 lần."""
+    end = max(o.created_at for o in shop.orders) + timedelta(days=1)
+    test_cutoff = end - timedelta(days=REC_HOLDOUT_DAYS)
+    validation_cutoff = test_cutoff - timedelta(days=REC_HOLDOUT_DAYS)
+    vectors = ItemVectors(shop.items)
+    bands = ranker.age_bands(ages)
+    grid = formula_grid()
+
+    _progress(f"Tuần kiểm định {validation_cutoff:%d/%m}: dựng mô hình")
+    model = ranker.model_at(vectors, shop.items, shop.orders, validation_cutoff, bands)
+    cases = by_time(
+        ranker.sample(
+            ranker.cases_at(shop.orders, validation_cutoff, test_cutoff, ages),
+            min(max_cases, FORMULA_GRID_CASES),
+            SEED,
+        )
+    )
+    lines = [
+        "# Chọn lại trọng số công thức (5.2) trên dữ liệu mua hàng thật H&M",
+        "",
+        summary(shop, ages, per_mille),
+        "",
+        (
+            "Trọng số mặc định của công thức (5.2) chọn trên dữ liệu mô phỏng (riêng w_t chọn trên "
+            "H&M theo NDCG@10). Ở đây thử lại 4 trọng số có tác dụng trên H&M, chọn theo tỷ lệ trúng "
+            "trên **tuần kiểm định**, rồi đo **tuần kiểm tra đúng 1 lần** với bộ đã chọn. Không chỉnh "
+            "gì sau khi xem tuần kiểm tra."
+        ),
+        "",
+        f"## Tuần kiểm định {validation_cutoff:%d/%m}–{test_cutoff - timedelta(days=1):%d/%m/%Y}",
+        "",
+    ]
+    _progress(f"Thử {len(grid)} bộ trọng số trên {len(cases)} khách")
+    hits = grid_hits(model, cases, grid)
+    best, table = grid_table(grid, hits, rounds)
+    lines += table
+    header = " | ".join(FORMULA_GRID)
+
+    _progress(f"Tuần kiểm tra {test_cutoff:%d/%m}: dựng mô hình")
+    model = ranker.model_at(vectors, shop.items, shop.orders, test_cutoff, bands)
+    cases = by_time(
+        ranker.sample(ranker.cases_at(shop.orders, test_cutoff, end, ages), max_cases, SEED)
+    )
+    popular = recent_popular(shop.orders, test_cutoff, REC_HOLDOUT_DAYS)
+
+    def recent(case: Case) -> list[int]:
+        return [p for p in popular if p not in case.signals.purchased][:K]
+
+    methods: dict[str, Callable[[Case], list[int]]] = {
+        TUNED_FORMULA: lambda case: _ids(model, case, best, None),
+        FORMULA: lambda case: _ids(model, case, DEFAULT_WEIGHTS, None),
+        RECENT_POPULAR: recent,
+    }
+    lines += [
+        "",
+        f"## Tuần kiểm tra {test_cutoff:%d/%m}–{end - timedelta(days=1):%d/%m/%Y} (kết quả, đo 1 lần)",
+        "",
+        (
+            f"Cùng {_decimal(len(cases), 0)} khách như đánh giá chính (ket-qua-toan-bo.md); K = {K}. "
+            f"Bộ chọn: {header} = {_weights_label(best)}."
+        ),
+        "",
+        *compare(cases, methods, rounds, len(shop.items)),
+    ]
+    return "\n".join(lines)
+
+
 # ---- tính cả mua lại (--repurchase) ----
 
 
@@ -809,7 +997,7 @@ def run_repurchase(
         "# Đánh giá trên dữ liệu H&M, tính cả sản phẩm mua lại",
         "",
         (
-            "Số phụ, khác cách đo chính (ket-qua.md, chỉ sản phẩm mới): ở đây trúng = ít nhất 1 "
+            "Khác cách đo ở ket-qua.md (chỉ sản phẩm mới): ở đây trúng = ít nhất 1 "
             f"trong {K} sản phẩm gợi ý được mua trong {REC_HOLDOUT_DAYS} ngày sau mốc, KỂ CẢ món "
             "khách đã mua trước đó (như cách chấm của cuộc thi H&M). Khách đánh giá: khách có "
             "lịch sử mua và mua bất kỳ món nào trong tuần. Mô hình xếp hạng học y như website "
@@ -1255,6 +1443,12 @@ def main(argv: list[str] | None = None) -> int:
         f"nhỏ, chỉ tuần kiểm định), ghi {DATA_SIZE_RESULT}",
     )
     parser.add_argument(
+        "--formula-grid",
+        action="store_true",
+        help="chỉ chọn lại trọng số công thức (5.2) trên tuần kiểm định rồi đo tuần kiểm tra 1 lần, "
+        f"ghi {FORMULA_GRID_RESULT}",
+    )
+    parser.add_argument(
         "--repurchase",
         action="store_true",
         help="chỉ đo gợi ý tính cả sản phẩm mua lại (như cách chấm của cuộc thi), ghi "
@@ -1275,10 +1469,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--sample phải từ 1 đến 1000 (phần nghìn khách)")
     if min(rounds, stability_rounds, max_cases) < 1:
         parser.error("--rounds, --stability-rounds và --max-cases phải từ 1 trở lên")
-    if (args.data_size or args.repurchase) and scope is not ALL_PRODUCTS:
-        parser.error("--data-size và --repurchase chỉ dùng với mọi sản phẩm")
-    if args.data_size and args.repurchase:
-        parser.error("chọn 1 trong --data-size và --repurchase")
+    if (args.data_size or args.repurchase or args.formula_grid) and scope is not ALL_PRODUCTS:
+        parser.error("--data-size, --repurchase và --formula-grid chỉ dùng với mọi sản phẩm")
+    if sum((args.data_size, args.repurchase, args.formula_grid)) > 1:
+        parser.error("chọn 1 trong --data-size, --repurchase và --formula-grid")
     try:
         _progress("Đọc articles.csv")
         with open_csv(RAW_DIR, "articles") as rows:
@@ -1299,12 +1493,16 @@ def main(argv: list[str] | None = None) -> int:
             report = evaluate_data_size(shop, ages, sample, rounds)
         elif args.repurchase:
             report = run_repurchase(shop, ages, sample, rounds, max_cases)
+        elif args.formula_grid:
+            report = run_formula_grid(shop, ages, sample, rounds, max_cases)
         else:
             report = run(shop, ages, sample, rounds, stability_rounds, max_cases, scope)
     if args.data_size:
         result_name = DATA_SIZE_RESULT
     elif args.repurchase:
         result_name = REPURCHASE_RESULT
+    elif args.formula_grid:
+        result_name = FORMULA_GRID_RESULT
     else:
         result_name = scope.result_name
     result_file = RESULT_DIR / result_name

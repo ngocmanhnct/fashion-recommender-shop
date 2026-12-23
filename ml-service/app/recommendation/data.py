@@ -42,6 +42,8 @@ class SurveyProfile:
     """MALE / FEMALE: chỉ gợi ý đồ của giới tính này và đồ dùng chung; None = không lọc."""
     keywords: str | None = None
     """Từ khóa gu và dịp sử dụng đã chọn, cách nhau bằng dấu cách."""
+    answered_at: datetime | None = None
+    """Lần làm (hoặc làm lại) khảo sát gần nhất; None thì không tính độ mới của khảo sát."""
 
 
 @dataclass
@@ -322,7 +324,7 @@ def load_survey(conn: Connection, account_id: int) -> SurveyProfile | None:
     """Sở thích của lần làm khảo sát gần nhất; None nếu chưa làm hoặc đã bỏ qua."""
     result = conn.execute(
         text(
-            "SELECT style, min_rating, gender, keywords FROM survey_result "
+            "SELECT style, min_rating, gender, keywords, updated_at FROM survey_result "
             "WHERE account_id = :id AND status = 'COMPLETED'"
         ),
         {"id": account_id},
@@ -339,7 +341,7 @@ def load_survey(conn: Connection, account_id: int) -> SurveyProfile | None:
     if not rows:
         return None
     _, brand_id, price_min, price_max = rows[0]
-    style, min_rating, gender, keywords = result
+    style, min_rating, gender, keywords, answered_at = result
     return SurveyProfile(
         category_ids=tuple(int(r[0]) for r in rows),
         brand_id=None if brand_id is None else int(brand_id),
@@ -349,6 +351,7 @@ def load_survey(conn: Connection, account_id: int) -> SurveyProfile | None:
         min_rating=None if min_rating is None else float(min_rating),
         gender=gender,
         keywords=keywords,
+        answered_at=answered_at,
     )
 
 

@@ -1,0 +1,1 @@
+Counter({'ok': 400, 'chọn loại quần áo cụ thể': 23})

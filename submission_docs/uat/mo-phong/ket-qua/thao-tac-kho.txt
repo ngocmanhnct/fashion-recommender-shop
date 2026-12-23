@@ -1,0 +1,10 @@
+ĐẠT  ô số lượng không có ô nhập số
+ĐẠT  tải lại vẫn chạy Câu 1//Hôm nay bạn ghé shop để…/Tìm đồ nam cho bản
+ĐẠT  1 đơn sau bấm đúp 
+ĐẠT  quay lại giữ từ khóa ao khoac nu
+ĐẠT  token hỏng thì về đăng nhập http://localhost:3000/login
+ĐẠT  món được lưu luôn sau đăng nhập 
+ĐẠT  báo giỏ trống Giỏ hàng của bạn đang trống.
+ĐẠT  quay lại không đặt lại được QUẦN ÁO · GIÀY · TÚI · PHỤ KIỆN//Đồ hợp với bạn, tìm thấy nh
+ĐẠT  đăng ký xong về lại thanh toán http://localhost:3000/checkout
+ĐẠT  giỏ còn nguyên 

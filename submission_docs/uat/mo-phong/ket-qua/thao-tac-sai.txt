@@ -1,0 +1,73 @@
+ĐẠT  tìm từ khóa toàn ký tự lạ → 200 0
+ĐẠT  tìm từ khóa rất dài → 400 "Từ khóa tối đa 100 ký tự"
+ĐẠT  tìm từ khóa emoji → 200 0
+ĐẠT  tìm khoảng trắng → 200 4212
+ĐẠT  trang âm → 400 "Số trang phải từ 0 đến 10000"
+ĐẠT  trang chữ → 400 "Giá trị của tham số page không hợp lệ"
+ĐẠT  size 0 → 400 "Số sản phẩm mỗi trang phải từ 1 đến 48"
+ĐẠT  size 1000 → 400 "Số sản phẩm mỗi trang phải từ 1 đến 48"
+ĐẠT  sort lạ → 400 "Giá trị của tham số sort không hợp lệ"
+ĐẠT  giá ngược → 400 "Giá thấp nhất không được lớn hơn giá cao nhất"
+ĐẠT  sp không có → 404 "Không tìm thấy sản phẩm"
+ĐẠT  sp chữ → 400 "Giá trị của tham số id không hợp lệ"
+ĐẠT  email trùng khác hoa thường → 409 "Email đã được sử dụng cho một tài khoản khác"
+ĐẠT  email có dấu cách → 400 {"email":"Email không đúng định dạng"}
+ĐẠT  tên trống → 400 {"fullName":"Họ và tên không được để trống"}
+ĐẠT  body hỏng → 400 "Dữ liệu gửi lên sai định dạng, hãy kiểm tra lại các ô đã nhập"
+ĐẠT  đăng nhập hoa thường → 200 
+ĐẠT  token hỏng → 401 ""
+ĐẠT  khách vào admin → 403 ""
+ĐẠT  ngày sinh tương lai → 400 {"birthdate":"Ngày sinh phải trước ngày hôm nay"}
+LỆCH ngày sinh 1800 → 200 mong 400 
+ĐẠT  tên HTML → 200 
+ĐẠT  thêm 0 → 400 {"quantity":"Số lượng phải từ 1 trở lên"}
+ĐẠT  thêm -1 → 400 {"quantity":"Số lượng phải từ 1 trở lên"}
+ĐẠT  thêm 1.5 → 400 "Dữ liệu gửi lên sai định dạng, hãy kiểm tra lại các ô đã nhập"
+ĐẠT  thêm 1000 → 400 {"quantity":"Số lượng tối đa 99"}
+ĐẠT  biến thể lạ → 404 "Không tìm thấy phân loại sản phẩm"
+ĐẠT  đặt khi giỏ trống → 404 "Không tìm thấy địa chỉ giao hàng"
+ĐẠT  sđt sai → 400 {"phone":"Số điện thoại gồm 10 hoặc 11 chữ số và bắt đầu bằng 0"}
+ĐẠT  địa chỉ đúng → 201 
+ĐẠT  sửa địa chỉ người khác → 404 "Không tìm thấy địa chỉ"
+ĐẠT  xóa địa chỉ người khác → 404 "Không tìm thấy địa chỉ"
+ĐẠT  địa chỉ thứ 11 → 409 "Sổ địa chỉ tối đa 10 địa chỉ, hãy xóa bớt trước khi thêm"
+preview keys items,notices,subtotal,shippingFee,discount,total,voucherCode,voucherError,onlinePaymentAvailable
+5 lần bấm: 201:65 | 200:65 | 200:65 | 200:65 | 200:65
+ĐẠT  bấm 5 lần 1 đơn: 1
+ĐẠT  kho giảm 2: 2
+ĐẠT  xem đơn người khác → 404 "Không tìm thấy đơn hàng"
+ĐẠT  hủy đơn người khác → 404 "Không tìm thấy đơn hàng"
+hủy 3 lần: 200,200,200
+ĐẠT  kho hoàn đúng: 27
+ĐẠT  ONLINE chưa cấu hình → 400 "Cửa hàng chưa bật thanh toán online qua VNPay"
+ĐẠT  tổng lệch → 409 "Giá sản phẩm vừa thay đổi, tổng thanh toán mới là 165.000đ. Hãy xem lại đơn hàng."
+ĐẠT  mã sai → 409 "Mã giảm giá không đúng. Hãy bỏ mã hoặc nhập mã khác."
+ĐẠT  địa chỉ người khác → 404 "Không tìm thấy địa chỉ giao hàng"
+đặt kho=1 200 {"id":9171,"option1Value":null,"option2Value":null,"price":135000,"stock":1,"skuCode":"HM914026002"}
+4 người tranh 1 món: 409 Không đặt được đơn hàng: Clear Glasses Yann đã hết hàng. Hãy xem lại giỏ hàng. | 409 Không đặt được đơn hàng: Clear Glasses Yann đã hết hàng. Hãy xem lại giỏ hàng. | 409 Không đặt được đơn hàng: Clear Glasses Yann đã hết hàng. Hãy xem lại giỏ hàng. | 201 
+ĐẠT  đúng 1 người mua được: 1
+ĐẠT  kho còn: 0
+ĐẠT  đánh giá trước khi nhận → 409 "Chỉ đánh giá được sản phẩm thuộc đơn hàng đã giao cho bạn"
+ĐẠT  nhảy cóc trạng thái → 409 "Chỉ chuyển được sang trạng thái kế tiếp hoặc hủy đơn"
+ĐẠT  admin → PROCESSING → 200 
+ĐẠT  admin → SHIPPING → 200 
+ĐẠT  admin → DELIVERED → 200 
+ĐẠT  hủy đơn đã giao → 409 "Đơn đã giao xong, không hủy được nữa"
+ĐẠT  khách hủy đơn đã giao → 409 "Đơn hàng đã rời kho nên không thể tự hủy qua hệ thống. Hãy liên hệ cửa hàng nếu cần hỗ trợ."
+ĐẠT  đánh giá 6 sao → 400 {"rating":"Số sao từ 1 đến 5"}
+ĐẠT  đánh giá 0 sao → 400 {"rating":"Số sao từ 1 đến 5"}
+ĐẠT  đánh giá 5 sao → 200 
+mẫu voucher {"id":4,"code":"T5967160","discountType":"PERCENT","discountValue":10,"minOrderAmount":null,"maxDiscountAmount":null,"validFrom":"2026-12-01T00:00:00","validUntil":"2026-12-31T23:59:59","usageLimitTotal":null,"usageLimitPerAccount":null,"usedCount":0,"remaining":null,"active":true,"recipientsOnly":false,"status":"ACTIVE","createdAt":"2026-12-23T04:46:07"}
+ĐẠT  danh mục trùng bỏ dấu → 409 "Tên danh mục đã tồn tại"
+ĐẠT  danh mục trống → 400 {"name":"Tên không được để trống"}
+ĐẠT  xóa danh mục còn hàng → 409 "Danh mục còn sản phẩm, không xóa được"
+ĐẠT  sp giá âm → 400 {"variants[0].price":"Giá phải lớn hơn 0"}
+ĐẠT  sp tồn âm → 400 {"variants[0].stock":"Tồn kho không được âm"}
+ĐẠT  sp không biến thể → 400 {"variants":"Sản phẩm phải có ít nhất 1 biến thể"}
+ĐẠT  tạo sp → 201 
+ĐẠT  xóa sp → 204 
+ĐẠT  xem sp đã xóa → 404 "Không tìm thấy sản phẩm"
+ĐẠT  dashboard ngày ngược → 400 "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc"
+ĐẠT  dashboard → 200 
+ĐẠT  nhóm lạ → 404 "Không tìm thấy nhóm khách hàng"
+65/66

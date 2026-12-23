@@ -1,14 +1,19 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import FormField from '../components/FormField';
 import { requestPasswordReset } from '../services/authApi';
 import { getErrorMessage, getFieldErrors } from '../services/errorMessage';
+import { rememberReturnPath, returnState } from '../services/returnPath';
 
 /**
  * Trang /forgot-password (chức năng 21, BR-47): nhập email để nhận liên kết đặt lại mật khẩu. Câu
  * báo sau khi gửi giống nhau dù email có tài khoản hay không, để không dò được email đã đăng ký.
  */
 function ForgotPasswordPage() {
+  const location = useLocation();
+  // Trang đang muốn vào trước khi phải đăng nhập (vd /checkout): giữ khi quay lại đăng nhập, và nhớ
+  // cho tab mở từ liên kết trong email.
+  const loginState = returnState(location.state?.from);
   const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState(null);
   const [error, setError] = useState('');
@@ -22,6 +27,7 @@ function ForgotPasswordPage() {
     setSubmitting(true);
     try {
       await requestPasswordReset(email.trim());
+      rememberReturnPath(location.state?.from);
       setSentTo(email.trim());
     } catch (err) {
       setError(getErrorMessage(err, 'Không gửi được yêu cầu'));
@@ -53,7 +59,9 @@ function ForgotPasswordPage() {
           Gửi lại
         </button>
         <p className="muted">
-          <Link to="/login">Quay lại đăng nhập</Link>
+          <Link to="/login" state={loginState}>
+            Quay lại đăng nhập
+          </Link>
         </p>
       </div>
     );
@@ -78,7 +86,10 @@ function ForgotPasswordPage() {
         </button>
       </form>
       <p className="muted">
-        Nhớ ra mật khẩu? <Link to="/login">Đăng nhập</Link>
+        Nhớ ra mật khẩu?{' '}
+        <Link to="/login" state={loginState}>
+          Đăng nhập
+        </Link>
       </p>
     </div>
   );

@@ -7,6 +7,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -47,6 +48,13 @@ public class GlobalExceptionHandler {
   public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
     return ProblemDetail.forStatusAndDetail(
         HttpStatus.BAD_REQUEST, "Giá trị của tham số %s không hợp lệ".formatted(ex.getName()));
+  }
+
+  /** Thân yêu cầu không đọc được: JSON hỏng, sai kiểu (chữ vào ô số), giá trị ngoài danh sách. */
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  public ProblemDetail handleUnreadableBody(HttpMessageNotReadableException ex) {
+    return ProblemDetail.forStatusAndDetail(
+        HttpStatus.BAD_REQUEST, "Dữ liệu gửi lên sai định dạng, hãy kiểm tra lại các ô đã nhập");
   }
 
   /** Không tìm thấy dữ liệu được yêu cầu: 404. */

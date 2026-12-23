@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router';
 import FormField from '../components/FormField';
 import { useAuth } from '../hooks/useAuth';
 import { getErrorMessage, getFieldErrors } from '../services/errorMessage';
+import { landingPath, returnState } from '../services/returnPath';
 
 function LoginPage() {
   const { user, login } = useAuth();
@@ -14,10 +15,9 @@ function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   // Đăng nhập xong (hoặc đã đăng nhập từ trước) thì chuyển trang ngay tại đây: về trang đang muốn
-  // vào trước khi bị đưa tới /login, không có thì admin vào /admin, khách về trang chủ.
+  // vào trước khi bị đưa tới /login nếu hợp vai trò, không thì admin vào /admin, khách về trang chủ.
   if (user) {
-    const defaultPage = user.role === 'ADMIN' ? '/admin' : '/';
-    return <Navigate to={location.state?.from || defaultPage} replace />;
+    return <Navigate to={landingPath(user, location.state?.from)} replace />;
   }
 
   const handleSubmit = async (event) => {
@@ -64,7 +64,9 @@ function LoginPage() {
           />
         </FormField>
         <p className="auth-forgot">
-          <Link to="/forgot-password">Quên mật khẩu?</Link>
+          <Link to="/forgot-password" state={returnState(location.state?.from)}>
+            Quên mật khẩu?
+          </Link>
         </p>
         {error && <p className="alert alert-error">{error}</p>}
         <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
@@ -73,7 +75,7 @@ function LoginPage() {
       </form>
       <p className="muted">
         Chưa có tài khoản?{' '}
-        <Link to="/register" state={location.state}>
+        <Link to="/register" state={returnState(location.state?.from)}>
           Đăng ký
         </Link>
       </p>

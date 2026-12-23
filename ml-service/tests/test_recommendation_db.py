@@ -175,6 +175,7 @@ def test_load_signals_reads_each_kind_of_interaction(rec_db):
     assert signals.now == NOW
     assert signals.survey.category_ids == (SHOES, SOCKS)
     assert signals.survey.brand_id == 10 and signals.survey.style == "BRAND"
+    assert signals.survey.answered_at is not None
 
 
 def test_load_signals_only_for_customers(rec_db):

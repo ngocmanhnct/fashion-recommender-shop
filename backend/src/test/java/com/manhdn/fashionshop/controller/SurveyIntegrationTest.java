@@ -2,6 +2,7 @@ package com.manhdn.fashionshop.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.oneOf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -93,7 +94,7 @@ class SurveyIntegrationTest {
         .perform(get("/api/survey"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.startQuestionCode").value("Q1"))
-        .andExpect(jsonPath("$.questions.length()").value(18))
+        .andExpect(jsonPath("$.questions.length()").value(24))
         .andExpect(jsonPath("$.questions[0].code").value("Q1"))
         .andExpect(jsonPath("$.questions[0].options[0].code").value("SELF_MALE"))
         .andExpect(jsonPath("$.questions[0].options[0].nextQuestionCode").value("N1"))
@@ -112,7 +113,39 @@ class SurveyIntegrationTest {
         .andExpect(jsonPath("$.questions[12].options[0].nextQuestionCode").value("AM"))
         .andExpect(jsonPath("$.questions[14].options[0].nextQuestionCode").value("Q2"))
         .andExpect(jsonPath("$.questions[1].options[5].code").value("PARTY"))
-        .andExpect(jsonPath("$.questions[1].options[5].nextQuestionCode").value("Q3"));
+        .andExpect(jsonPath("$.questions[1].options[5].nextQuestionCode").value("Q3"))
+        // Câu chi tiết theo loại đồ (V17): quần áo → loại quần áo → dáng mặc; giày, túi một câu.
+        .andExpect(jsonPath("$.questions[12].options[0].detailQuestionCode").value("SM"))
+        .andExpect(
+            jsonPath("$.questions[12].options[?(@.code == 'CLOTHES')].detailQuestionCode")
+                .value("NC"))
+        .andExpect(jsonPath("$.questions[18].code").value("NC"))
+        .andExpect(jsonPath("$.questions[18].options[0].nextQuestionCode").value("CF"))
+        .andExpect(jsonPath("$.questions[23].code").value("BS"));
+  }
+
+  @Test
+  void brandStyleIsOfferedOnlyWhenTheShopHasTwoBrands() throws Exception {
+    long brandsNow =
+        count(
+            "SELECT COUNT(DISTINCT brand_id) FROM product"
+                + " WHERE deleted_at IS NULL AND brand_id IS NOT NULL");
+    if (brandsNow < 2) {
+      mockMvc
+          .perform(get("/api/survey"))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.questions[2].code").value("Q3"))
+          .andExpect(jsonPath("$.questions[2].options.length()").value(3))
+          .andExpect(jsonPath("$.questions[2].options[?(@.code == 'BRAND')]").doesNotExist());
+    }
+    product(bags, brand(), 300_000L);
+    product(bags, brand(), 300_000L);
+    mockMvc
+        .perform(get("/api/survey"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.questions[2].options.length()").value(4))
+        .andExpect(jsonPath("$.questions[2].options[1].code").value("BRAND"))
+        .andExpect(jsonPath("$.questions[2].options[1].nextQuestionCode").value("B1"));
   }
 
   @Test
@@ -127,6 +160,8 @@ class SurveyIntegrationTest {
             "SELF_FEMALE",
             "F1",
             "BACKPACK",
+            "BS",
+            "ANY",
             "AF",
             "SPORTY",
             "Q2",
@@ -167,6 +202,10 @@ class SurveyIntegrationTest {
             "SNEAKER",
             "F1+",
             "BAG",
+            "SM",
+            "ANY",
+            "BS",
+            "ANY",
             "AF",
             "ELEGANT",
             "Q2",
@@ -234,6 +273,10 @@ class SurveyIntegrationTest {
             "SELF_FEMALE",
             "F1",
             "CLOTHES",
+            "FC",
+            "ANY",
+            "CF",
+            "ANY",
             "AF",
             "ANY",
             "Q2",
@@ -251,6 +294,110 @@ class SurveyIntegrationTest {
         // Đồ ngủ không hợp dịp đi làm; áo nam không bao giờ vào khảo sát của khách nữ.
         .andExpect(jsonPath("$.profile.categories[?(@.id == " + nightwear + ")]").isEmpty())
         .andExpect(jsonPath("$.profile.categories[?(@.id == " + menShirts + ")]").isEmpty());
+  }
+
+  @Test
+  void clothesDetailKeepsOnlyChosenKindsAndAddsFitKeywords() throws Exception {
+    long dresses = category("Váy đầm nữ");
+    long shirts = category("Áo sơ mi nữ");
+    long skirts = category("Chân váy nữ");
+    long trousers = category("Quần dài nữ");
+    String answers =
+        path(
+            "Q1",
+            "SELF_FEMALE",
+            "F1",
+            "CLOTHES",
+            "FC",
+            "DRESS",
+            "FC+",
+            "SHIRT",
+            "CF",
+            "SLIM",
+            "AF",
+            "ANY",
+            "Q2",
+            "WORK",
+            "Q3",
+            "TREND",
+            "P1",
+            "OVER_1M");
+
+    mockMvc
+        .perform(evaluate(answers))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.profile.categories[?(@.id == " + dresses + ")]").exists())
+        .andExpect(jsonPath("$.profile.categories[?(@.id == " + shirts + ")]").exists())
+        // Chân váy, quần dài hợp dịp đi làm nhưng khách không chọn ở câu loại quần áo.
+        .andExpect(jsonPath("$.profile.categories[?(@.id == " + skirts + ")]").isEmpty())
+        .andExpect(jsonPath("$.profile.categories[?(@.id == " + trousers + ")]").isEmpty());
+
+    long account = account();
+    perform(account, put("/api/survey/me"), "{\"answers\":" + answers + "}")
+        .andExpect(status().isOk());
+    assertThat(
+            count(
+                "SELECT COUNT(*) FROM survey_result WHERE account_id = ? AND keywords LIKE '%slim%'",
+                account))
+        .isEqualTo(1);
+  }
+
+  @Test
+  void chosenClothingKindIsKeptEvenWhenFewFitTheBudget() throws Exception {
+    // Không áo thun nào trên 1 triệu còn áo khoác thì có: khách đã chọn áo thun nên vẫn gợi ý áo
+    // thun, không đổi sang áo khoác.
+    long shirts = category("Áo thun nữ");
+    long jackets = category("Áo khoác nữ");
+    for (int i = 0; i < 8; i++) {
+      product(shirts, null, 200_000L);
+      product(jackets, null, 1_500_000L);
+    }
+    String answers =
+        path(
+            "Q1",
+            "SELF_FEMALE",
+            "F1",
+            "CLOTHES",
+            "FC",
+            "TSHIRT",
+            "CF",
+            "ANY",
+            "AF",
+            "ANY",
+            "Q2",
+            "OUTING",
+            "Q3",
+            "TREND",
+            "P1",
+            "OVER_1M");
+
+    mockMvc
+        .perform(evaluate(answers))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.profile.categories.length()").value(1))
+        .andExpect(jsonPath("$.profile.categories[0].id").value(shirts))
+        .andExpect(jsonPath("$.products.length()").value(8))
+        .andExpect(jsonPath("$.products[*].product.categoryName", everyItem(is("Áo thun nữ"))));
+  }
+
+  @Test
+  void detailQuestionIsRequiredBeforeTheNextQuestion() throws Exception {
+    String skipped =
+        path(
+            "Q1",
+            "SELF_MALE",
+            "N1",
+            "BAG",
+            "AM",
+            "ANY",
+            "Q2",
+            "WORK",
+            "Q3",
+            "TREND",
+            "P1",
+            "OVER_1M");
+
+    mockMvc.perform(evaluate(skipped)).andExpect(status().isBadRequest());
   }
 
   @Test

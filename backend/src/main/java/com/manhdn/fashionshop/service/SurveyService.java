@@ -52,7 +52,9 @@ import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -61,6 +63,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -103,6 +106,9 @@ public class SurveyService {
 
   /** Số thương hiệu tối đa hiện ở câu chọn thương hiệu. */
   public static final int BRAND_CHOICE_LIMIT = 15;
+
+  /** Số thương hiệu tối thiểu để khảo sát hỏi phong cách "theo thương hiệu" (BR-41). */
+  static final int MIN_BRANDS_FOR_BRAND_STYLE = 2;
 
   static final String STATUS_NONE = "NONE";
   static final String REASON_PRICE = "Giá tốt trong tầm giá bạn chọn";
@@ -170,15 +176,19 @@ public class SurveyService {
   }
 
   /**
-   * Toàn bộ cây câu hỏi để client hiển thị và rẽ nhánh.
+   * Toàn bộ cây câu hỏi để client hiển thị và rẽ nhánh. Cửa hàng có dưới {@link
+   * #MIN_BRANDS_FOR_BRAND_STYLE} thương hiệu thì ẩn đáp án "Thương hiệu" (phong cách theo thương
+   * hiệu), vì không còn thương hiệu nào để chọn hay so sánh; câu trả lời cũ đi qua nhánh này vẫn
+   * hợp lệ.
    *
    * @return câu hỏi đầu tiên và mọi câu hỏi kèm đáp án
    */
   @Transactional(readOnly = true)
   public SurveyResponse getSurvey() {
     Tree tree = loadTree();
+    boolean brandStyle = brandRepository.countWithProducts() >= MIN_BRANDS_FOR_BRAND_STYLE;
     List<SurveyQuestionResponse> questions =
-        tree.byId.values().stream().map(q -> toResponse(q, tree)).toList();
+        tree.byId.values().stream().map(q -> toResponse(q, tree, brandStyle)).toList();
     return new SurveyResponse(START_QUESTION, questions);
   }
 
@@ -353,10 +363,16 @@ public class SurveyService {
         walk.keywords.isEmpty() ? null : String.join(" ", walk.keywords));
   }
 
-  /** Đi cây câu hỏi từ câu đầu tiên theo các câu trả lời, gộp thông tin của từng đáp án. */
+  /**
+   * Đi cây câu hỏi từ câu đầu tiên theo các câu trả lời, gộp thông tin của từng đáp án. Đáp án có
+   * câu chi tiết (V17) thì các câu chi tiết của những đáp án đã chọn được hỏi ngay sau câu hiện
+   * tại, theo thứ tự chọn, mỗi câu tối đa 1 lần, rồi mới tới câu tiếp theo.
+   */
   private Walk walk(Tree tree, List<SurveyAnswer> answers) {
     Walk walk = new Walk();
     SurveyQuestion current = tree.byCode.get(START_QUESTION);
+    Deque<Long> pending = new ArrayDeque<>();
+    Set<Long> seen = new HashSet<>();
     for (SurveyAnswer answer : answers) {
       if (current == null) {
         throw new InvalidRequestException("Khảo sát đã kết thúc nhưng vẫn còn câu trả lời");
@@ -365,11 +381,31 @@ public class SurveyService {
         throw new InvalidRequestException(
             "Câu trả lời không đúng thứ tự, cần trả lời câu " + current.getCode());
       }
+      seen.add(current.getId());
       Long nextId =
           current.getAnswerType() == SurveyAnswerType.BRAND
               ? applyBrand(current, answer, walk)
-              : applyOptions(current, answer, walk);
-      current = nextId == null ? null : tree.byId.get(nextId);
+              : applyOptions(current, answer, walk, tree.isDetail(current));
+      List<Long> upcoming = new ArrayList<>();
+      if (current.getAnswerType() != SurveyAnswerType.BRAND) {
+        for (SurveyOption option : chosenOptions(current, answer)) {
+          Long detail = option.getDetailQuestionId();
+          if (detail != null
+              && !seen.contains(detail)
+              && !pending.contains(detail)
+              && !upcoming.contains(detail)) {
+            upcoming.add(detail);
+          }
+        }
+      }
+      if (nextId != null) {
+        upcoming.add(nextId);
+      }
+      for (int i = upcoming.size() - 1; i >= 0; i--) {
+        pending.addFirst(upcoming.get(i));
+      }
+      Long currentId = pending.pollFirst();
+      current = currentId == null ? null : tree.byId.get(currentId);
     }
     walk.next = current;
     return walk;
@@ -390,7 +426,8 @@ public class SurveyService {
     return question.getNextQuestionId();
   }
 
-  private Long applyOptions(SurveyQuestion question, SurveyAnswer answer, Walk walk) {
+  private Long applyOptions(
+      SurveyQuestion question, SurveyAnswer answer, Walk walk, boolean detail) {
     List<String> codes = answer.chosenCodes();
     int max = question.getAnswerType() == SurveyAnswerType.SINGLE ? 1 : question.getMaxChoices();
     if (codes.isEmpty() || codes.size() > max) {
@@ -424,9 +461,17 @@ public class SurveyService {
       }
     }
     if (question.getCategoryMode() == SurveyCategoryMode.NARROW) {
-      walk.narrow(chosenCategories);
+      walk.narrow(chosenCategories, detail);
     }
     return nextId;
+  }
+
+  /** Các đáp án đã chọn của câu (đã kiểm hợp lệ ở {@link #applyOptions}), theo thứ tự chọn. */
+  private static List<SurveyOption> chosenOptions(SurveyQuestion question, SurveyAnswer answer) {
+    Map<String, SurveyOption> options =
+        question.getOptions().stream()
+            .collect(Collectors.toMap(SurveyOption::getCode, Function.identity()));
+    return answer.chosenCodes().stream().map(options::get).toList();
   }
 
   /** Danh mục của các nhóm loại đồ và dịp đã chọn, bỏ danh mục của giới tính còn lại. */
@@ -442,7 +487,9 @@ public class SurveyService {
    * Danh mục của hồ sơ khảo sát. Nhóm loại đồ đã thu hẹp theo dịp mà còn ít hơn {@link
    * #RECOMMENDATION_LIMIT} sản phẩm đang bán, còn hàng, trong tầm giá thì dùng lại cả nhóm loại đồ
    * (nếu cả nhóm có nhiều sản phẩm như vậy hơn), để gợi ý không phải lấp bằng món khác loại. Ví dụ
-   * phụ kiện cho dịp đi làm chỉ còn danh mục "Gọng kính" với 2 sản phẩm.
+   * phụ kiện cho dịp đi làm chỉ còn danh mục "Gọng kính" với 2 sản phẩm. Loại quần áo khách chọn ở
+   * câu chi tiết thì không nới ra loại khác: chọn áo thun trên 1 triệu vẫn gợi ý áo thun, xếp món
+   * trong tầm giá lên trước.
    */
   private List<Category> profileCategories(Walk walk, long priceMin, Long priceMax) {
     Set<String> names = new LinkedHashSet<>();
@@ -668,10 +715,17 @@ public class SurveyService {
     }
   }
 
-  private static SurveyQuestionResponse toResponse(SurveyQuestion q, Tree tree) {
+  private static SurveyQuestionResponse toResponse(
+      SurveyQuestion q, Tree tree, boolean brandStyle) {
     List<SurveyOptionResponse> options =
         q.getOptions().stream()
-            .map(o -> new SurveyOptionResponse(o.getCode(), o.getLabel(), tree.codeOf(o)))
+            .filter(o -> brandStyle || o.getStyle() != ShoppingStyle.BRAND)
+            .map(o ->
+                new SurveyOptionResponse(
+                    o.getCode(),
+                    o.getLabel(),
+                    tree.codeOf(o),
+                    tree.codeOf(o.getDetailQuestionId())))
             .toList();
     return new SurveyQuestionResponse(
         q.getCode(),
@@ -687,12 +741,22 @@ public class SurveyService {
   private static final class Tree {
     private final Map<Long, SurveyQuestion> byId = new LinkedHashMap<>();
     private final Map<String, SurveyQuestion> byCode = new HashMap<>();
+    private final Set<Long> detailIds = new HashSet<>();
 
     Tree(List<SurveyQuestion> questions) {
       for (SurveyQuestion q : questions) {
         byId.put(q.getId(), q);
         byCode.put(q.getCode(), q);
+        q.getOptions().stream()
+            .map(SurveyOption::getDetailQuestionId)
+            .filter(Objects::nonNull)
+            .forEach(detailIds::add);
       }
+    }
+
+    /** Câu chi tiết của một loại đồ (V17), chỉ hỏi khi khách đã chọn loại đồ đó. */
+    boolean isDetail(SurveyQuestion question) {
+      return detailIds.contains(question.getId());
     }
 
     String codeOf(SurveyOption option) {
@@ -714,7 +778,10 @@ public class SurveyService {
     /** Các nhóm danh mục: mỗi loại đồ đã chọn 1 nhóm, hoặc 1 nhóm theo dịp nếu chưa chọn loại. */
     private final List<Set<String>> groups = new ArrayList<>();
 
-    /** Các nhóm như lúc khách chọn loại đồ, trước khi thu hẹp theo dịp; cùng thứ tự với groups. */
+    /**
+     * Các nhóm như lúc khách chọn loại đồ và loại chi tiết, trước khi thu hẹp theo dịp; cùng thứ tự
+     * với groups.
+     */
     private final List<Set<String>> wholeGroups = new ArrayList<>();
 
     private final Set<String> keywords = new LinkedHashSet<>();
@@ -766,17 +833,23 @@ public class SurveyService {
      * Thu hẹp theo các danh mục của dịp đã chọn (câu NARROW): mỗi nhóm chỉ giữ danh mục hợp dịp,
      * nhóm không còn danh mục hợp dịp và hợp giới tính thì giữ nguyên, để loại đồ khách đã chọn
      * không bị mất. Chưa có nhóm nào (khách chưa chọn loại đồ) thì các danh mục này là 1 nhóm mới.
+     *
+     * @param names danh mục của các đáp án đã chọn
+     * @param detail câu chi tiết của loại đồ: khách nói rõ loại cần tìm, nên nhóm gốc cũng thu hẹp
      */
-    void narrow(Set<String> names) {
+    void narrow(Set<String> names, boolean detail) {
       if (groups.isEmpty()) {
         addGroup(names);
         return;
       }
-      for (Set<String> group : groups) {
-        Set<String> kept = new LinkedHashSet<>(group);
+      for (int i = 0; i < groups.size(); i++) {
+        Set<String> kept = new LinkedHashSet<>(groups.get(i));
         kept.retainAll(names);
         if (kept.stream().anyMatch(this::fitsGender)) {
-          group.retainAll(kept);
+          groups.get(i).retainAll(kept);
+          if (detail) {
+            wholeGroups.get(i).retainAll(kept);
+          }
         }
       }
     }

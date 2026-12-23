@@ -6,17 +6,10 @@ import { useAuth } from '../hooks/useAuth';
 import { useSurveyState } from '../hooks/useSurveyState';
 import { getErrorMessage } from '../services/errorMessage';
 import * as surveyApi from '../services/surveyApi';
+import { NO_BRAND, nextQuestionCode, selectionOf } from '../services/surveyFlow';
 import { readLocalSurvey, writeLocalSurvey } from '../services/surveyStorage';
 
-const NO_BRAND = 'NO_BRAND';
 const ANY_OPTION = 'ANY';
-
-/** Câu tiếp theo sau khi chọn: câu chọn thương hiệu đi theo câu hỏi, còn lại theo đáp án đầu. */
-function nextCodeOf(question, selected) {
-  if (question.answerType === 'BRAND') return question.nextQuestionCode;
-  const first = question.options.find((option) => option.code === selected[0]);
-  return first?.nextQuestionCode ?? null;
-}
 
 /** Số câu nhiều nhất còn phải trả lời tính từ câu code (kể cả câu đó), để vẽ thanh tiến độ. */
 function remainingDepth(byCode, code, seen = new Set()) {
@@ -25,8 +18,11 @@ function remainingDepth(byCode, code, seen = new Set()) {
   seen.add(code);
   const nextCodes = [question.nextQuestionCode, ...question.options.map((o) => o.nextQuestionCode)];
   const depths = nextCodes.filter(Boolean).map((next) => remainingDepth(byCode, next, seen));
+  // Câu chi tiết hỏi thêm trước câu tiếp theo: cộng câu chi tiết dài nhất của câu này.
+  const details = question.options.map((o) => o.detailQuestionCode).filter(Boolean);
+  const detailDepth = Math.max(0, ...details.map((d) => remainingDepth(byCode, d, seen)));
   seen.delete(code);
-  return 1 + Math.max(0, ...depths);
+  return 1 + detailDepth + Math.max(0, ...depths);
 }
 
 function toAnswer(question, selected) {
@@ -35,11 +31,6 @@ function toAnswer(question, selected) {
   }
   const brandId = selected[0] === NO_BRAND ? null : Number(selected[0]);
   return { questionCode: question.code, brandId };
-}
-
-function selectionOf(answer) {
-  if (answer.optionCodes) return answer.optionCodes;
-  return [answer.brandId == null ? NO_BRAND : String(answer.brandId)];
 }
 
 /**
@@ -119,7 +110,7 @@ function SurveyRunner({ survey }) {
 
   async function next() {
     const nextAnswers = [...answers, toAnswer(question, selected)];
-    const nextCode = nextCodeOf(question, selected);
+    const nextCode = nextQuestionCode(byCode, survey.startQuestionCode, nextAnswers);
     if (nextCode) {
       setAnswers(nextAnswers);
       setCurrentCode(nextCode);

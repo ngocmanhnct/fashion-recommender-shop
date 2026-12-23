@@ -15,8 +15,8 @@ Chạy lại ngày 17/12/2026 trên nhánh `main` tại commit `d24d944` (merge 
 | Định dạng ml-service | Ruff format | Đạt, 55 file | `ruff_format_report.txt` |
 | Quét secret | gitleaks 8.30.1, toàn bộ lịch sử `main` | 0 secret bị lộ (196 commit được quét) | `gitleaks_report.json`, `gitleaks_log.txt` |
 | Độ phủ backend | JaCoCo, 225 test JUnit | 93,1% dòng (3.949/4.243), 83,6% nhánh | `coverage_backend_jacoco.csv` |
-| Độ phủ ml-service | pytest-cov, 229 test | 98,1% dòng (3.818/3.890), 93,0% nhánh | `coverage_ml_service.xml` |
-| Độ phủ frontend | Vitest (v8), 413 test | 86,8% dòng (1.992/2.294), 82,4% nhánh | `coverage_frontend_summary.json` |
+| Độ phủ ml-service | pytest-cov, 229 test | 98,1% dòng (3.818/3.890), 92,8% nhánh | `coverage_ml_service.xml` |
+| Độ phủ frontend | Vitest (v8), 413 test | 86,8% dòng (1.992/2.294), 82,5% nhánh | `coverage_frontend_summary.json` |
 
 Ngưỡng của Khoa: linter 0 lỗi, gitleaks 0 secret, độ phủ từ 70%. Cả ba service đều đạt. SonarQube Cloud (cổng chất lượng "Sonar way") phân tích mỗi PR vào `main`; ảnh chụp kết quả do sinh viên tự lấy vì trang sonarcloud.io cần đăng nhập.
 

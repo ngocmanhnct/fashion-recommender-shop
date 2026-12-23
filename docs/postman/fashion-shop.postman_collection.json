@@ -827,7 +827,7 @@
                 "survey"
               ]
             },
-            "description": "Toàn bộ cây câu hỏi khảo sát lần đầu (US-23): startQuestionCode và questions. Mỗi đáp án có nextQuestionCode (null = câu cuối); câu chọn thương hiệu (answerType BRAND) đi tiếp theo nextQuestionCode của câu hỏi. Câu MULTIPLE đi theo đáp án chọn đầu tiên.",
+            "description": "Toàn bộ cây câu hỏi khảo sát lần đầu (US-23): startQuestionCode và questions. Mỗi đáp án có nextQuestionCode (null = câu cuối) và detailQuestionCode (câu chi tiết theo loại đồ, V17: hỏi ngay sau câu hiện tại, theo thứ tự chọn, mỗi câu tối đa 1 lần, rồi mới tới câu tiếp theo; null = không có); cửa hàng có dưới 2 thương hiệu có sản phẩm thì câu Q3 không có đáp án BRAND; câu chọn thương hiệu (answerType BRAND) đi tiếp theo nextQuestionCode của câu hỏi. Câu MULTIPLE đi theo đáp án chọn đầu tiên.",
             "auth": {
               "type": "noauth"
             }
@@ -3689,7 +3689,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Công thức (1.4): cosine với vector khảo sát + điểm bán chạy + điểm theo phong cách (style: SAVER, BRAND, QUALITY, TREND hoặc null). categoryIds là mã danh mục thật trong CSDL (xem '2. Công khai > Danh sách danh mục'). priceMax < priceMin thì 422. Backend gọi API này ở /api/survey/evaluate."
+            "description": "Công thức (2.4): cosine với vector khảo sát + điểm bán chạy + điểm theo phong cách (style: SAVER, BRAND, QUALITY, TREND hoặc null). categoryIds là mã danh mục thật trong CSDL (xem '2. Công khai > Danh sách danh mục'). priceMax < priceMin thì 422. Backend gọi API này ở /api/survey/evaluate."
           },
           "event": [
             {

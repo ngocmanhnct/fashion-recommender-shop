@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import WishlistButton from '../../src/components/WishlistButton';
+import { rememberWish } from '../../src/services/pendingWish';
 import { addToWishlist, getWishlistIds, removeFromWishlist } from '../../src/services/wishlistApi';
 import { authValue, renderWithContext, users } from '../renderWithContext';
 
@@ -16,6 +17,7 @@ function renderButton(user = users.CUSTOMER) {
 
 describe('WishlistButton', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     getWishlistIds.mockResolvedValue([1]);
     addToWishlist.mockResolvedValue([1, 3]);
     removeFromWishlist.mockResolvedValue([1]);
@@ -63,6 +65,34 @@ describe('WishlistButton', () => {
     await userEvent.click(screen.getByRole('button', { name: /Yêu thích/ }));
     expect(getWishlistIds).not.toHaveBeenCalled();
     expect(screen.getByTestId('location')).toHaveTextContent('/login {"from":"/products/3"}');
+  });
+
+  it('món đã bấm trước khi đăng nhập được lưu ngay khi quay lại, chỉ 1 lần', async () => {
+    rememberWish(3);
+    const { unmount } = renderButton();
+    expect(await screen.findByRole('button', { name: /Đã yêu thích/ })).toBeInTheDocument();
+    expect(addToWishlist).toHaveBeenCalledExactlyOnceWith(3);
+    unmount();
+    renderButton();
+    await screen.findByRole('button', { name: /Yêu thích/ });
+    expect(addToWishlist).toHaveBeenCalledTimes(1);
+  });
+
+  it('quay lại trang mà chưa đăng nhập, hoặc mở sản phẩm khác, thì bỏ lần bấm trước', async () => {
+    rememberWish(3);
+    renderButton(null).unmount();
+    renderButton().unmount();
+    rememberWish(9);
+    renderButton();
+    await waitFor(() => expect(screen.getByRole('button')).toBeEnabled());
+    expect(addToWishlist).not.toHaveBeenCalled();
+  });
+
+  it('lưu món đã bấm bị lỗi thì báo dưới nút', async () => {
+    rememberWish(3);
+    addToWishlist.mockRejectedValue({ response: { data: { detail: 'Danh sách đã đủ 100' } } });
+    renderButton();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Danh sách đã đủ 100');
   });
 
   it('quản trị viên không thấy nút', () => {

@@ -1,15 +1,15 @@
-"""Vector đặc trưng của sản phẩm (lọc theo nội dung, mục 1.1.2 của báo cáo).
+"""Vector đặc trưng của sản phẩm (lọc theo nội dung, mục 2.2 của báo cáo).
 
 Mỗi sản phẩm là 1 vector gồm 4 khối, mỗi khối chuẩn hóa độ dài về 1 rồi nhân với căn bậc hai trọng
 số của khối, nên tích vô hướng của 2 vector xấp xỉ trung bình có trọng số độ tương đồng cosine của
 từng khối:
-- chữ: TF-IDF trên tên và mô tả (công thức (1.1)), từ đơn và cặp 2 từ liền nhau (tiếng Việt viết
+- chữ: TF-IDF trên tên và mô tả (công thức (2.1)), từ đơn và cặp 2 từ liền nhau (tiếng Việt viết
   tách âm tiết, "thể thao" là 2 âm tiết);
 - danh mục: one-hot;
 - thương hiệu: one-hot (sản phẩm không có thương hiệu thì khối này bằng 0);
 - tầm giá: 5 khoảng giá chia theo ngũ phân vị của giá thấp nhất, khoảng bên cạnh được 0,5 để hai
   sản phẩm giá gần nhau vẫn giống nhau một phần.
-Cả vector được chuẩn hóa độ dài về 1, nên độ tương đồng cosine (công thức (1.2)) là tích vô hướng.
+Cả vector được chuẩn hóa độ dài về 1, nên độ tương đồng cosine (công thức (2.2)) là tích vô hướng.
 """
 
 import math
