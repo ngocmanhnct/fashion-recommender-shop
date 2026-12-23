@@ -1,5 +1,7 @@
+import type { QueryFilter } from 'mongoose';
 import { nextId } from '../../core/db/counters.js';
 import type { Role } from '../../core/auth/jwt.js';
+import { accentInsensitivePattern, escapeRegex } from '../../core/text/normalize.js';
 import { type Account, AccountModel, type Gender } from './account.model.js';
 import { type PasswordResetToken, PasswordResetTokenModel } from './password-reset-token.model.js';
 
@@ -21,6 +23,37 @@ export const accountRepository = {
     return AccountModel.find({ _id: { $in: ids } })
       .lean<Account[]>()
       .exec();
+  },
+
+  countCustomers(): Promise<number> {
+    return AccountModel.countDocuments({ role: 'CUSTOMER' }).exec();
+  },
+
+  /** Khách hàng, mới đăng ký trước; keyword khớp một phần họ tên (bỏ dấu) hoặc email. */
+  async searchCustomers(
+    keyword: string,
+    ids: { $in: number[] } | { $nin: number[] } | null,
+    skip: number,
+    limit: number
+  ): Promise<{ rows: Account[]; total: number }> {
+    const filter: QueryFilter<Account> = { role: 'CUSTOMER' };
+    if (ids) filter._id = ids;
+    if (keyword) {
+      filter.$or = [
+        { email: { $regex: escapeRegex(keyword), $options: 'i' } },
+        { fullName: { $regex: accentInsensitivePattern(keyword), $options: 'i' } },
+      ];
+    }
+    const [rows, total] = await Promise.all([
+      AccountModel.find(filter)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean<Account[]>()
+        .exec(),
+      AccountModel.countDocuments(filter).exec(),
+    ]);
+    return { rows, total };
   },
 
   /** Tạo tài khoản; email trùng thì MongoServerError 11000. */

@@ -29,6 +29,36 @@ export const orderQueries = {
     return OrderModel.countDocuments({ accountId, voucherId, status: { $ne: 'CANCELLED' } }).exec();
   },
 
+  /** Số đơn đã đặt (mọi trạng thái) của từng tài khoản; tài khoản chưa có đơn thì không có mục. */
+  async countByAccounts(accountIds: number[]): Promise<Map<number, number>> {
+    const rows = await OrderModel.aggregate<{ _id: number; n: number }>([
+      { $match: { accountId: { $in: accountIds } } },
+      { $group: { _id: '$accountId', n: { $sum: 1 } } },
+    ]).exec();
+    return new Map(rows.map((r) => [r._id, r.n]));
+  },
+
+  /** Số đơn đã đặt, số đơn Đã giao và tổng tiền các đơn Đã giao của một tài khoản (US-18). */
+  async totalsForAccount(accountId: number) {
+    const delivered = { $eq: ['$status', 'DELIVERED'] };
+    const [row] = await OrderModel.aggregate<{
+      orders: number;
+      delivered: number;
+      deliveredAmount: number;
+    }>([
+      { $match: { accountId } },
+      {
+        $group: {
+          _id: null,
+          orders: { $sum: 1 },
+          delivered: { $sum: { $cond: [delivered, 1, 0] } },
+          deliveredAmount: { $sum: { $cond: [delivered, '$totalAmount', 0] } },
+        },
+      },
+    ]).exec();
+    return row ?? { orders: 0, delivered: 0, deliveredAmount: 0 };
+  },
+
   /** Biến thể có nằm trong đơn nào không. */
   async variantOrdered(variantId: number): Promise<boolean> {
     return (await OrderModel.exists({ 'items.variantId': variantId })) !== null;

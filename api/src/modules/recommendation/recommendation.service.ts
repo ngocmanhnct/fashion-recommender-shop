@@ -104,6 +104,57 @@ async function hasEnoughBehaviour(accountId: number): Promise<boolean> {
   return (await activityRepository.countDistinctViewedSince(accountId, since)) >= VIEW_THRESHOLD;
 }
 
+/** Lượt hiện, lượt bấm gợi ý của một cặp vị trí, nguồn. */
+export interface RecommendationEventCount {
+  placement: string | null;
+  source: string | null;
+  shown: number;
+  clicked: number;
+}
+
+/** Đếm lượt hiện, lượt bấm gợi ý trong [from, to) theo vị trí và nguồn. */
+export function countRecommendationEvents(
+  from: Date,
+  to: Date
+): Promise<RecommendationEventCount[]> {
+  const count = (type: string) => ({ $sum: { $cond: [{ $eq: ['$eventType', type] }, 1, 0] } });
+  return ProductEventLogModel.aggregate<RecommendationEventCount>([
+    {
+      $match: {
+        eventType: { $in: ['RECOMMENDATION_SHOWN', 'RECOMMENDATION_CLICKED'] },
+        createdAt: { $gte: from, $lt: to },
+      },
+    },
+    {
+      $group: {
+        _id: { placement: '$placement', source: '$source' },
+        shown: count('RECOMMENDATION_SHOWN'),
+        clicked: count('RECOMMENDATION_CLICKED'),
+      },
+    },
+    {
+      $project: {
+        _id: 0,
+        placement: '$_id.placement',
+        source: '$_id.source',
+        shown: 1,
+        clicked: 1,
+      },
+    },
+  ]).exec();
+}
+
+/** Một dòng tỷ lệ bấm (%), làm tròn 2 chữ số; chưa có lượt hiện thì ctr null. */
+export function ctrRow(
+  placement: string | null,
+  source: string | null,
+  shown: number,
+  clicked: number
+) {
+  const ctr = shown === 0 ? null : Math.round((clicked * 10000) / shown) / 100;
+  return { placement, source, shown, clicked, ctr };
+}
+
 /** Gợi ý trang chủ (US-12, BR-19–BR-22) và thống kê lượt hiện, lượt bấm. */
 export const recommendationService = {
   async forAccount(accountId: number) {
@@ -171,50 +222,20 @@ export const recommendationService = {
     if (start > end) {
       throw new InvalidRequestError('Ngày bắt đầu phải trước hoặc bằng ngày kết thúc');
     }
-    const counts = await ProductEventLogModel.aggregate<{
-      _id: { placement: string | null; source: string | null; eventType: string };
-      n: number;
-    }>([
-      {
-        $match: {
-          eventType: { $in: ['RECOMMENDATION_SHOWN', 'RECOMMENDATION_CLICKED'] },
-          createdAt: { $gte: startOfVnDay(start), $lt: startOfVnDay(addDays(end, 1)) },
-        },
-      },
-      {
-        $group: {
-          _id: { placement: '$placement', source: '$source', eventType: '$eventType' },
-          n: { $sum: 1 },
-        },
-      },
-    ]);
-    const groups = new Map<
-      string,
-      { placement: string | null; source: string | null; v: number[] }
-    >();
-    const total = [0, 0];
-    for (const c of counts) {
-      const column = c._id.eventType === 'RECOMMENDATION_SHOWN' ? 0 : 1;
-      const key = `${c._id.placement}\u0000${c._id.source}`;
-      const group = groups.get(key) ?? {
-        placement: c._id.placement,
-        source: c._id.source,
-        v: [0, 0],
-      };
-      group.v[column] += c.n;
-      groups.set(key, group);
-      total[column] += c.n;
-    }
-    const row = (placement: string | null, source: string | null, [shown, clicked]: number[]) => ({
-      placement,
-      source,
-      shown,
-      clicked,
-      ctr: shown === 0 ? null : Math.round((clicked * 10000) / shown) / 100,
-    });
-    const rows = [...groups.entries()]
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([, g]) => row(g.placement, g.source, g.v));
-    return { from: start, to: end, total: row(null, null, total), rows };
+    const counts = await countRecommendationEvents(
+      startOfVnDay(start),
+      startOfVnDay(addDays(end, 1))
+    );
+    const sortKey = (c: RecommendationEventCount) => `${c.placement}\u0000${c.source}`;
+    const rows = counts
+      .sort((a, b) => (sortKey(a) < sortKey(b) ? -1 : 1))
+      .map((c) => ctrRow(c.placement, c.source, c.shown, c.clicked));
+    const total = ctrRow(
+      null,
+      null,
+      counts.reduce((sum, c) => sum + c.shown, 0),
+      counts.reduce((sum, c) => sum + c.clicked, 0)
+    );
+    return { from: start, to: end, total, rows };
   },
 };

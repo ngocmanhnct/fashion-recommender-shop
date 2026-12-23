@@ -81,10 +81,11 @@ export function enumParam<T extends string>(
 export function dateParam(req: Request, name: string): string | null {
   const raw = req.query[name];
   if (raw === undefined || raw === '') return null;
-  const valid =
-    typeof raw === 'string' &&
-    /^\d{4}-\d{2}-\d{2}$/.test(raw) &&
-    new Date(`${raw}T00:00:00Z`).toISOString().slice(0, 10) === raw;
-  if (!valid) throw new AppError(400, `Giá trị của tham số ${name} không hợp lệ`);
-  return raw;
+  const valid = () => {
+    if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return false;
+    const date = new Date(`${raw}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === raw;
+  };
+  if (!valid()) throw new AppError(400, `Giá trị của tham số ${name} không hợp lệ`);
+  return raw as string;
 }

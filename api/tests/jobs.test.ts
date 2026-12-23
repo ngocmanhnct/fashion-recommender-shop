@@ -1,8 +1,14 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { env } from '../src/config/env.js';
 import { JOBS, startJobs } from '../src/jobs.js';
 
+// Việc nào test không theo dõi riêng cũng không được chạy thật.
+beforeEach(() => {
+  for (const job of JOBS) vi.spyOn(job, 'run').mockResolvedValue(0);
+});
+
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
   env.SCHEDULING_ENABLED = true;
 });
@@ -10,14 +16,16 @@ afterEach(() => {
 describe('việc định kỳ', () => {
   it('chạy sau mỗi chu kỳ, lần sau chỉ bắt đầu khi lần trước xong; lỗi không làm dừng', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const [expiry, refund] = JOBS;
+    const [expiry, refund, campaign] = JOBS;
     const expiryRun = vi.spyOn(expiry, 'run').mockRejectedValue(new Error('lỗi giả lập'));
     const refundRun = vi.spyOn(refund, 'run').mockResolvedValue(0);
+    const campaignRun = vi.spyOn(campaign, 'run');
     env.SCHEDULING_ENABLED = true;
     const stop = startJobs();
 
     await vi.advanceTimersByTimeAsync(60_000);
     expect(refundRun).toHaveBeenCalledTimes(1);
+    expect(campaignRun).toHaveBeenCalledTimes(1);
     expect(expiryRun).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(4 * 60_000);
     expect(refundRun).toHaveBeenCalledTimes(5);

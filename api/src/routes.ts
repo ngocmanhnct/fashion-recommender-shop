@@ -9,6 +9,8 @@ import {
   productRouter,
   taxonomyRouter,
 } from './modules/catalog/catalog.routes.js';
+import { customerAdminRouter } from './modules/customer/customer.routes.js';
+import { dashboardAdminRouter } from './modules/dashboard/dashboard.routes.js';
 import { orderAdminRouter, orderRouter } from './modules/order/order.routes.js';
 import { paymentRouter } from './modules/payment/payment.routes.js';
 import {
@@ -16,6 +18,7 @@ import {
   recommendationRouter,
 } from './modules/recommendation/recommendation.routes.js';
 import { productReviewRouter, reviewRouter } from './modules/review/review.routes.js';
+import { campaignAdminRouter, segmentAdminRouter } from './modules/segment/segment.routes.js';
 import { surveyRouter } from './modules/survey/survey.routes.js';
 import { voucherAdminRouter, voucherRouter } from './modules/voucher/voucher.routes.js';
 import { wishlistRouter } from './modules/wishlist/wishlist.routes.js';
@@ -48,5 +51,9 @@ export function adminRouters(): [string, Router][] {
     ['/orders', orderAdminRouter],
     ['/vouchers', voucherAdminRouter],
     ['/recommendations', recommendationAdminRouter],
+    ['/customers', customerAdminRouter],
+    ['/segments', segmentAdminRouter],
+    ['/campaigns', campaignAdminRouter],
+    ['/dashboard', dashboardAdminRouter],
   ];
 }

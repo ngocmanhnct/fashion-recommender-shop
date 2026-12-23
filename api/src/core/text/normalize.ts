@@ -28,6 +28,29 @@ export function searchText(...parts: (string | null | undefined)[]): string {
     .trim();
 }
 
+const DIACRITIC_CLASSES: Record<string, string> = Object.fromEntries(
+  Object.entries({
+    a: 'àáảãạăằắẳẵặâầấẩẫậ',
+    d: 'đ',
+    e: 'èéẻẽẹêềếểễệ',
+    i: 'ìíỉĩị',
+    o: 'òóỏõọôồốổỗộơờớởỡợ',
+    u: 'ùúủũụưừứửữự',
+    y: 'ỳýỷỹỵ',
+  }).map(([base, marked]) => [
+    base,
+    `[${base}${base.toUpperCase()}${marked}${marked.toUpperCase()}]`,
+  ])
+);
+
+/**
+ * Mẫu RegExp khớp từ khóa ở bất kỳ đâu trong chữ NFC, không phân biệt dấu (dùng với $options 'i'),
+ * cho trường không có bản bỏ dấu lưu sẵn.
+ */
+export function accentInsensitivePattern(keyword: string): string {
+  return [...fold(keyword)].map((c) => DIACRITIC_CLASSES[c] ?? escapeRegex(c)).join('');
+}
+
 /** Thoát ký tự đặc biệt để đưa vào RegExp. */
 export function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

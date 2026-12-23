@@ -130,6 +130,11 @@ orderSchema.index({ idempotencyKey: 1 }, { unique: true });
 orderSchema.index({ accountId: 1, createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ paymentTxnRef: 1 }, { sparse: true });
+orderSchema.index(
+  { voucherId: 1 },
+  { partialFilterExpression: { voucherId: { $type: 'number' } } }
+);
+orderSchema.index({ createdAt: 1 });
 orderSchema.index({ 'refund.status': 1 });
 orderSchema.index({ 'items.productId': 1 });
 

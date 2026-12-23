@@ -16,7 +16,8 @@ const TREE_FILE = join(dirname(fileURLToPath(import.meta.url)), '../../../seed/s
  * collection survey_question còn trống.
  */
 export async function seedSurveyTree(): Promise<void> {
-  if ((await SurveyQuestionModel.estimatedDocumentCount()) > 0) return;
+  // exists chứ không estimatedDocumentCount: MongoDB cấm lệnh count trong giao dịch (lưu khảo sát).
+  if ((await SurveyQuestionModel.exists({})) !== null) return;
   const tree = JSON.parse(await readFile(TREE_FILE, 'utf8')) as TreeFile;
   const docs = tree.questions.map((q) => {
     const { id, ...rest } = q;

@@ -1,6 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import mongoose from 'mongoose';
 
+// Mọi thao tác Mongoose chạy trong connection.transaction() tự dùng session của giao dịch
+// (AsyncLocalStorage), không phải truyền session qua từng repository. Đặt ở đây chứ không ở
+// mongo.ts: test tự kết nối, không nạp mongo.ts, nên trước đây withTransaction không quay lui.
+mongoose.set('transactionAsyncLocalStorage', true);
+
 type Hook = () => Promise<void> | void;
 
 interface TxContext {
