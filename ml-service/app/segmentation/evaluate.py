@@ -1,4 +1,4 @@
-"""Huấn luyện phân nhóm trên dữ liệu trong CSDL và in kết quả để đưa vào báo cáo.
+"""Huấn luyện phân nhóm trên dữ liệu trong CSDL và in kết quả.
 
 In ra: bảng inertia (Elbow) và Silhouette theo K, K đã chọn, từng nhóm với tâm và số liệu trung
 bình. Với khách mô phỏng (@mophong.test), so nhóm tìm được với kiểu khách thật lúc sinh dữ liệu

@@ -248,7 +248,7 @@ Lệnh dùng hằng ngày (trong `ml-service/`): `uv run ruff format .` (tự s�
 
 ### 3.4 Docstring
 
-Bắt buộc cho mọi package (`__init__.py`), cho hàm endpoint (gắn `@app.get`, `@app.post`...) và hàm public của 2 module ML — là "hợp đồng" người đọc/hội đồng hiểu được mà không cần đọc hết code. Không bắt buộc cho hàm test và hàm nội bộ ngắn đã tự mô tả qua tên.
+Bắt buộc cho mọi package (`__init__.py`), cho hàm endpoint (gắn `@app.get`, `@app.post`...) và hàm public của 2 module ML — là "hợp đồng" người đọc hiểu được mà không cần đọc hết code. Không bắt buộc cho hàm test và hàm nội bộ ngắn đã tự mô tả qua tên.
 
 ### 3.5 Quản lý thư viện — uv
 
@@ -299,4 +299,4 @@ SonarQube Cloud (trước gọi là SonarCloud) dùng gói Free, nên cổng ch�
 
 Bước **test** chạy thêm `uv run pytest` cho `ml-service` — Python không có bước biên dịch, nên cài đúng thư viện theo `uv.lock` rồi chạy test qua được cũng chính là bằng chứng app khởi động được.
 
-Khuyến nghị thêm (tùy chọn, không bắt buộc Tuần 4): cài **Husky + lint-staged** để tự chạy `prettier --write`/`ruff format` ngay lúc `git commit`, tránh việc CI đỏ chỉ vì quên format — chi phí cài đặt thấp (1 lần), lợi ích giữ pipeline xanh liên tục (đúng mục tiêu đã ghi ở `ke-hoach-15-tuan.md` Tuần 6: *"Giữ pipeline CI xanh liên tục"*).
+Khuyến nghị thêm (tùy chọn, không bắt buộc Tuần 4): cài **Husky + lint-staged** để tự chạy `prettier --write`/`ruff format` ngay lúc `git commit`, tránh việc CI đỏ chỉ vì quên format — chi phí cài đặt thấp (1 lần), lợi ích giữ pipeline xanh liên tục.

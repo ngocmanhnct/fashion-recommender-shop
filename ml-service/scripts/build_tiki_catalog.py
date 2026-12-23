@@ -12,7 +12,7 @@ phẩm phải có từ khóa của danh mục và không có từ bị loại (l
 trong "Kính mát nữ", giày đi mưa trong "Giày búp bê"); bỏ hàng combo và sản phẩm gần trùng tên
 với sản phẩm đã chọn; trong mỗi danh mục lấy các sản phẩm bán nhiều nhất trên Tiki.
 
-Phần sinh thêm (ghi rõ trong báo cáo): giày dép có tầng phân loại "Kích cỡ" (nam 39-43, nữ
+Phần sinh thêm: giày dép có tầng phân loại "Kích cỡ" (nam 39-43, nữ
 35-39); sản phẩm có mô tả liệt kê từ 2 màu trở lên (vd "Màu sắc: Đen, Kem") có thêm tầng "Màu sắc"
 đứng trước (giày: màu × cỡ), vì bộ Tiki không có màu theo biến thể, chỉ có chữ trong mô tả (xem
 colors_of); sản phẩm khác không có phân loại; tồn kho 0-40 sinh giả ngẫu nhiên nhưng cố định theo

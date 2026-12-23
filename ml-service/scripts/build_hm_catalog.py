@@ -3,7 +3,7 @@
 Vì sao: mô hình gợi ý và phân nhóm được đánh giá trên hành vi mua thật của H&M
 (scripts/eval_hm.py), nên từ 04/12/2026 website bán đúng các sản phẩm H&M đó thay cho bộ mẫu Tiki,
 để số đo ngoại tuyến và hàng trên website cùng một nguồn. Mạnh chọn đưa tập con nhỏ này lên repo
-và máy chủ dùng thử, chỉ để học tập, chấm tiểu luận (luật cuộc thi: 7A phi thương mại, 7B không
+và máy chủ dùng thử, chỉ để học tập, chấm đồ án (luật cuộc thi: 7A phi thương mại, 7B không
 chia sẻ lại; xem data/hm/README.md). Tệp ghi riêng ở api/seed/hm-catalog.json
 nên muốn gỡ thì xóa tệp đó và đổi app.catalog-seed.location về tiki-catalog.json (vẫn giữ).
 
@@ -54,7 +54,7 @@ IMAGE_DIR = REPO_ROOT / "frontend" / "public" / "anh-hm"
 IMAGE_URL_PREFIX = "/anh-hm/"
 SOURCE = (
     "H&M Personalized Fashion Recommendations (Kaggle, H&M Group 2022). Luật cuộc thi: chỉ dùng "
-    "phi thương mại cho học thuật, giáo dục (7A). Tập con nhỏ chỉ dùng để học tập, chấm tiểu luận; "
+    "phi thương mại cho học thuật, giáo dục (7A). Tập con nhỏ chỉ dùng để học tập, chấm đồ án; "
     "tên, mô tả, màu, lượt mua lấy từ dữ liệu; giá quy đổi tương đối, cỡ giày và tồn kho sinh thêm."
 )
 BRAND = "H&M"

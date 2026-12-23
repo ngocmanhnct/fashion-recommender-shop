@@ -121,7 +121,7 @@ Website bán hàng thời trang tích hợp Machine Learning (gợi ý mua hàng
 - Tín hiệu hành vi đầu vào phân cấp trọng số theo **loại hành vi**: đã mua (5) \> đã thêm giỏ hàng (3) \> yêu thích (2) \> chỉ xem (1), lấy từ các bảng đơn hàng, giỏ hàng, yêu thích và nhật ký xem ở Mục 3; không đo thời gian xem (dwell time) vì cần cơ chế tracking phức tạp và dễ nhiễu. Tương tác càng gần đây càng nặng: trọng số nhân thêm (1 + 3 · 0,5^(tuổi tính bằng ngày)). Các số này nằm ở `INTERACTION_WEIGHTS`, `RECENT_BOOST`, `RECENT_HALF_LIFE_DAYS` trong `ml-service/app/recommendation/model.py` **\[Giả định\]**. Vector khảo sát có trọng số 0,5 (`SURVEY_WEIGHT`); khách vừa làm hoặc làm lại khảo sát được cộng thêm tổng trọng số hành vi × 0,5^(số ngày từ lần làm khảo sát / 7) (`SURVEY_FRESH_SHARE`, `SURVEY_FRESH_HALF_LIFE_DAYS`, bổ sung 21/12/2026), nên khảo sát vừa làm lại nặng ngang toàn bộ hành vi rồi nhẹ dần về 0,5
 - Điểm của mỗi sản phẩm = 0,7 · độ giống hồ sơ sở thích (lọc theo nội dung) + 0,2 · hay mua cùng + 0,1 · bán chạy mọi thời điểm + 1 · đang bán chạy + 0,15 · điểm hợp khảo sát; mỗi sản phẩm cùng danh mục đã được chọn trước đó trừ 0,05 để danh sách đa dạng (`model.Weights`). "Đang bán chạy" (`trending.py`, thêm 06/11/2026) cộng lượt bán 30 ngày trước lúc gợi ý, lượt bán càng cũ càng nhẹ (bán rã 7 ngày), và thu nhỏ khi sản phẩm bán chạy nhất chưa tới 20 lượt để cửa hàng ít đơn không bị lượt bán lẻ chi phối. Trọng số w_t = 1 và chu kỳ 7 ngày chọn trên tuần kiểm định của dữ liệu mua hàng thật H&M, các trọng số khác chọn trên dữ liệu mô phỏng; kết quả kiểm chứng ở `data/hm/` và Mục 6 (K1)
 
-**US-23: Khảo sát sở thích lần đầu cho người dùng mới** *(bổ sung 07/10/2026 theo yêu cầu của GVHD; cài đặt 22/10/2026; hỏi kỹ hơn từ 04/11/2026; câu chi tiết theo loại đồ từ 21/12/2026)* Là khách mới chưa có lịch sử mua hay xem, tôi muốn trả lời vài câu hỏi ngắn về nhu cầu, để thấy ngay gợi ý hợp với mình thay vì chỉ thấy sản phẩm bán chạy. Tiêu chí chấp nhận:
+**US-23: Khảo sát sở thích lần đầu cho người dùng mới** *(bổ sung 07/10/2026 theo yêu cầu của giảng viên; cài đặt 22/10/2026; hỏi kỹ hơn từ 04/11/2026; câu chi tiết theo loại đồ từ 21/12/2026)* Là khách mới chưa có lịch sử mua hay xem, tôi muốn trả lời vài câu hỏi ngắn về nhu cầu, để thấy ngay gợi ý hợp với mình thay vì chỉ thấy sản phẩm bán chạy. Tiêu chí chấp nhận:
 
 - Trang chủ mời khách chưa có dữ liệu làm khảo sát (trang `/survey`); khách bỏ qua được, hệ thống ghi trạng thái SKIPPED và không hỏi lại
 - Câu hỏi rẽ nhánh theo câu trả lời trước (mua cho bản thân hay tìm quà, đồ nam hay đồ nữ, loại sản phẩm và câu chi tiết của từng loại đã chọn, dịp sử dụng, thương hiệu, khoảng giá, kiểu người mua); đáp án "Thương hiệu" chỉ hiện khi cửa hàng có từ 2 thương hiệu có sản phẩm; cây câu hỏi lưu trong CSDL, backend kiểm tra đúng thứ tự câu, số đáp án và thương hiệu được đề nghị
@@ -234,7 +234,7 @@ Cài đặt (31/10/2026): trang quản trị "Mã giảm giá" (nhóm Bán hàng
 
 ---
 
-**Tổng cộng: 22 user story gốc, 100% có acceptance criteria. Bổ sung sau: US-23 (khảo sát lần đầu, tiêu chí chấp nhận ở Epic 6), US-24 (tặng mã theo nhóm khách hàng: tặng ngay và tự tặng cho khách mới vào nhóm), US-25 (hồ sơ nhóm khách hàng), US-26 (trang tổng quan của Quản trị viên); trang hiệu quả gợi ý là phần mở rộng của US-13, hồ sơ cá nhân, đổi mật khẩu và quên mật khẩu là phần mở rộng của US-04, US-05. Số US và BR khớp luận văn (Phụ lục B) và bản cam kết.**
+**Tổng cộng: 22 user story gốc, 100% có acceptance criteria. Bổ sung sau: US-23 (khảo sát lần đầu, tiêu chí chấp nhận ở Epic 6), US-24 (tặng mã theo nhóm khách hàng: tặng ngay và tự tặng cho khách mới vào nhóm), US-25 (hồ sơ nhóm khách hàng), US-26 (trang tổng quan của Quản trị viên); trang hiệu quả gợi ý là phần mở rộng của US-13, hồ sơ cá nhân, đổi mật khẩu và quên mật khẩu là phần mở rộng của US-04, US-05.**
 
 ## 2\. Business rules
 
@@ -245,7 +245,7 @@ Các rule dưới đây rút ra trực tiếp từ acceptance criteria ở Mục
 - **BR-01**: Email là định danh duy nhất của tài khoản. Tính duy nhất đảm bảo bằng **chỉ mục duy nhất (unique index) ở cấp cơ sở dữ liệu**, không chỉ kiểm tra "email đã tồn tại chưa" ở tầng ứng dụng rồi mới ghi — vì hai yêu cầu đăng ký cùng email gần như đồng thời vẫn có thể cùng đọc thấy "chưa tồn tại" và cùng lọt qua nếu chỉ kiểm tra ở tầng ứng dụng. *(US-04)*  
 - **BR-02**: Mật khẩu tối thiểu 8 ký tự, gồm ít nhất 1 chữ cái và 1 chữ số. *(US-04 — chuẩn tối thiểu phổ biến)*  
 - **BR-03**: Giới tính và ngày sinh/độ tuổi là trường tùy chọn, không bắt buộc khi đăng ký. *(US-04)*  
-- **BR-04**: Hệ thống có đúng 2 vai trò: **Khách hàng** (customer) và **Quản trị viên** (admin). Không có vai trò trung gian (vd nhân viên bán hàng) trong phạm vi tiểu luận này. *(US-16, US-17)* Tài khoản admin **không bao giờ** được tạo qua US-04 (đăng ký công khai) — API đăng ký công khai chỉ được phép tạo tài khoản vai trò Khách hàng, không được nhận trường "vai trò"/"role" từ phía client dưới bất kỳ hình thức nào. Tài khoản admin tạo qua cơ chế riêng, không public (vd seed trực tiếp vào CSDL, hoặc một admin gốc tạo thêm admin khác qua trang quản trị nội bộ) — tránh lỗi leo thang đặc quyền (privilege escalation qua mass assignment) nếu API đăng ký tin tưởng một trường "role" gửi từ client.
+- **BR-04**: Hệ thống có đúng 2 vai trò: **Khách hàng** (customer) và **Quản trị viên** (admin). Không có vai trò trung gian (vd nhân viên bán hàng) trong phạm vi đồ án này. *(US-16, US-17)* Tài khoản admin **không bao giờ** được tạo qua US-04 (đăng ký công khai) — API đăng ký công khai chỉ được phép tạo tài khoản vai trò Khách hàng, không được nhận trường "vai trò"/"role" từ phía client dưới bất kỳ hình thức nào. Tài khoản admin tạo qua cơ chế riêng, không public (vd seed trực tiếp vào CSDL, hoặc một admin gốc tạo thêm admin khác qua trang quản trị nội bộ) — tránh lỗi leo thang đặc quyền (privilege escalation qua mass assignment) nếu API đăng ký tin tưởng một trường "role" gửi từ client.
 
 ### 2.2 Giỏ hàng & tồn kho
 
@@ -356,7 +356,7 @@ Các rule dưới đây rút ra trực tiếp từ acceptance criteria ở Mục
 
   Lệnh tăng `usedCount` chạy trong **cùng 1 giao dịch** với các lệnh trừ tồn kho của BR-08 — nếu bất kỳ điều kiện nào không thỏa (thiếu tồn kho một SKU, hoặc mã giảm giá vừa hết lượt), toàn bộ giao dịch bị hủy, không tạo đơn (đúng tinh thần "từ chối toàn bộ" đã có ở BR-09).
 
-- **BR-31**: Một đơn hàng áp dụng tối đa **1 mã giảm giá** — không cho cộng dồn nhiều mã cùng lúc. Lựa chọn đơn giản hóa có chủ đích cho phạm vi tiểu luận (Epic 7, có thể cắt nếu thiếu thời gian). *(US-21)*
+- **BR-31**: Một đơn hàng áp dụng tối đa **1 mã giảm giá** — không cho cộng dồn nhiều mã cùng lúc. Lựa chọn đơn giản hóa có chủ đích cho phạm vi đồ án (Epic 7, có thể cắt nếu thiếu thời gian). *(US-21)*
 
 - **BR-32**: Số tiền giảm giá áp dụng trên **tổng tiền hàng (subtotal), trước khi cộng phí vận chuyển** — không giảm giá trên phí ship. Số tiền giảm tối đa bằng đúng subtotal. *(US-21)*
 
@@ -381,7 +381,7 @@ Các rule dưới đây rút ra trực tiếp từ acceptance criteria ở Mục
 
 ### 2.9 Khảo sát sở thích và đơn thanh toán trực tuyến (BR-37 đến BR-42)
 
-*Bổ sung 06/11/2026 vào file này cho đủ BR-01 đến BR-49; nội dung lấy từ Phụ lục B của báo cáo (đã có từ 22/10/2026), mã nguồn ghi đúng các số này.*
+*Bổ sung 06/11/2026 vào file này cho đủ BR-01 đến BR-49; mã nguồn ghi đúng các số này.*
 
 - **BR-37 — Mời khảo sát một lần** *(US-23)*: khảo sát sở thích chỉ tự hiện một lần, bỏ qua được và làm lại được từ mục "Gợi ý cho bạn" trên trang chủ.
 - **BR-38 — Thứ tự nguồn gợi ý trang chủ** *(US-13, US-23)*: đủ dữ liệu hành vi (BR-19) thì theo hành vi; chưa đủ nhưng có sở thích khảo sát thì theo sở thích; không có cả hai thì sản phẩm bán chạy nhất. Trong gợi ý theo hành vi, sở thích khảo sát có trọng số thấp nhất.
@@ -938,7 +938,7 @@ Mở khối "hệ thống" ở Mục 4 ra: mỗi US-01...US-22 là một hình b
 
 Bản **nháp** — chốt chính thức cùng thầy Đạo ở mốc bắt buộc cuối Tuần 7\. Lý do phần lớn ngưỡng còn để trống: chưa có traffic/người dùng thật để biết mức nào khả thi — đặt một con số tùy tiện bây giờ sẽ không có căn cứ gì hơn một phỏng đoán.
 
-Mục này chốt chắc chắn 2 phần không đổi dù dữ liệu thế nào: **công thức đo** và **US nào KPI đó đang đánh giá**. Riêng SUS và Tỷ lệ hoàn thành tác vụ lấy thẳng từ rubric TC2.7 (điều kiện chấm điểm thật, không phải điểm neo tham khảo) nên là 2 con số chắc chắn nhất trong mục này.
+Mục này chốt chắc chắn 2 phần không đổi dù dữ liệu thế nào: **công thức đo** và **US nào KPI đó đang đánh giá**.
 
 | KPI | Công thức | Đo lường US | Ngưỡng tham khảo |
 | :---- | :---- | :---- | :---- |
@@ -947,13 +947,13 @@ Mục này chốt chắc chắn 2 phần không đổi dù dữ liệu thế nà
 | Tỷ lệ đơn hàng có sản phẩm từ gợi ý | (Số đơn có ≥1 sản phẩm từ khu vực gợi ý ÷ Tổng số đơn) × 100% | US-12, US-13 | Chốt ở Tuần 7 — đo giá trị kinh doanh thật của gợi ý, không chỉ lượt click |
 | Chất lượng phân cụm (Silhouette score) | Công thức chuẩn `sklearn.metrics.silhouette_score` | US-19 | ≥ 0,3 — ngưỡng "có cấu trúc cụm hợp lý" phổ biến trong tài liệu ML **\[Giả định\]** |
 | Tỷ lệ bỏ giỏ hàng (Cart Abandonment Rate) | 1 − (Số đơn hoàn tất ÷ Số giỏ hàng có ≥1 sản phẩm) | US-06 → US-10 | Chốt ở Tuần 7 — đo ma sát ở luồng checkout |
-| **Tỷ lệ hoàn thành tác vụ (Task Completion Rate)** | (Số người dùng hoàn thành đúng kịch bản tác vụ ÷ Tổng số người dùng tham gia thực nghiệm) × 100%, đo ở thực nghiệm Tuần 12-13 | Toàn luồng mua hàng chính | **Trực tiếp từ rubric TC2.7**: ≥ 60% / ≥ 80% / **≥ 90% (mục tiêu)** |
-| **Điểm SUS (System Usability Scale)** | Bảng hỏi chuẩn 10 câu, thang điểm 0-100, đo ở thực nghiệm Tuần 12-13 | Toàn hệ thống | **Trực tiếp từ rubric TC2.7**: ≥ 55 / ≥ 68 / **≥ 80 (mục tiêu)** |
+| **Tỷ lệ hoàn thành tác vụ (Task Completion Rate)** | (Số người dùng hoàn thành đúng kịch bản tác vụ ÷ Tổng số người dùng tham gia thực nghiệm) × 100%, đo ở thực nghiệm Tuần 12-13 | Toàn luồng mua hàng chính | **Mục tiêu của dự án**: ≥ 60% / ≥ 80% / **≥ 90% (mục tiêu)** |
+| **Điểm SUS (System Usability Scale)** | Bảng hỏi chuẩn 10 câu, thang điểm 0-100, đo ở thực nghiệm Tuần 12-13 | Toàn hệ thống | **Mục tiêu của dự án**: ≥ 55 / ≥ 68 / **≥ 80 (mục tiêu)** |
 | Tỷ lệ khách quay lại (Repeat Purchase Rate) | (Số khách có ≥2 đơn hoàn tất ÷ Số khách có ≥1 đơn hoàn tất) × 100% | US-19 (gián tiếp) | Đối chiếu 57% khảo sát "có xu hướng quay lại mua cùng shop" (`khao-sat-va-phong-van-nguoi-dung.md` Mục A) làm kỳ vọng ban đầu — không phải ngưỡng đo thật |
 
 ---
 
-**Tổng cộng: 8 KPI nghiệp vụ định lượng (bản nháp)** — bao phủ cả 2 mảng ML chính (gợi ý, phân nhóm) lẫn sức khỏe thương mại điện tử tổng thể, và 2 chỉ số TC2.7 yêu cầu trực tiếp (SUS, tỷ lệ hoàn thành tác vụ). Phần còn lại chờ số liệu vận hành thật để chốt chính thức ở Tuần 7\.
+**Tổng cộng: 8 KPI nghiệp vụ định lượng (bản nháp)** — bao phủ cả 2 mảng ML chính (gợi ý, phân nhóm) lẫn sức khỏe thương mại điện tử tổng thể, và 2 chỉ số khả năng sử dụng (SUS, tỷ lệ hoàn thành tác vụ). Phần còn lại chờ số liệu vận hành thật để chốt chính thức ở Tuần 7\.
 
 ## 7\. Mô hình quy trình nghiệp vụ (Activity Diagram)
 
@@ -1475,7 +1475,7 @@ Khác Mục 1-11 (mô tả **hệ thống làm được gì**), NFR mô tả **h
 
 ### NFR-02 — Số người dùng đồng thời
 
-Hệ thống chịu được **≥50 người dùng đồng thời** mà thời gian phản hồi vẫn trong ngưỡng NFR-01. **\[Giả định\]** Phù hợp quy mô demo/bảo vệ trên 1 VPS giá rẻ (Mục 11), không phải mục tiêu vận hành thương mại thật. Đã đo ngày 04/11/2026 với 50 người dùng ảo đồng thời trong 180 giây: P95 đạt ngưỡng NFR-01 (`perf/README.md`). Số đo này thuộc bản Spring Boot \+ MySQL cũ; **bản Express \+ MongoDB chưa đo lại**.
+Hệ thống chịu được **≥50 người dùng đồng thời** mà thời gian phản hồi vẫn trong ngưỡng NFR-01. **\[Giả định\]** Phù hợp quy mô demo trên 1 VPS giá rẻ (Mục 11), không phải mục tiêu vận hành thương mại thật. Đã đo ngày 04/11/2026 với 50 người dùng ảo đồng thời trong 180 giây: P95 đạt ngưỡng NFR-01 (`perf/README.md`). Số đo này thuộc bản Spring Boot \+ MySQL cũ; **bản Express \+ MongoDB chưa đo lại**.
 
 ### NFR-03 — Bảo mật (định lượng)
 

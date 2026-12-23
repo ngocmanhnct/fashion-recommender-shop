@@ -1,4 +1,4 @@
-"""Vector đặc trưng của sản phẩm (lọc theo nội dung, mục 2.2 của báo cáo).
+"""Vector đặc trưng của sản phẩm (lọc theo nội dung).
 
 Mỗi sản phẩm là 1 vector gồm 4 khối, mỗi khối chuẩn hóa độ dài về 1 rồi nhân với căn bậc hai trọng
 số của khối, nên tích vô hướng của 2 vector xấp xỉ trung bình có trọng số độ tương đồng cosine của

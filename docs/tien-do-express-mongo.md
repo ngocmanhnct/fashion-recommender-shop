@@ -6,7 +6,7 @@ Cập nhật: 23/12/2026. Đã xong cả 8 giai đoạn (0–7) trên nhánh `hu
 
 | Vấn đề | Quyết định |
 |---|---|
-| Lý do đổi | Môn mới bắt buộc Express + MongoDB; tài liệu tiểu luận cũ không cần giữ khớp |
+| Lý do đổi | Môn mới bắt buộc Express + MongoDB; tài liệu của bản cũ không cần giữ khớp |
 | Backend | Express 5 + TypeScript, chia theo module: `routes → controller → service → repository → model` |
 | CSDL | MongoDB qua Mongoose, chạy replica set (giao dịch nhiều bản ghi cần chế độ này) |
 | ml-service | Giữ Python/FastAPI, chỉ đổi phần dữ liệu từ MySQL sang MongoDB (pymongo) |
@@ -129,4 +129,4 @@ Nhánh `main` vẫn được sửa trên bản Spring Boot trong lúc chuyển �
 ## Lưu ý
 
 - CI trên GitHub chưa chạy thật với bản này (chỉ chạy khi mở PR vào `main`).
-- Tài liệu tiểu luận cũ (`submission_docs/`, báo cáo tuần, `database/`) vẫn mô tả bản Spring Boot + MySQL, chưa xóa.
+- Báo cáo và hồ sơ nộp của bản cũ đã xóa khỏi repo (còn trong lịch sử Git). `database/` vẫn là dump MySQL cũ, chỉ để đối chiếu.

@@ -1,6 +1,6 @@
 # Chuyển backend Spring Boot + MySQL sang Express + MongoDB
 
-Ngày 19/12/2026. Môn mới bắt buộc Express.js + MongoDB. Chỉ sửa code; tài liệu tiểu luận cũ không cần giữ cho khớp.
+Ngày 19/12/2026. Môn mới bắt buộc Express.js + MongoDB. Chỉ sửa code; tài liệu của bản cũ không cần giữ cho khớp.
 
 ## Quyết định đã chốt
 

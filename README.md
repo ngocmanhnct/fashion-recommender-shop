@@ -1,10 +1,8 @@
 # Website bán hàng có tích hợp học máy trong gợi ý mua hàng và phân nhóm khách hàng
 
-- **Môn học:** Tiểu luận chuyên ngành, HCMUTE, ngành Công nghệ phần mềm
+- **Đồ án môn Các công nghệ phần mềm mới**, HCMUTE, ngành Công nghệ phần mềm
 - **Sinh viên:** Đoàn Ngọc Mạnh (23110124)
-- **GVHD:** ThS. Nguyễn Minh Đạo
-- **Báo cáo tiểu luận:** [23110124_TLCN.pdf](23110124_TLCN.pdf) (bản cuối 23/12/2026, 168 trang, cùng nội dung với `submission_docs/REPORT.PDF`); hồ sơ nộp Khoa ở [submission_docs/](submission_docs/)
-- **Mã nguồn:** GitHub https://github.com/ngocmanhnct/fashion-recommender-shop (nơi làm việc chính, CI/CD), bản sao trên GitLab của Khoa https://gitlab.com/kltl-ute/271k/tl-04 (nhánh `main`)
+- **Mã nguồn:** https://github.com/ngocmanhnct/fashionshop-cnpm-moi
 
 Website thương mại điện tử (danh mục sản phẩm H&M, trước 04/12/2026 là Tiki) tích hợp học máy cho hai bài toán:
 - **Gợi ý mua hàng:** hybrid, kết hợp gợi ý theo nội dung, sản phẩm hay mua cùng, khảo sát sở thích lần đầu, loại hàng quan tâm và bán chạy/đang bán chạy; cập nhật gần thời gian thực theo hành vi của khách (trang chủ có hàng "Vì bạn vừa xem"). Khi đủ dữ liệu (từ 5.000 lượt mua trúng ứng viên trong 5 tuần), mô hình xếp hạng học máy (gradient boosting) thay công thức.
@@ -17,15 +15,14 @@ Website thương mại điện tử (danh mục sản phẩm H&M, trước 04/12
 | Dịch vụ học máy | FastAPI (Python, uv) | `ml-service/` |
 | Cơ sở dữ liệu | MongoDB 8.0 (replica set) | Lược đồ: `api/src/modules/*/*.model.ts` |
 | Triển khai | Docker Compose, GitHub Actions, Caddy | `deploy/staging/`, `.github/workflows/` |
-| Tài liệu | Đặc tả, coding convention, hệ thống giao diện, Postman, báo cáo tuần | `docs/` |
-| Hồ sơ nộp Khoa | Theo checklist của Khoa | `submission_docs/` |
+| Tài liệu | Đặc tả, coding convention, hệ thống giao diện, Postman | `docs/` |
 
 ## 1. Môi trường triển khai thực tế
 
 - **Staging:** https://fashionshop-staging.eastasia.cloudapp.azure.com. Mỗi lần merge vào `main`, CI tự build và deploy lên đây. Từ 14/12/2026 máy ảo chỉ bật khi demo để giữ credit Azure, nên lúc máy tắt trang không mở được và job "Deploy staging" báo lỗi kết nối SSH (xem bảng nợ kỹ thuật).
 - **Giám sát:** UptimeRobot (gói miễn phí) kiểm tra `/actuator/health` (phải có `"status":"UP"`) và trang chủ staging mỗi 5 phút, gửi email khi lỗi. Trang trạng thái công khai: https://stats.uptimerobot.com/hOhfzy7MHT.
 - **Sao lưu và rollback:** staging tự sao lưu CSDL mỗi đêm (giữ 7 bản); quay về bản cũ bằng workflow "Rollback staging" trong tab Actions. Hướng dẫn khôi phục: [deploy/staging/README.md](deploy/staging/README.md).
-- **Tài khoản test:** tài khoản quản trị viên và tài khoản khách hàng mẫu được gửi riêng cho hội đồng. Mật khẩu không ghi trong repository để đảm bảo 0 secret bị lộ.
+- **Tài khoản test:** tài khoản quản trị viên và tài khoản khách hàng mẫu được gửi riêng cho giảng viên. Mật khẩu không ghi trong repository để đảm bảo 0 secret bị lộ.
 - **Thanh toán:** VNPay môi trường test (từ 17/12/2026 là `sandbox.vnpaytest.vn`, PR #216; thẻ test của VNPay, không trừ tiền thật).
 
 ## 2. Hướng dẫn chạy máy nội bộ
@@ -77,9 +74,9 @@ npm run dev
 | Vị trí / Mô-đun | Vấn đề hiện tại | Rủi ro | Kế hoạch xử lý |
 |---|---|---|---|
 | Ảnh sản phẩm | 4.191/4.212 sản phẩm mẫu H&M có ảnh thật (1 ảnh mỗi sản phẩm, màu bán nhiều nhất, `frontend/public/anh-hm/`); 21 sản phẩm còn lại và mọi biến thể màu khác dùng chung ảnh đó hoặc ảnh minh họa theo danh mục | Ảnh có thể không khớp màu của biến thể khách đang chọn | Khi bán thật, admin nhập ảnh riêng cho từng sản phẩm (đã có ô ảnh trong trang quản trị sản phẩm) |
-| SonarQube Cloud | Cổng chất lượng mới chỉ để báo cáo, chưa chặn merge | Lỗi mới có thể lọt vào `main` nếu không đọc kết quả | Vẫn bắt buộc đọc kết quả trước khi merge (AI_REVIEW, R5); bật chặn merge khi dự án có nhiều người cùng làm |
-| Phiên đăng nhập | JWT sống 24 giờ, chưa có refresh token (NFR-03) | Token lộ thì dùng được đến hết hạn | Ngoài phạm vi tiểu luận; ghi vào hướng phát triển |
+| SonarQube Cloud | Cổng chất lượng mới chỉ để báo cáo, chưa chặn merge | Lỗi mới có thể lọt vào `main` nếu không đọc kết quả | Vẫn bắt buộc đọc kết quả trước khi merge; bật chặn merge khi dự án có nhiều người cùng làm |
+| Phiên đăng nhập | JWT sống 24 giờ, chưa có refresh token (NFR-03) | Token lộ thì dùng được đến hết hạn | Ngoài phạm vi đồ án; ghi vào hướng phát triển |
 | Chống dò mật khẩu | Bộ đếm đăng nhập sai (5 lần/15 phút thì khóa 15 phút) nằm trong bộ nhớ backend | Khởi động lại backend là mất bộ đếm; chạy từ 2 bản backend trở lên thì mỗi bản đếm riêng | Hiện chỉ chạy 1 bản nên đủ; khi mở rộng thì chuyển bộ đếm vào CSDL hoặc Redis |
 | Danh mục sản phẩm mẫu | Tên, mô tả sản phẩm H&M bằng tiếng Anh; cả danh mục chỉ có 1 thương hiệu (H&M) | Khách Việt đọc khó hơn; câu khảo sát chọn kiểu mua "theo thương hiệu" gần như không đổi kết quả gợi ý | Khi bán thật, admin nhập tên, mô tả tiếng Việt và thêm thương hiệu qua trang quản trị (không cần sửa code) |
-| Hạ tầng staging | Máy ảo Azure for Students 4 GB, chạy bằng credit có hạn (khoảng 1,5 USD mỗi ngày nếu chạy liên tục, còn ít). Từ 14/12/2026 máy chỉ bật khi demo | Lúc máy tắt: trang staging không mở được, job "Deploy staging" sau mỗi merge báo lỗi SSH (lỗi hạ tầng, không phải lỗi code), VNPay không gọi được IPN. Hết credit thì Azure dừng hẳn | Bật máy và chạy lại job "Deploy staging" trước buổi demo, bảo vệ; tắt lại sau đó. 2 phương án dự phòng (chạy trên máy cá nhân + Cloudflare Tunnel, hoặc AWS EC2) ở [deploy/du-phong/](deploy/du-phong/README.md) |
+| Hạ tầng staging | Máy ảo Azure for Students 4 GB, chạy bằng credit có hạn (khoảng 1,5 USD mỗi ngày nếu chạy liên tục, còn ít). Từ 14/12/2026 máy chỉ bật khi demo | Lúc máy tắt: trang staging không mở được, job "Deploy staging" sau mỗi merge báo lỗi SSH (lỗi hạ tầng, không phải lỗi code), VNPay không gọi được IPN. Hết credit thì Azure dừng hẳn | Bật máy và chạy lại job "Deploy staging" trước buổi demo; tắt lại sau đó. 2 phương án dự phòng (chạy trên máy cá nhân + Cloudflare Tunnel, hoặc AWS EC2) ở [deploy/du-phong/](deploy/du-phong/README.md) |
 | Dữ liệu học máy | Số đo chính lấy trên dữ liệu giao dịch thật H&M (Kaggle, `data/hm/`): 10 gợi ý đầu, kết hợp mô hình xếp hạng với món khách mua gần đây, trúng 20,9% so với 11,9% của bán chạy 7 ngày (tính mọi món khách mua trong tuần kiểm tra, kể cả mua lại). Website không gợi ý lại món đã mua; nếu chỉ tính sản phẩm mới, mô hình xếp hạng trúng 15,7% so với 10,3% (toàn bộ khách) và 14,5% so với 12,9% trên nhóm giày, túi, phụ kiện. Hai cách tính dùng tập khách khác nhau nên không so trực tiếp. Với phân nhóm, nhóm khách VIP mua lại 79,4% so với 10,2% của nhóm đã lâu không mua. Mô hình xếp hạng chỉ dùng khi cửa hàng có từ 5.000 lượt mua trúng ứng viên trong 5 tuần (ít hơn thì kém công thức, đo trên H&M), nên website demo với dữ liệu mô phỏng (300 khách) dùng công thức hybrid. Cửa hàng chưa có khách thật nên chưa đo được tỷ lệ bấm gợi ý (CTR) trên khách thật; thử nghiệm A/B cần hàng trăm khách mỗi nhóm nên để ở hướng phát triển | Số đo trên H&M (quần áo của một hãng) có thể khác hành vi khách của cửa hàng này | Khi có khách thật: đọc CTR ở trang quản trị; mô hình xếp hạng tự dùng khi đủ dữ liệu; thử nghiệm A/B ở hướng phát triển |

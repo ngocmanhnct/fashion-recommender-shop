@@ -21,7 +21,7 @@ docker compose logs backup                     # giờ sao lưu, lỗi nếu có
 docker compose exec backup bash /sao-luu.sh now   # sao lưu ngay (vd trước khi demo)
 ```
 
-Bản sao lưu nằm trên cùng máy ảo: mất máy ảo là mất luôn. Trước buổi demo hay bảo vệ, chép 1 bản
+Bản sao lưu nằm trên cùng máy ảo: mất máy ảo là mất luôn. Trước buổi demo, chép 1 bản
 về máy mình (chạy trên máy Windows, cmd):
 
 ```bat

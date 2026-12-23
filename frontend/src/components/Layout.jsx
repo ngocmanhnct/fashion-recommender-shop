@@ -333,7 +333,7 @@ function SiteFooter() {
         <div>
           <h2 className="footer-title">Dự án</h2>
           <ul>
-            <li>Tiểu luận chuyên ngành HCMUTE 2026</li>
+            <li>Đồ án môn Các công nghệ phần mềm mới, HCMUTE 2026</li>
             <li>
               <Link to="/health">Kiểm tra kết nối backend</Link>
             </li>

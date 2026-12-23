@@ -75,7 +75,7 @@ Phần A mô tả bằng lời từng khối từ trên xuống để bạn vẽ
 - Cột 1: logo trắng, "Thời trang cho mọi phong cách", 4 nút tròn Facebook, YouTube, Instagram, TikTok (chỉ giữ nếu có trang thật).
 - Cột 2 "Mua sắm": Xem mọi sản phẩm, Hàng mới về, Làm khảo sát sở thích.
 - Cột 3 "Giao hàng và thanh toán": Miễn phí giao hàng từ 500.000đ, Trả tiền khi nhận hàng hoặc qua VNPay.
-- Cột 4 "Dự án": Tiểu luận chuyên ngành HCMUTE 2026, Kiểm tra kết nối backend.
+- Cột 4 "Dự án": Đồ án môn Các công nghệ phần mềm mới, HCMUTE 2026, Kiểm tra kết nối backend.
 - Vạch ngang mảnh, bên dưới là "© 2026 Fashion Shop".
 - **[Khác mẫu]** Bỏ ô đăng ký nhận tin và các liên kết chính sách, FAQ, vì chưa có chức năng và trang tương ứng.
 

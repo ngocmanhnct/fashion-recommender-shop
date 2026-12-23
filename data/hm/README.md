@@ -82,7 +82,7 @@ bên dưới), để hàng trên website và số đo ngoại tuyến cùng mộ
    viên thì mô hình xếp hạng kém công thức (−1,6 và −1,2 điểm %), 2.285 lượt thì ngang (+0,1, khoảng
    tin cậy chứa 0), 6.067 lượt thì hơn rõ (+2,0, từ +1,3 đến +2,6), nên ngưỡng đặt ở 5.000.
 
-7. Tính cả món khách mua lại (16/12/2026, số chính của báo cáo ở mục 5.6; website vẫn không gợi ý lại món đã
+7. Tính cả món khách mua lại (16/12/2026, số đo chính; website vẫn không gợi ý lại món đã
    mua):
 
    ```powershell
@@ -117,7 +117,7 @@ bên dưới), để hàng trên website và số đo ngoại tuyến cùng mộ
 `api/seed/hm-catalog.json`; backend nạp tệp này lúc khởi động khi bảng
 `product` chưa có dòng nào (như bộ Tiki trước đây).
 
-- Mục đích: chỉ để học tập và chấm tiểu luận, không thương mại (luật cuộc thi điều 7A). Điều 7B cấm
+- Mục đích: chỉ để học tập và chấm đồ án môn học, không thương mại (luật cuộc thi điều 7A). Điều 7B cấm
   chia sẻ lại dữ liệu cho người chưa đồng ý luật; Mạnh chọn (04/12/2026) vẫn đưa tập con nhỏ này lên
   repo và máy chủ dùng thử, rồi cùng ngày chọn thêm quần áo, tối đa 100 sản phẩm mỗi danh mục (bản
   đầu chỉ giày, túi, phụ kiện, 777 sản phẩm); tách riêng 1 tệp để gỡ dễ, và chỉ lấy tên,

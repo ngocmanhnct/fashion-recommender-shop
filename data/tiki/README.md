@@ -8,7 +8,7 @@ Danh mục sản phẩm của cửa hàng trước 04/12/2026 lấy từ bộ **
 <https://www.kaggle.com/datasets/michaelminhpham/vietnamese-tiki-e-commerce-dataset>
 
 - Giấy phép ghi trên trang Kaggle: *"Product crawled from open public API from TIKI. Dataset used
-  for education purpose."* Chỉ dùng cho tiểu luận, không dùng thương mại, không dùng lại ảnh sản
+  for education purpose."* Chỉ dùng cho đồ án môn học, không dùng thương mại, không dùng lại ảnh sản
   phẩm của Tiki (bộ dữ liệu cũng không có ảnh).
 - 6 tệp CSV ngày 13/09/2023, tổng 41.603 dòng: giày nam, giày nữ, túi nam, túi nữ, balo – vali,
   phụ kiện thời trang. Không có quần áo, màu, size, tồn kho.

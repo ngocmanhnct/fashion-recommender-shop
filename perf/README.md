@@ -1,7 +1,7 @@
 # Đo hiệu năng và khả năng truy cập
 
-Hai script trong thư mục này đo các chỉ tiêu phi chức năng ở mục 3.2.3 của báo cáo (Bảng 3.9)
-và KPI K8 của bản cam kết. Cả hai chỉ cần Node 22 trở lên.
+Hai script trong thư mục này đo các chỉ tiêu phi chức năng NFR-01, NFR-02 trong `docs/dac-ta-yeu-cau.md`
+và KPI K8 (Accessibility ≥ 90). Cả hai chỉ cần Node 22 trở lên.
 
 | Script                    | Đo gì                                            | Lệnh                                                    |
 | ------------------------- | ------------------------------------------------ | ------------------------------------------------------- |

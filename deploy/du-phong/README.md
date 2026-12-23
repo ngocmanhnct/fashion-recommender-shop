@@ -10,9 +10,9 @@ Thư mục này chuẩn bị sẵn 2 cách thay thế, **chưa chạy**, chỉ d
 | Link | `https://<chữ ngẫu nhiên>.trycloudflare.com`, **đổi mỗi lần chạy** | Cố định, vd `https://13-212-10-5.sslip.io` |
 | CI tự deploy sau merge | Không (chạy bản code đang có trên máy) | Có, như staging Azure |
 | Chuẩn bị | 5 phút, lần đầu build 10–15 phút | Khoảng 1 giờ (tạo tài khoản, thẻ, máy ảo) |
-| Hợp với | Buổi báo cáo, buổi bảo vệ, demo cho GVHD | Cần link chạy liên tục nhiều ngày, giám sát UptimeRobot |
+| Hợp với | Buổi báo cáo, demo cho giảng viên | Cần link chạy liên tục nhiều ngày, giám sát UptimeRobot |
 
-**Đề xuất:** dùng A cho buổi báo cáo và bảo vệ. Chỉ làm B nếu Khoa hay GVHD cần link staging chạy
+**Đề xuất:** dùng A cho buổi báo cáo. Chỉ làm B nếu giảng viên cần link staging chạy
 liên tục.
 
 > **Từ 23/12/2026 hệ thống dùng MongoDB.** Bản sao lưu `.sql.gz` lấy trước ngày này là của MySQL, không nạp được vào
@@ -101,7 +101,7 @@ nap-sao-luu.bat D:\fashionshop-sao-luu\fashionshop-20261224-023000.archive.gz
 ### A.2 Mỗi lần demo
 
 - Trước buổi demo khoảng 15 phút: chạy `chay-demo.bat`, mở link trên điện thoại (4G) để chắc người
-  ngoài vào được, rồi gửi link cho GVHD.
+  ngoài vào được, rồi gửi link cho giảng viên.
 - Trong lúc demo: cắm sạc, tắt chế độ ngủ của máy (Settings → System → Power → Sleep: Never).
   Máy ngủ là tunnel đứt.
 - Xong: `dung-demo.bat`.
@@ -153,7 +153,7 @@ Xóa hẳn dữ liệu bản demo (không đụng máy dev): `docker compose -p 
 Theo trang của Cloudflare: tối đa 200 request đồng thời, không hỗ trợ Server-Sent Events, không cam
 kết thời gian chạy, chỉ dành cho thử nghiệm. Web này không dùng SSE (trang chủ hỏi lại mỗi 2,5 giây)
 và buổi demo chỉ vài người xem nên đủ dùng. Link cố định thì phải có tên miền riêng trỏ về
-Cloudflare (named tunnel), không cần cho buổi bảo vệ.
+Cloudflare (named tunnel), không cần cho buổi báo cáo.
 
 ---
 
@@ -254,7 +254,7 @@ scp -i "%KEY%" D:\fashionshop-sao-luu\fashionshop-20261224-023000.archive.gz azu
 2. VNPay môi trường test (`sandbox.vnpaytest.vn`, trang quản trị của mã website đang dùng): đổi IPN URL thành
    `https://13-212-10-5.sslip.io/api/payments/vnpay/ipn`. Return URL tự đúng theo `STAGING_DOMAIN`.
 3. UptimeRobot: sửa URL 2 monitor sang tên miền mới.
-4. `README.md` ở gốc repo (dòng Staging) và tài liệu nộp Khoa nhắc link staging: đổi sang link mới.
+4. `README.md` ở gốc repo (dòng Staging) nhắc link staging: đổi sang link mới.
 5. Azure: khi đã chạy ổn trên AWS thì không cần làm gì thêm; hết credit Azure tự dừng, không tính tiền.
 
 ### Nguồn

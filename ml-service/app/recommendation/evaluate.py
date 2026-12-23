@@ -45,7 +45,7 @@ K = 10
 SESSION_GAP = timedelta(hours=48)
 """Bỏ lượt xem trong 48 giờ ngay trước đơn bị giấu. Khách (thật và mô phỏng) xem đúng sản phẩm sắp
 mua ngay trước khi đặt; giữ các lượt xem đó thì sản phẩm cần đoán nằm sẵn trong đầu vào: chỉ cần
-gợi ý lại "sản phẩm vừa xem" đã trúng 100% (rò rỉ nhãn, hội đồng thử hỏi 01/11/2026). Bỏ phiên mua
+gợi ý lại "sản phẩm vừa xem" đã trúng 100% (rò rỉ nhãn, phát hiện 01/11/2026). Bỏ phiên mua
 đó thì đo được khả năng đoán từ hành vi trước, đúng câu hỏi của gợi ý."""
 
 

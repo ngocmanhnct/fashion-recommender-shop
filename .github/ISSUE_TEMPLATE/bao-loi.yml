@@ -76,7 +76,7 @@ body:
       options:
         - Tự test
         - CI / SonarQube / gitleaks
-        - Code do AI viết sai (ghi vào Mục B báo cáo tuần)
+        - Code do AI viết sai
         - Người dùng thử / giảng viên
     validations:
       required: true
