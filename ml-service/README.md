@@ -47,6 +47,23 @@ uv run python -m app.simulation --help       # số khách (--customers), seed (
 - Sau khi ghi, mỗi khách có 1 yêu cầu tính lại gợi ý (và phân nhóm nếu có đơn đã giao) trong `recompute_request`; ml-service đang chạy sẽ tính gợi ý cho cả 300 khách trong khoảng 40 giây và xếp nhóm cho khách có đơn Đã giao.
 - Trên staging: `docker compose exec -e SIM_DEMO_PASSWORD=... ml-service uv run --no-sync python -m app.simulation`.
 
+### Tua thời gian để demo
+
+Để xem "ngày mai", "tuần sau" khách thấy gợi ý và nhóm gì mà không phải chờ: lùi mọi mốc thời gian trong CSDL đi N ngày (giống hệt N ngày đã trôi qua), rồi khởi động lại ml-service. Lúc khởi động, ml-service chạy việc định kỳ ban đêm: huấn luyện lại phân nhóm nếu đủ 7 ngày (không thì xếp lại nhóm), huấn luyện lại mô hình xếp hạng (nếu đủ dữ liệu), tính lại gợi ý của mọi khách.
+
+```bash
+# trên máy ảo staging, trong ~/fashionshop
+docker compose exec backup bash /sao-luu.sh now                                             # sao lưu trước
+docker compose exec ml-service uv run --no-sync python -m app.simulation.time_shift --days 1 --dry-run  # xem trước
+docker compose exec ml-service uv run --no-sync python -m app.simulation.time_shift --days 1
+docker compose restart ml-service                                                           # tính lại gợi ý, phân nhóm
+```
+
+- Lùi mọi cột ngày giờ của mọi bảng trong 1 giao dịch, trừ `flyway_schema_history`, `recompute_request` (hàng đợi, giờ UTC thật) và `account.birthdate`.
+- `--days -N` tua ngược về; chỉ về đúng như cũ nếu giữa 2 lần không có hoạt động mới. Muốn chắc chắn thì khôi phục bản sao lưu (deploy/staging/README.md mục 2).
+- Sau khoảng 1 phút (ml-service khởi động và tính lại cho khoảng 300 khách), tải lại trang web để thấy gợi ý mới.
+- Mốc đáng xem: 1 ngày (phần ưu tiên tương tác gần đây giảm một nửa: hệ số 1 + 3·0,5^tuổi từ 4 còn 2,5; hàng "Vì bạn vừa xem" biến mất vì quá 24 giờ), 7 ngày (khảo sát vừa làm còn 1/2 phần cộng thêm, phân nhóm đến hạn huấn luyện lại), 31 ngày (lượt xem ra khỏi cửa sổ 30 ngày của BR-19, khách lâu không mua có thể đổi nhóm).
+
 Notebook EDA: `notebooks/eda_du_lieu_mo_phong.ipynb` (đã lưu kết quả chạy). Chạy lại sau khi sinh dữ liệu:
 
 ```powershell
