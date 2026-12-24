@@ -35,7 +35,7 @@ const OVERVIEW = {
       avgMonetary: 9000000,
       revenue: 45000000,
       revenueShare: 61.5,
-      goal: 'Giữ chân nhóm mang lại nhiều doanh thu nhất',
+      goal: 'Tặng mã nhỏ để cảm ơn',
     },
   ],
   segmentedCount: 40,
@@ -73,7 +73,7 @@ const PROFILE = {
     bucket('UNKNOWN', 1, 33.3),
   ],
   suggestion: {
-    goal: 'Tăng giá trị mỗi đơn',
+    goal: 'Tặng mã giảm cho đơn lớn hơn mức khách thường mua',
     reason: 'Khách mua đều nhưng đơn nhỏ.',
     target: 'CARE',
     discountType: 'FIXED',
@@ -140,7 +140,8 @@ describe('SegmentPage', () => {
       'href',
       '/admin/segments/VIP'
     );
-    expect(screen.getByText('Giữ chân nhóm mang lại nhiều doanh thu nhất')).toBeInTheDocument();
+    expect(screen.getByText('Tặng mã nhỏ để cảm ơn')).toBeInTheDocument();
+    expect(screen.getByText('Cách chăm sóc:')).toBeInTheDocument();
   });
 });
 
@@ -154,7 +155,11 @@ describe('SegmentDetailPage', () => {
     const user = userEvent.setup();
     customerAdminApi.createCampaign.mockResolvedValue({ ...CAMPAIGN, recipientCount: 25 });
     renderProfile();
-    expect(await screen.findByRole('heading', { name: 'Tăng giá trị mỗi đơn' })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Tặng mã giảm cho đơn lớn hơn mức khách thường mua',
+      })
+    ).toBeVisible();
     expect(screen.getByText(/Giảm 50\.000/)).toBeInTheDocument();
     expect(screen.getByText(/dùng trong 14 ngày, gửi cho khách cần chăm sóc/)).toBeInTheDocument();
     expect(await screen.findByText('Chưa tặng mã nào cho nhóm này.')).toBeInTheDocument();
