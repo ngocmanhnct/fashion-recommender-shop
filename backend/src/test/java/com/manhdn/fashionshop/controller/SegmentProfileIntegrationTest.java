@@ -190,14 +190,17 @@ class SegmentProfileIntegrationTest {
   void profileSuggestsWhatToDoFromTheGroupsOwnHabits() throws Exception {
     // Đơn trung bình 160.000đ: mã cho đơn từ 1,3 lần mức đó, làm tròn lên 250.000đ.
     admin(PROFILE + "LOYAL")
-        .andExpect(jsonPath("$.suggestion.goal").value("Tăng giá trị mỗi đơn"))
+        .andExpect(
+            jsonPath("$.suggestion.goal")
+                .value("Tặng mã giảm cho đơn lớn hơn mức khách thường mua"))
         .andExpect(jsonPath("$.suggestion.target").value("ALL"))
         .andExpect(jsonPath("$.suggestion.discountType").value("FIXED"))
         .andExpect(jsonPath("$.suggestion.discountValue").value(50_000))
         .andExpect(jsonPath("$.suggestion.minOrderAmount").value(250_000))
         .andExpect(jsonPath("$.suggestion.validDays").value(14));
     admin(PROFILE + "NEW")
-        .andExpect(jsonPath("$.suggestion.goal").value("Có đơn thứ hai"))
+        .andExpect(
+            jsonPath("$.suggestion.goal").value("Tặng mã giảm để khách quay lại mua đơn thứ hai"))
         .andExpect(jsonPath("$.suggestion.discountType").value("PERCENT"))
         .andExpect(jsonPath("$.suggestion.maxDiscountAmount").value(50_000))
         .andExpect(jsonPath("$.suggestion.minOrderAmount").doesNotExist());

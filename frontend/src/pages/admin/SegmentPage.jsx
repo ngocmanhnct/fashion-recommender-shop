@@ -5,6 +5,7 @@ import { getSegments, UNSEGMENTED } from '../../services/customerAdminApi';
 import { getErrorMessage } from '../../services/errorMessage';
 import { formatNumber, formatPrice } from '../../services/format';
 import { formatDateTime } from '../../services/orderLabels';
+import { segmentMeaning } from '../../services/segmentText';
 
 const DECIMAL = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 const SILHOUETTE = new Intl.NumberFormat('vi-VN', {
@@ -86,10 +87,10 @@ function SegmentPage() {
                 <strong>{formatPrice(s.avgMonetary)}</strong>
               </div>
             </div>
-            {s.description && <p className="small">{s.description}</p>}
+            {s.description && <p className="small">{segmentMeaning(s.description)}</p>}
             {s.goal && (
               <p className="segment-goal small">
-                <span className="muted">Nên làm:</span> <strong>{s.goal}</strong>
+                <span className="muted">Cách chăm sóc:</span> <strong>{s.goal}</strong>
               </p>
             )}
             <div className="segment-card-links">

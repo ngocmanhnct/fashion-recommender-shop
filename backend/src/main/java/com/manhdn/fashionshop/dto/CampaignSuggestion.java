@@ -7,7 +7,7 @@ import com.manhdn.fashionshop.entity.DiscountType;
  * Việc nên làm với một nhóm khách hàng và ưu đãi gợi ý để làm việc đó (US-24). Quản trị viên sửa
  * được mọi con số trước khi tặng.
  *
- * @param goal mục tiêu, vd "Có đơn thứ hai"
+ * @param goal mục tiêu, vd "Tặng mã giảm để khách quay lại mua đơn thứ hai"
  * @param reason vì sao nhóm này cần làm vậy
  * @param target nên tặng cho cả nhóm hay chỉ khách cần chăm sóc
  * @param discountType kiểu giảm gợi ý

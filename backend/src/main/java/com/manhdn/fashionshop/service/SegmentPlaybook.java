@@ -105,16 +105,18 @@ final class SegmentPlaybook {
     };
   }
 
-  /** Mục tiêu ngắn gọn của nhóm, hiện trên thẻ nhóm. */
+  /**
+   * Cách chăm sóc ngắn gọn của nhóm, viết thành việc cửa hàng làm với khách; hiện trên thẻ nhóm.
+   */
   static String goalOf(String code) {
     return switch (code) {
-      case "VIP" -> "Giữ chân nhóm mang lại nhiều doanh thu nhất";
-      case "LOYAL" -> "Tăng giá trị mỗi đơn";
-      case "SAVER" -> "Khuyến khích đơn lớn hơn";
-      case "NEW" -> "Có đơn thứ hai";
-      case "AT_RISK" -> "Kéo khách quay lại trước khi mất hẳn";
-      case "LOST" -> "Thử kéo lại với chi phí thấp";
-      default -> "Chăm sóc nhóm khách";
+      case "VIP" -> "Tặng mã nhỏ để cảm ơn";
+      case "LOYAL" -> "Tặng mã giảm cho đơn lớn hơn mức khách thường mua";
+      case "SAVER" -> "Tặng mã cho đơn lớn hơn một chút";
+      case "NEW" -> "Tặng mã giảm để khách quay lại mua đơn thứ hai";
+      case "AT_RISK" -> "Tặng mã mạnh, hạn ngắn cho khách vắng lâu hơn thường lệ";
+      case "LOST" -> "Tặng một mã giảm sâu, hạn ngắn để thử mời khách quay lại";
+      default -> "Tặng mã nhỏ rồi xem khách có quay lại không";
     };
   }
 

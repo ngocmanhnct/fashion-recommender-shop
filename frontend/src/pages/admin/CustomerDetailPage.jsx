@@ -11,6 +11,7 @@ import {
   ORDER_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
 } from '../../services/orderLabels';
+import { segmentMeaning } from '../../services/segmentText';
 
 const ACCOUNT_ID_PATTERN = /^\d{1,18}$/;
 const GENDER_LABELS = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' };
@@ -103,7 +104,7 @@ function SegmentSection({ segment }) {
   return (
     <section className="checkout-section">
       <h2>Phân nhóm: {segment.name}</h2>
-      {segment.description && <p>{segment.description}</p>}
+      {segment.description && <p>{segmentMeaning(segment.description)}</p>}
       <div className="rfm-grid">
         <div className="rfm-cell">
           <span className="muted small">R · Lần mua gần nhất</span>

@@ -13,6 +13,7 @@ import {
 import { getErrorMessage } from '../../services/errorMessage';
 import { formatNumber, formatPrice } from '../../services/format';
 import { formatDateTime } from '../../services/orderLabels';
+import { segmentMeaning } from '../../services/segmentText';
 import { autoVoucherForm, suggestedVoucherForm } from '../../services/voucherForm';
 import { describeDiscount, VOUCHER_STATUS_LABELS } from '../../services/voucherLabels';
 
@@ -80,7 +81,7 @@ function SegmentProfile({ code }) {
           Xem khách trong nhóm
         </Link>
       </div>
-      {profile.description && <p className="muted">{profile.description}</p>}
+      {profile.description && <p className="muted">{segmentMeaning(profile.description)}</p>}
 
       <NextAction profile={profile} campaigns={campaigns} />
 
@@ -242,7 +243,7 @@ function NextAction({ profile, campaigns }) {
 
   return (
     <section className="checkout-section next-action" aria-labelledby="next-action-title">
-      <p className="eyebrow">Việc nên làm với nhóm này</p>
+      <p className="eyebrow">Cách chăm sóc nhóm này</p>
       <h2 id="next-action-title">{suggestion.goal}</h2>
       <p className="small">{suggestion.reason}</p>
       <p className="next-action-offer">
