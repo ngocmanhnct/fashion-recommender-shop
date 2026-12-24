@@ -131,12 +131,12 @@ describe('SegmentPage', () => {
     customerAdminApi.getSegments.mockResolvedValue(OVERVIEW);
   });
 
-  it('mỗi nhóm hiện doanh thu và mở được chân dung nhóm', async () => {
+  it('mỗi nhóm hiện doanh thu và mở được hồ sơ nhóm', async () => {
     renderWithContext(<SegmentPage />, { path: '/admin/segments' });
     expect(await screen.findByText('5 khách')).toBeInTheDocument();
     expect(screen.getByText(/45\.000\.000/)).toBeInTheDocument();
     expect(screen.getByText('(61,5% tổng)')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Chân dung nhóm' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Hồ sơ nhóm' })).toHaveAttribute(
       'href',
       '/admin/segments/VIP'
     );
@@ -458,7 +458,7 @@ describe('SegmentDetailPage', () => {
 
     customerAdminApi.getSegmentProfile.mockRejectedValueOnce({ response: { status: 500 } });
     renderProfile('VIP');
-    expect(await screen.findByText('Không tải được chân dung nhóm')).toBeInTheDocument();
+    expect(await screen.findByText('Không tải được hồ sơ nhóm')).toBeInTheDocument();
     screen.getByRole('button', { name: 'Thử lại' }).click();
     expect(await screen.findByRole('heading', { name: 'Khách thân thiết' })).toBeInTheDocument();
   });

@@ -53,12 +53,12 @@ function SegmentProfile({ code }) {
   const { data: profile, error, loading, reload } = useApiData(code, getSegmentProfile);
   const campaigns = useApiData(code, getCampaigns);
 
-  if (loading) return <p className="muted">Đang tải chân dung nhóm...</p>;
+  if (loading) return <p className="muted">Đang tải hồ sơ nhóm...</p>;
   if (error) {
     if (error.response?.status === 404) return <SegmentNotFound />;
     return (
       <div className="alert alert-error">
-        <p>{getErrorMessage(error, 'Không tải được chân dung nhóm')}</p>
+        <p>{getErrorMessage(error, 'Không tải được hồ sơ nhóm')}</p>
         <button type="button" className="btn btn-ghost" onClick={reload}>
           Thử lại
         </button>
@@ -73,7 +73,7 @@ function SegmentProfile({ code }) {
       </p>
       <div className="page-header">
         <div>
-          <p className="eyebrow">Chân dung nhóm</p>
+          <p className="eyebrow">Hồ sơ nhóm</p>
           <h1>{profile.name}</h1>
         </div>
         <Link to={`/admin/customers?segment=${profile.code}`} className="btn btn-ghost">

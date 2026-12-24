@@ -58,7 +58,7 @@ export const ADMIN_SECTIONS = [
       {
         to: '/admin/segments',
         label: 'Phân nhóm khách hàng',
-        hint: 'Chân dung nhóm, khách cần chăm sóc',
+        hint: 'Hồ sơ, khách cần chăm sóc',
         icon: 'pie',
       },
     ],

@@ -94,7 +94,7 @@ function SegmentPage() {
             )}
             <div className="segment-card-links">
               <Link to={`/admin/segments/${s.code}`} className="btn btn-primary">
-                Chân dung nhóm
+                Hồ sơ nhóm
               </Link>
               <Link to={`/admin/customers?segment=${s.code}`} className="small">
                 Xem khách trong nhóm ›
