@@ -653,10 +653,19 @@ textarea:disabled {
 }
 
 /* Menu quản trị: mỗi nhóm là 1 khối riêng (tiêu đề san hô, đường kẻ dọc nối các mục của
-   nhóm), mục có biểu tượng và 1 dòng mô tả để không nhầm mục này với mục khác. */
+   nhóm), mục có biểu tượng và 1 dòng mô tả để không nhầm mục này với mục khác.
+   Menu dính dưới thanh đầu trang nhưng cao hơn phần màn hình còn lại, nên giới hạn chiều cao
+   bằng phần đó và cho menu tự cuộn: mục cuối (Phân nhóm khách hàng, Gợi ý sản phẩm) luôn tới
+   được mà không phải cuộn cả trang. overscroll-behavior giữ trang đứng yên khi cuộn hết menu. */
 .admin-nav {
   position: sticky;
   top: calc(var(--header-height) + 16px);
+  max-height: calc(100vh - var(--header-height) - 32px);
+  max-height: calc(100dvh - var(--header-height) - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 25%) transparent;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -806,6 +815,8 @@ textarea:disabled {
 
   .admin-nav {
     position: static;
+    max-height: none;
+    overflow-y: visible;
     padding: 10px;
   }
 
