@@ -184,7 +184,9 @@ describe('DashboardPage', () => {
     renderPage();
     expect(await screen.findByText('Chưa có đơn đặt trong khoảng này.')).toBeInTheDocument();
     expect(screen.getAllByText('Chưa có đơn đã giao trong khoảng này.')).toHaveLength(2);
-    expect(screen.getByText('Chưa có lượt hiện gợi ý nào trong khoảng này.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Chưa có lượt hiển thị gợi ý nào trong khoảng này.')
+    ).toBeInTheDocument();
     expect(screen.getByText('Chưa có tiền hàng đã giao')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Doanh thu theo ngày' })).toBeNull();
   });

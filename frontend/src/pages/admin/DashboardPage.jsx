@@ -168,14 +168,14 @@ function DashboardContent({ result }) {
           note="Doanh thu chia số đơn đã giao"
         />
         <StatTile
-          label="Đơn đặt"
+          label="Số đơn đặt"
           value={formatNumber(summary.orders)}
           note="Mọi trạng thái, kể cả đã hủy"
         />
         <StatTile
           label="Khách hàng mới"
           value={formatNumber(summary.newCustomers)}
-          note="Tài khoản đăng ký trong khoảng"
+          note="Tài khoản đăng ký trong khoảng thời gian này"
         />
       </dl>
       <section className="checkout-section">
@@ -274,7 +274,7 @@ function RevenueChart({ days }) {
                 <th>Ngày</th>
                 <th>Doanh thu</th>
                 <th>Đơn đã giao</th>
-                <th>Đơn đặt</th>
+                <th>Số đơn đặt</th>
               </tr>
             </thead>
             <tbody>
@@ -352,9 +352,9 @@ function RecommendationSection({ recommendations, summary }) {
         <Link to="/admin/recommendations">Xem chi tiết</Link>
       </div>
       <dl className="stat-tiles">
-        <StatTile label="Lượt hiện gợi ý" value={formatNumber(total.shown)} />
+        <StatTile label="Lượt hiển thị gợi ý" value={formatNumber(total.shown)} />
         <StatTile label="Lượt bấm" value={formatNumber(total.clicked)} />
-        <StatTile label="Tỷ lệ bấm" value={percent(total.ctr)} note="Lượt bấm chia lượt hiện" />
+        <StatTile label="Tỷ lệ bấm" value={percent(total.ctr)} note="Lượt bấm chia lượt hiển thị" />
         <StatTile
           label="Doanh thu từ gợi ý"
           value={formatPrice(summary.recommendedRevenue)}
@@ -370,7 +370,7 @@ function RecommendationSection({ recommendations, summary }) {
         trước khi đặt đơn (chỉ đơn đã giao).
       </p>
       {total.shown === 0 ? (
-        <p className="muted">Chưa có lượt hiện gợi ý nào trong khoảng này.</p>
+        <p className="muted">Chưa có lượt hiển thị gợi ý nào trong khoảng này.</p>
       ) : (
         <div className="profile-panels dash-panels">
           <CtrTable
@@ -399,7 +399,7 @@ function CtrTable({ title, column, rows, labelOf }) {
         <thead>
           <tr>
             <th>{column}</th>
-            <th>Hiện</th>
+            <th>Hiển thị</th>
             <th>Bấm</th>
             <th>Tỷ lệ</th>
           </tr>

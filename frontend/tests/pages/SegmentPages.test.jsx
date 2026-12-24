@@ -420,7 +420,7 @@ describe('SegmentDetailPage', () => {
       'href',
       '/admin/customers/9'
     );
-    expect(screen.getByText('gấp 3 lần nhịp')).toBeInTheDocument();
+    expect(screen.getByText('gấp 3 lần chu kỳ')).toBeInTheDocument();
   });
 
   it('nhóm chưa có khách mua lại, chưa mua gì, không ai cần chăm sóc', async () => {
@@ -436,7 +436,7 @@ describe('SegmentDetailPage', () => {
     expect(await screen.findByText('Chưa có')).toBeInTheDocument();
     expect(screen.getByText('Chưa khách nào mua từ 2 đơn')).toBeInTheDocument();
     expect(screen.getByText('Khách trong nhóm chưa mua sản phẩm nào.')).toBeInTheDocument();
-    expect(screen.getByText('Không có khách nào quá nhịp mua.')).toBeInTheDocument();
+    expect(screen.getByText('Không có khách nào quá chu kỳ mua.')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Tặng mã cho khách cần chăm sóc (0)' })
     ).toBeDisabled();

@@ -55,7 +55,7 @@ function CtrSection() {
       </div>
       <p className="muted small">
         Mọi khách, kể cả khách chưa đăng nhập. Mỗi lần một khối gợi ý hiện trên màn hình, mỗi sản
-        phẩm trong khối tính 1 lượt hiện.
+        phẩm trong khối tính 1 lượt hiển thị.
       </p>
       {error && (
         <div className="alert alert-error">
@@ -72,7 +72,7 @@ function CtrSection() {
               <tr>
                 <th>Vị trí</th>
                 <th>Nguồn</th>
-                <th>Lượt hiện</th>
+                <th>Lượt hiển thị</th>
                 <th>Lượt bấm</th>
                 <th>Tỷ lệ bấm</th>
               </tr>
@@ -90,7 +90,7 @@ function CtrSection() {
               {result.rows.length === 0 && (
                 <tr>
                   <td colSpan={5} className="muted">
-                    Chưa có lượt hiện gợi ý nào trong khoảng này.
+                    Chưa có lượt hiển thị gợi ý nào trong khoảng này.
                   </td>
                 </tr>
               )}

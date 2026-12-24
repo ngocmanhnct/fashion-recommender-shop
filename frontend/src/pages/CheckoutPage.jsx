@@ -216,12 +216,12 @@ function CheckoutPage() {
                   checked={paymentMethod === 'ONLINE'}
                   onChange={() => setPaymentMethod('ONLINE')}
                 />
-                Thanh toán online qua VNPay (thẻ ATM, QR, thẻ quốc tế)
+                Thanh toán trực tuyến qua VNPay (thẻ ATM, QR, thẻ quốc tế)
               </label>
             ) : (
               <label className="payment-option muted">
                 <input type="radio" name="payment" disabled />
-                Thanh toán online qua VNPay (cửa hàng chưa bật)
+                Thanh toán trực tuyến qua VNPay (cửa hàng chưa bật)
               </label>
             )}
             {summary.onlinePaymentAvailable && paymentMethod === 'ONLINE' && (
