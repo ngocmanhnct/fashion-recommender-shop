@@ -10,7 +10,7 @@ export const ORDER_STATUS_LABELS = {
 
 export const PAYMENT_METHOD_LABELS = {
   COD: 'Thanh toán khi nhận hàng',
-  ONLINE: 'Thanh toán online',
+  ONLINE: 'Thanh toán trực tuyến (VNPay)',
 };
 
 const DATE = new Intl.DateTimeFormat('vi-VN', {

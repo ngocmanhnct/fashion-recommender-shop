@@ -53,12 +53,12 @@ function SegmentProfile({ code }) {
   const { data: profile, error, loading, reload } = useApiData(code, getSegmentProfile);
   const campaigns = useApiData(code, getCampaigns);
 
-  if (loading) return <p className="muted">Đang tải hồ sơ nhóm...</p>;
+  if (loading) return <p className="muted">Đang tải chân dung nhóm...</p>;
   if (error) {
     if (error.response?.status === 404) return <SegmentNotFound />;
     return (
       <div className="alert alert-error">
-        <p>{getErrorMessage(error, 'Không tải được hồ sơ nhóm')}</p>
+        <p>{getErrorMessage(error, 'Không tải được chân dung nhóm')}</p>
         <button type="button" className="btn btn-ghost" onClick={reload}>
           Thử lại
         </button>
@@ -73,7 +73,7 @@ function SegmentProfile({ code }) {
       </p>
       <div className="page-header">
         <div>
-          <p className="eyebrow">Hồ sơ nhóm</p>
+          <p className="eyebrow">Chân dung nhóm</p>
           <h1>{profile.name}</h1>
         </div>
         <Link to={`/admin/customers?segment=${profile.code}`} className="btn btn-ghost">
@@ -102,7 +102,7 @@ function SegmentProfile({ code }) {
           note={`${formatNumber(profile.deliveredOrders)} đơn Đã giao`}
         />
         <StatTile
-          label="Nhịp mua"
+          label="Chu kỳ mua"
           value={
             profile.avgPurchaseIntervalDays == null
               ? 'Chưa có'
@@ -115,7 +115,7 @@ function SegmentProfile({ code }) {
           }
         />
         <StatTile
-          label="Gắn bó trung bình"
+          label="Thời gian gắn bó trung bình"
           value={`${DECIMAL.format(profile.avgTenureDays)} ngày`}
           note="Kể từ đơn Đã giao đầu tiên"
         />
@@ -486,7 +486,7 @@ function CampaignResults({ campaigns }) {
                 <th>So với đối chứng</th>
                 <th>Doanh thu</th>
                 <th>Đã giảm</th>
-                <th>Doanh thu / 1đ giảm (gộp)</th>
+                <th>Doanh thu trên mỗi đồng giảm</th>
                 <th>Lãi tăng thêm</th>
               </tr>
             </thead>
@@ -551,13 +551,13 @@ function CareList({ profile }) {
     <section className="checkout-section care-list">
       <h2>Khách cần chăm sóc ({formatNumber(careCount)})</h2>
       <p className="muted small">
-        Khách mua từ 2 đơn trở lên nhưng đã lâu chưa mua lại: số ngày chưa mua vượt 1,5 lần nhịp mua
-        của chính khách đó và quá 30 ngày. Quá nhịp càng lâu càng đứng trước.
+        Khách mua từ 2 đơn trở lên nhưng đã lâu chưa mua lại: số ngày chưa mua vượt 1,5 lần chu kỳ
+        mua của chính khách đó và quá 30 ngày. Quá chu kỳ càng lâu càng đứng trước.
         {careCount > careList.length &&
           ` Đang hiện ${formatNumber(careList.length)} khách đầu tiên.`}
       </p>
       {careList.length === 0 ? (
-        <p className="muted">Không có khách nào quá nhịp mua.</p>
+        <p className="muted">Không có khách nào quá chu kỳ mua.</p>
       ) : (
         <table className="table">
           <thead>
@@ -565,7 +565,7 @@ function CareList({ profile }) {
               <th>Khách hàng</th>
               <th>Số đơn</th>
               <th>Đơn gần nhất</th>
-              <th>Nhịp mua</th>
+              <th>Chu kỳ mua</th>
               <th>Chưa mua</th>
             </tr>
           </thead>
@@ -583,7 +583,7 @@ function CareList({ profile }) {
                   <strong>{formatNumber(c.daysSinceLastOrder)} ngày</strong>
                   <div className="muted small">
                     gấp {DECIMAL.format(c.daysSinceLastOrder / Math.max(c.purchaseIntervalDays, 1))}{' '}
-                    lần nhịp
+                    lần chu kỳ
                   </div>
                 </td>
               </tr>

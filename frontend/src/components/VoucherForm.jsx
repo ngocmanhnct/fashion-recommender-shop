@@ -89,7 +89,7 @@ function VoucherForm({
         )}
         {field(
           'discountType',
-          'Kiểu giảm',
+          'Hình thức giảm',
           <select value={form.discountType} onChange={set('discountType')}>
             <option value="PERCENT">Giảm theo phần trăm</option>
             <option value="FIXED">Giảm số tiền cố định</option>

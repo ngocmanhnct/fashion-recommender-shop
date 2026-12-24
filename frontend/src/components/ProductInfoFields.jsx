@@ -75,8 +75,8 @@ function VariationNameFields({ info, update, fieldErrors, disabled, fixedCount }
     return <p className="muted small">Sản phẩm không có phân loại (chỉ có 1 biến thể).</p>;
   }
   const tiers = [
-    { field: 'variationName1', label: 'Tên tầng phân loại 1', placeholder: 'Ví dụ: Màu sắc' },
-    { field: 'variationName2', label: 'Tên tầng phân loại 2', placeholder: 'Ví dụ: Kích cỡ' },
+    { field: 'variationName1', label: 'Tên nhóm phân loại 1', placeholder: 'Ví dụ: Màu sắc' },
+    { field: 'variationName2', label: 'Tên nhóm phân loại 2', placeholder: 'Ví dụ: Kích cỡ' },
   ].slice(0, fixedCount ?? 2);
   return (
     <>
@@ -99,8 +99,8 @@ function VariationNameFields({ info, update, fieldErrors, disabled, fixedCount }
       </div>
       {fixedCount === undefined && (
         <p className="muted small">
-          Để trống cả 2 nếu sản phẩm không có phân loại (khi đó có đúng 1 biến thể). Số tầng không
-          đổi được sau khi tạo sản phẩm.
+          Để trống cả 2 nếu sản phẩm không có phân loại (khi đó có đúng 1 biến thể). Số nhóm phân
+          loại không đổi được sau khi tạo sản phẩm.
         </p>
       )}
     </>

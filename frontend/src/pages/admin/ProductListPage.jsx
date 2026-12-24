@@ -49,7 +49,7 @@ function ProductListPage() {
 
   const handleDelete = async (product) => {
     if (
-      !window.confirm(`Ngừng bán sản phẩm "${product.name}"? Mã SKU của nó sẽ được giải phóng.`)
+      !window.confirm(`Ngừng bán sản phẩm "${product.name}"? Mã SKU sẽ được bỏ trống để dùng lại.`)
     ) {
       return;
     }

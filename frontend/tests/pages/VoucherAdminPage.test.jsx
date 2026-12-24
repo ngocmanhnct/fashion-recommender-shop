@@ -73,7 +73,7 @@ describe('VoucherAdminPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Tạo mã mới' }));
     await userEvent.type(screen.getByLabelText(/^Mã/), 'moi50');
     await userEvent.type(screen.getByLabelText('Giảm tối đa (đ)'), '9000');
-    await userEvent.selectOptions(screen.getByLabelText('Kiểu giảm'), 'FIXED');
+    await userEvent.selectOptions(screen.getByLabelText('Hình thức giảm'), 'FIXED');
     expect(screen.queryByLabelText('Giảm tối đa (đ)')).not.toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Số tiền giảm (đ)'), '50000');
     await userEvent.type(screen.getByLabelText(/^Đơn tối thiểu/), '300000');
@@ -110,7 +110,7 @@ describe('VoucherAdminPage', () => {
     expect(await screen.findByText('Mã chỉ gồm chữ không dấu')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Dữ liệu không hợp lệ');
     await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
-    expect(screen.queryByLabelText('Kiểu giảm')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Hình thức giảm')).not.toBeInTheDocument();
   });
 
   it('sửa mã đã có người dùng: không đổi được chuỗi mã, lưu điều kiện mới', async () => {

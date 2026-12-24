@@ -50,7 +50,7 @@ describe('RecommendationStatsPage', () => {
     vi.mocked(recommendationAdminApi.getRecommendationCtr).mockResolvedValue({ ...CTR, rows: [] });
     renderPage();
     expect(
-      await screen.findByText('Chưa có lượt hiện gợi ý nào trong khoảng này.')
+      await screen.findByText('Chưa có lượt hiển thị gợi ý nào trong khoảng này.')
     ).toBeInTheDocument();
     expect(screen.queryByText('Tổng')).not.toBeInTheDocument();
   });

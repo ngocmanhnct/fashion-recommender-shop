@@ -46,7 +46,7 @@ function SegmentPage() {
       {model ? (
         <p className="muted small">
           Huấn luyện lúc {formatDateTime(model.trainedAt)} trên {formatNumber(model.customerCount)}{' '}
-          khách · {model.clusterCount} nhóm (điểm gãy Elbow ở {model.elbowClusterCount} nhóm) ·
+          khách · {model.clusterCount} nhóm (điểm khuỷu Elbow ở {model.elbowClusterCount} nhóm) ·
           Silhouette {SILHOUETTE.format(model.silhouette)} · {formatNumber(segmentedCount)} khách đã
           phân nhóm
         </p>
@@ -94,7 +94,7 @@ function SegmentPage() {
             )}
             <div className="segment-card-links">
               <Link to={`/admin/segments/${s.code}`} className="btn btn-primary">
-                Hồ sơ nhóm
+                Chân dung nhóm
               </Link>
               <Link to={`/admin/customers?segment=${s.code}`} className="small">
                 Xem khách trong nhóm ›
@@ -131,8 +131,8 @@ function SegmentPage() {
             chi tiêu rất lớn không lấn át và 3 chỉ số có trọng lượng ngang nhau.
           </li>
           <li>
-            Chạy K-Means với K từ 3 đến 6; chọn K theo điểm gãy Elbow và chỉ số Silhouette (càng gần
-            1 các nhóm càng tách bạch, mục tiêu từ 0,3).
+            Chạy K-Means với K từ 3 đến 6; chọn K theo điểm khuỷu (Elbow) và chỉ số Silhouette (càng
+            gần 1 các nhóm càng tách bạch, mục tiêu từ 0,3).
           </li>
           <li>
             Đặt tên nhóm bằng cách ghép tâm mỗi nhóm với kiểu khách mẫu gần nhất (VIP, thân thiết,
