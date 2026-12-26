@@ -915,7 +915,7 @@ Trong ngân sách 1,5 giây của NFR-01 (mức "gợi ý sản phẩm"), phần
 
 ### 4.7 Kết quả đo so với ngưỡng (đo lại 27/12/2026)
 
-Đo tải ngày 27/12/2026 bằng `perf/tai-dong-thoi.mjs` trên danh mục H&M 4.212 sản phẩm: 50 khách đồng thời, 180 giây, 13.304 yêu cầu, 0 lỗi (cách đo và lần đo 04/11 ở `perf/README.md`). Chi tiết ở `TEST_PLAN_AND_CASES.MD` Mục 8.2.
+Đo tải ngày 27/12/2026 bằng `perf/tai-dong-thoi.mjs` trên danh mục H&M 4.212 sản phẩm: 50 khách đồng thời, 180 giây, 13.304 yêu cầu, 0 lỗi (cách đo và lần đo 04/11 ở `perf/README.md`). Đo thêm staging qua internet từ máy của GitHub ở Hoa Kỳ (chỉ đọc, 50 khách, 5.936 yêu cầu, 0 lỗi): P95 đọc dữ liệu 530 ms, gợi ý tính khi yêu cầu 262 ms. Chi tiết ở `TEST_PLAN_AND_CASES.MD` Mục 8.2.
 
 | NFR | Ngưỡng | Kết quả đo | Đạt |
 |---|---|---|---|

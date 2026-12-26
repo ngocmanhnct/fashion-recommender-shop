@@ -4,20 +4,21 @@
 
 - **Sinh viên:** Đoàn Ngọc Mạnh (23110124). **Công cụ AI:** Claude (Anthropic). Tuần 1–3 ghi theo phiên bản hiển thị lúc đó (Sonnet 5); ngày 30/09 có dùng thêm Claude Code trên máy sinh viên; từ 31/10 dùng Claude Code chạy trên môi trường cloud, có quyền ghi vào repository (xem Quy ước).
 - **Phạm vi:** chỉ ghi các buổi dùng AI cho mã nguồn, cấu hình, CI/CD và tài liệu kỹ thuật trong repository. Các buổi dùng AI cho nội dung báo cáo (file tiểu luận, báo cáo tuần, khảo sát) không ghi ở đây.
-- **Nguồn:** tổng hợp ngày 22/10/2026, cập nhật 30/10/2026, 04/11/2026, 06/11/2026, 11/12/2026 và 23/12/2026, từ Mục B "AI Usage Log" của báo cáo tuần (`docs/bao-cao-tuan-01.docx` đến `-12.docx`), nhật ký quyết định của dự án và lịch sử Git/PR/Issues trên GitHub. Bảng dưới là bản tóm tắt; chi tiết từng buổi xem Mục B của báo cáo tuần tương ứng.
+- **Nguồn:** tổng hợp ngày 22/10/2026, cập nhật 30/10/2026, 04/11/2026, 06/11/2026, 11/12/2026, 23/12/2026 và 27/12/2026, từ Mục B "AI Usage Log" của báo cáo tuần (`docs/bao-cao-tuan-01.docx` đến `-12.docx`), nhật ký quyết định của dự án và lịch sử Git/PR/Issues trên GitHub. Bảng dưới là bản tóm tắt; chi tiết từng buổi xem Mục B của báo cáo tuần tương ứng.
 - **Quy ước:**
   - Ngày theo giờ Việt Nam, là ngày làm việc thật.
   - Mã commit là commit trên `main` chứa phần việc đó.
   - **Ai ghi vào repository:**
     - Đến hết 30/10 (dòng 1–35): sinh viên tự commit, push và merge mọi PR; AI không có quyền ghi vào repository.
     - Từ 31/10 (dòng 36 trở đi): sinh viên giao cho Claude quyền tạo nhánh, commit, push, mở PR, mở issue và merge, dưới tài khoản GitHub của sinh viên. Commit ghi tên tác giả "Ngoc Manh" theo yêu cầu của sinh viên, nên lịch sử Git không phân biệt được; bảng dưới là nơi kê khai.
-    - Điều kiện merge: đủ 6 job CI xanh và SonarQube 0 issue mới. Sinh viên chọn chức năng, chọn phương án khi có nhiều lựa chọn, và kiểm tra lại sau khi merge.
+    - Điều kiện merge: đủ 6 job CI xanh và SonarQube 0 issue mới; từ 27/12 quy tắc bảo vệ nhánh `main` tự chặn merge khi cổng SonarQube không đạt. Sinh viên chọn chức năng, chọn phương án khi có nhiều lựa chọn, và kiểm tra lại sau khi merge.
     - Quy trình kiểm soát cho giai đoạn này ghi ở `AI_REVIEW.MD` Mục 6.
-  - Dòng đánh dấu (\*): các buổi từ 28/10 sau khi chốt báo cáo Tuần 8, không ghi ngay trong tuần mà soạn sau từ lịch sử trao đổi và lịch sử Git; đã đưa vào Mục B báo cáo Tuần 9 (đến 04/11), Tuần 10 (05/11–06/11), Tuần 11 (06/11–30/11) và Tuần 12 (01/12–04/12); các buổi 05/12–23/12 (dòng 73–91) đưa vào báo cáo tuần kế tiếp.
-  - **Cột "Prompt chính sử dụng":** từ dòng 77, câu trong ngoặc kép là nguyên văn sinh viên gõ, chép từ lịch sử trao đổi đã lưu, giữ cả lỗi gõ; mỗi buổi chỉ chép các câu chính. Các dòng trước đó phần lớn là tóm tắt, không phải nguyên văn. Dòng 89–90 làm ở phiên Claude Code khác, chưa trích được nguyên văn nên ghi rõ là thiếu.
+  - Dòng đánh dấu (\*): các buổi từ 28/10 sau khi chốt báo cáo Tuần 8, không ghi ngay trong tuần mà soạn sau từ lịch sử trao đổi và lịch sử Git; đã đưa vào Mục B báo cáo Tuần 9 (đến 04/11), Tuần 10 (05/11–06/11), Tuần 11 (06/11–30/11) và Tuần 12 (01/12–04/12); các buổi 05/12–27/12 (dòng 73–96) đưa vào báo cáo tuần kế tiếp.
+  - **Cột "Prompt chính sử dụng":** từ dòng 77, câu trong ngoặc kép là nguyên văn sinh viên gõ, chép từ lịch sử trao đổi đã lưu, giữ cả lỗi gõ; mỗi buổi chỉ chép các câu chính. Các dòng trước đó phần lớn là tóm tắt, không phải nguyên văn. Dòng 89–90 và 95 làm ở phiên Claude Code khác, chưa trích được nguyên văn nên ghi rõ là thiếu; sinh viên không nhớ chính xác câu đã gõ nên không viết lại theo trí nhớ.
   - **Phiên bản model:** chỉ ghi ở dòng có căn cứ (dòng 89–90 theo thông tin trong commit); các dòng chỉ ghi "Claude Code" là không lưu lại phiên bản.
-  - Commit ở PR #232–#234 (22/12) ghi tác giả "Claude", commit ở PR #231 ghi Claude là đồng tác giả, khác với quy ước ở trên.
+  - Commit ở PR #232–#234 (22/12) ghi tác giả "Claude", commit ở PR #231 và #243–#245 ghi Claude là đồng tác giả, khác với quy ước ở trên.
   - Cột "Phần SV tinh chỉnh" ở dòng 36 trở đi ghi đúng phần sinh viên làm; phần còn lại, kể cả merge, do AI làm.
+  - Bảng tách phần sinh viên và phần AI theo từng khoảng PR ở `AI_REVIEW.MD` Mục 7.
 
 ## 1. Bảng nhật ký
 
@@ -113,7 +114,12 @@
 | 88 (\*) | Claude Code | 21/12. Ẩn câu hỏi thương hiệu khi cửa hàng chỉ có 1 thương hiệu (issue #228); cập nhật đặc tả khảo sát | "bạn làm giúp mình luôn đi phần chưa đụng bạn cũng làm giúp mình luôn nhé"; "bạn tự merge luôn nha" | `BrandRepository`, `SurveyService`, test, đặc tả, Postman | Giao việc, cho phép merge; AI merge PR #229 | `c1fb5dd` |
 | 89 (\*) | Claude Code (Opus 5.5) | 21–22/12. Đăng nhập ngay sau khi đặt lại mật khẩu, quay lại trang đang muốn vào (issue #230) | Chưa trích được nguyên văn: làm ở phiên Claude Code ngoài nơi lưu trao đổi của dự án | `returnPath.js`, các trang đăng nhập, đăng ký, đặt lại mật khẩu, test | Chưa ghi lại được từ phiên đó; PR #231 | `7e8509f` |
 | 90 (\*) | Claude Code (Opus 5.5) | 22/12. Cập nhật `TEST_PLAN_AND_CASES.MD`, thêm `REFERENCES.MD`; PROGRESS_LOG đến Tuần 15; thay `REPORT.PDF` bằng bản 22/12 | Chưa trích được nguyên văn: cùng loại phiên với dòng 89 | Các file trong `submission_docs/` | Chưa ghi lại được từ phiên đó; PR #232, #234, #233 | `b67110c`, `687a22f`, `715cd71` |
-| 91 (\*) | Claude Code (Opus 5.6) | 23/12. Cập nhật AI_LOG từ 14/12 đến 23/12; sửa lời dặn trong bộ thử nghiệm người dùng cho đúng danh mục hiện tại | "mục 6 bạn cập nhật nhật kí AI đi cứ theo những lần trước đó" | Dòng 77–91, lỗi 57–59, một câu trong `uat/kich-ban-tac-vu.md` | Yêu cầu cập nhật theo thông báo nộp của Khoa | (PR này) |
+| 91 (\*) | Claude Code (Opus 5.6) | 23/12. Cập nhật AI_LOG từ 14/12 đến 23/12; sửa lời dặn trong bộ thử nghiệm người dùng cho đúng danh mục hiện tại | "mục 6 bạn cập nhật nhật kí AI đi cứ theo những lần trước đó" | Dòng 77–91, lỗi 57–59, một câu trong `uat/kich-ban-tac-vu.md` | Yêu cầu cập nhật theo thông báo nộp của Khoa | `887d99b` |
+| 92 (\*) | Claude Code | 23/12. Thêm cột dữ liệu kiểm thử, kết quả mong đợi, trạng thái cho 69 ca trong `TEST_PLAN_AND_CASES.MD` | "các file có theo hướng dẫn ở checklist của anh Duy không"; "1" (chọn phương án bổ sung 3 cột) | Nội dung 3 cột, lấy giá trị từ mã test | Yêu cầu đối chiếu với checklist, chọn phương án; AI merge PR #236 | `001a2fc` |
+| 93 (\*) | Claude Code | 23/12. Chạy 10 kịch bản khách do máy thực hiện và rà soát lỗi trên bản đầy đủ 4.212 sản phẩm; sửa 4 nhóm lỗi (issue #237–#240) | "bạn làm mục 11 đi, không cần người thật cho kịch bản cho 10 người rồi làm xong toognr hợp thành mục 11"; "bạn chạy thêm nhiều kịch bản hơn được không, chủ yếu để rà soát lỗi thôi" | `submission_docs/uat/mo-phong/`, `SearchDictionary`, sửa khảo sát, yêu thích, kiểm tra dữ liệu nhập, test hồi quy | Yêu cầu mở rộng số kịch bản. Kết quả ghi rõ là máy chạy, không phải người dùng thật, không có điểm SUS; AI merge PR #241 | `6f6d225` |
+| 94 (\*) | Claude Code | 23/12. Đưa bản luận văn cuối vào repo, sửa số chương, mục, bảng đang trích trong tài liệu | "có" (đồng ý với đề nghị cập nhật repo theo báo cáo mới) | `REPORT.PDF`, `REFERENCES.MD`, chú thích và tài liệu | Duyệt đề nghị; AI merge PR #242 | `f4e84f0` |
+| 95 (\*) | Claude Code | 24/12. Menu quản trị cuộn riêng; thẻ nhóm khách gọn hơn, "Nên làm" đổi thành "Cách chăm sóc"; script tua thời gian để demo gợi ý, phân nhóm | Chưa trích được nguyên văn: làm ở phiên Claude Code ngoài nơi lưu trao đổi của dự án | `index.css`, `SegmentPlaybook`, `segmentText.js`, `app/simulation/time_shift.py`, test | Chưa ghi lại được từ phiên đó; PR #243, #244, #245 | `45b4c88`, `2410607`, `240ecc4` |
+| 96 (\*) | Claude Code (Opus 5.6) | 27/12. Bổ sung theo phiếu nhận xét của GVHD: sửa truy vấn "phổ biến" chậm (issue #246), thêm 5 test E2E, cổng SonarQube chặn merge và xuất báo cáo, log tập trung, tải bản sao lưu ra ngoài máy ảo, đo lại hiệu năng, đồng bộ tài liệu với mã nguồn | "xem bổ sung được các khuyết điểm nào thì bổ sung rồi thứ hai anh Duy chấm lại lấy điểm final của giảng viên hướng dẫn chấm" (kèm file phiếu nhận xét) | `ProductPopularityRepositoryImpl`, 5 file E2E, `bao-cao-sonar.mjs`, `vector.yaml`, `do-staging.yml`, `tai-ban-sao-luu.ps1`, tài liệu trong `submission_docs/` | Chuyển phiếu nhận xét, yêu cầu bổ sung mọi điểm làm được; bật máy ảo staging; AI merge PR #247 | `5db77d6` |
 
 ## 2. Danh mục lỗi / ảo giác của AI đã phát hiện và sửa chữa
 
@@ -206,25 +212,34 @@ Chỉ tính lỗi lọt qua bước giao bài (sinh viên đã nhận file hoặ
 57. **Khách làm lại khảo sát nhưng gợi ý gần như không đổi.** Trọng số khảo sát luôn là 0,5 nên khách đã có nhiều hành vi không thấy tác dụng của câu trả lời mới. Nguyên nhân: AI chỉ tính tới khách mới làm khảo sát lần đầu. Sinh viên phát hiện khi hỏi "nếu khách hàng trả lời khảo sát thêm nữa thì sao". (Sửa ở `0bb2c82`; issue #219.)
 58. **Đặt lại mật khẩu xong đăng nhập ngay thì bị đưa về trang chủ** nếu trình duyệt còn phiên của tài khoản khác. Trang đăng nhập thấy phiên cũ nên tự chuyển đi. Phát hiện khi tự test trên staging. (Sửa ở `7e8509f`; issue #230.)
 59. **Cập nhật README nhưng bỏ sót bảng nợ kỹ thuật đã cũ** ở PR #215. Nguyên nhân: AI không đối chiếu từng dòng của bảng với hệ thống hiện tại. Sinh viên phát hiện. Lỗi quy trình, không mở issue. (Còn sót ở `e52c386`, sửa ở `db42aee`.)
+60. **Ô tìm kiếm không hiểu cách gọi thông dụng** (vd "mũ nam" ra giày và áo, "quần jean nam" không ra gì) sau khi đổi sang danh mục H&M tiếng Anh. Nguyên nhân: AI chỉ thử từ khóa có sẵn trong dữ liệu. AI phát hiện khi chạy kịch bản mô phỏng. (Sửa ở `6f6d225`; issue #237.)
+61. **Khảo sát chọn áo thun, tầm giá trên 1 triệu nhưng gợi ý toàn áo khoác**, do quy tắc nới loại đồ khi ít hàng (sửa của lỗi 55) áp dụng cả cho loại khách đã chọn đích danh. AI phát hiện khi chạy 400 lượt khảo sát ngẫu nhiên. (Sửa ở `6f6d225`; issue #238.)
+62. **Bấm Yêu thích khi chưa đăng nhập, đăng nhập xong món không được lưu.** AI phát hiện khi chạy kịch bản mô phỏng. (Sửa ở `6f6d225`; issue #239.)
+63. **API nhận số lượng lẻ và giá quá lớn.** AI phát hiện khi thử 93 thao tác sai. (Sửa ở `6f6d225`; issue #240.)
+64. **Trang danh sách chậm khi danh mục tăng từ 1.050 lên 4.212 sản phẩm**: P95 đọc dữ liệu 2.007 ms với 50 khách, vượt chỉ tiêu 1.000 ms. Nguyên nhân: AI sắp xếp bằng trường `@Formula`, MySQL đếm lại số đã bán cho từng sản phẩm; đổi danh mục xong không đo lại. Phiếu nhận xét của GVHD chỉ ra số đo đã cũ, đo lại thì lộ lỗi. (Sửa ở `5db77d6`, P95 còn 153 ms; issue #246.)
+65. **`SRS_SDD.MD` lệch với mã nguồn**: BR-08 mô tả `UPDATE` có điều kiện trong khi mã dùng `SELECT … FOR UPDATE`, phần lược đồ chưa có V14–V17. Nguyên nhân: AI cập nhật tài liệu theo từng PR nhưng không đối chiếu lại cả file. GVHD phát hiện khi chấm. Lỗi quy trình, không mở issue. (Sửa ở `5db77d6`.)
 
 ## 3. Tổng hợp
 
-- **Số lỗi lọt qua bước giao bài:** 59 mục.
+- **Số lỗi lọt qua bước giao bài:** 65 mục.
   - Mục 1–28 (đến 30/10): 22 lỗi mã nguồn, cấu hình; 1 lỗi do kiến thức cũ; 5 lỗi quy trình.
   - Mục 29–40 (30/10–04/11): gộp 27 issue (#65–#111), trong đó 1 lỗi Critical.
   - Mục 41–48 (04/11–06/11): 6 issue (#113, #124, #126, #130, #132, #137), 1 lỗi không mở issue, 1 lỗi quy trình.
   - Mục 49–56 (06/11–11/12): 7 issue (#142, #143, #167, #178, #189, #203, #205) và 1 lỗi thiết kế không mở issue (A/B, mục 51).
   - Mục 57–59 (14/12–23/12): 2 issue (#219, #230) và 1 lỗi quy trình.
+  - Mục 60–65 (23/12–27/12): 5 issue (#237–#240, #246) và 1 lỗi quy trình.
   - Rubric yêu cầu ≥ 5.
 - **Ai phát hiện:** SonarQube Cloud 10 lỗi (4, 5, 6, 8, 10, 13, 16, 17, 18, 27); AI tự phát hiện khi đọc lại CI, diff, log hoặc khi đo, rà soát 9 lỗi (2, 11, 12, 15, 19, 20, 21, 25, 28); sinh viên tự test hoặc kiểm tra 6 lỗi (3, 7, 9, 23, 24, 26); test tự động trong CI 2 lỗi (14, 22); lộ ra khi cùng chạy lệnh dựng backend 1 lỗi (1).
 - **Ai phát hiện (mục 29–40):** GVHD khi xem demo 1 (29); CI 2 (30, 32); SonarQube 1 (31); CI và SonarQube trước khi merge 1 (34); đối chiếu đặc tả sau khi merge 1 (33); buổi tổng duyệt với agent rà code và agent đóng vai hội đồng 5 (35–39); AI tự chấm theo rubric 1 (40).
 - **Ai phát hiện (mục 41–48):** sinh viên tự test 3 (41, 44, 45); AI khi quét khảo sát, đo Lighthouse, làm chức năng hoặc đọc lại log, kết quả CI 5 (42, 43, 46, 47, 48).
 - **Ai phát hiện (mục 49–56):** SonarQube 1 (49); CI 3 (52, 53, 54); AI khi đánh giá trên dữ liệu thật, rà soát, quét khảo sát hoặc thử trên staging 4 (50, 51, 55, 56).
 - **Ai phát hiện (mục 57–59):** sinh viên 2 (57, 59); tự test trên staging 1 (58).
+- **Ai phát hiện (mục 60–65):** AI khi chạy kịch bản mô phỏng 4 (60–63); đo lại theo phiếu nhận xét của GVHD 1 (64); GVHD 1 (65).
 - **Bài học đã thành quy tắc:**
   - Trong `AI_REVIEW.MD`: đọc kết quả SonarQube trước khi merge (R5, sau lỗi 4); AI không ghi vào repository (Nguyên tắc chung, sau lỗi 25); không đưa secret vào prompt (P1: khóa VNPay, khóa SSH, token SonarQube, mật khẩu tài khoản demo do sinh viên tự nhập).
   - Trong quy tắc làm việc của AI ở dự án: luôn `await run(...)` (sau lỗi 8); giữ LF cho file tài liệu (sau lỗi 11); so md5 sau mỗi lần ghi file sang máy sinh viên (sau lỗi 26); đưa lệnh cho đúng loại terminal (sau lỗi 24); thử test CSDL trên MySQL mới trống giống CI (sau lỗi 14); đọc đúng dòng SonarQube chỉ ra rồi mới sửa (sau lỗi 27).
   - Từ 30/10: test chờ kết quả effect bằng `waitFor` (sau lỗi 30); không tính `Duration` trên `LocalDateTime` (sau lỗi 31); kết quả đánh giá tốt bất thường thì kiểm tra rò rỉ nhãn trước khi báo (sau lỗi 35); quy trình làm việc đổi thì cập nhật AI_LOG và AI_REVIEW cùng ngày (sau lỗi 40).
   - Từ 04/11: dữ liệu mô phỏng không đọc cấu hình đang sửa được trong CSDL (sau lỗi 42); lỗi tìm thấy trong lúc làm PR khác vẫn mở issue (sau lỗi 46); nói nguyên nhân CI đỏ chỉ sau khi đọc đúng bước báo lỗi trong log (sau lỗi 47).
+  - Từ 27/12: đổi quy mô dữ liệu thì đo lại hiệu năng (sau lỗi 64); đổi cơ chế trong mã thì tìm mọi chỗ tài liệu mô tả cơ chế cũ (sau lỗi 65).
   - Lỗi lặp lại (lỗi 6 và 17, lỗi 4 và 8) cho thấy bài học chỉ có tác dụng khi được ghi thành quy tắc; lỗi 22 cho thấy test thành phần không bắt được lỗi phối hợp giữa các phần, nên test đầu cuối được đưa vào CI từ PR #64.
 - **Đối chiếu Git:** mỗi dòng có mã commit đều kiểm tra được bằng `git show <mã>`. Danh sách issue lỗi: https://github.com/ngocmanhnct/fashion-recommender-shop/issues?q=label%3Abug

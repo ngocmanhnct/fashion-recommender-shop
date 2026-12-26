@@ -64,7 +64,7 @@ Ngày 31/10, sinh viên cho phép Claude Code (chạy trên môi trường cloud
 | # | Điều kiện | Cách thực hiện |
 |---|---|---|
 | A1 | Sinh viên quyết định phạm vi | Mỗi chức năng bắt đầu từ yêu cầu của sinh viên; khi có nhiều cách làm, AI đưa các phương án đánh số kèm khuyến nghị, sinh viên chọn |
-| A2 | Chỉ merge khi qua cổng tự động | Đủ 6 job CI xanh (Backend, Frontend, ML service, Docker images, SonarQube Cloud, gitleaks), SonarQube 0 issue mới; AI đọc log CI và kết quả SonarQube trước khi merge (R3, R5) |
+| A2 | Chỉ merge khi qua cổng tự động | Đủ 6 job CI xanh (Backend, Frontend, ML service, Docker images, SonarQube Cloud, gitleaks), SonarQube 0 issue mới; AI đọc log CI và kết quả SonarQube trước khi merge (R3, R5). Từ 27/12, 6 job này là check bắt buộc của `main`: cổng SonarQube không đạt thì GitHub không cho merge, kể cả khi AI hay sinh viên bỏ sót |
 | A3 | Mỗi lỗi một issue | Lỗi CI, SonarQube hay tổng duyệt bắt được đều mở issue theo mẫu, PR sửa ghi `Fixes #n` |
 | A4 | Không đưa secret cho AI | Giữ nguyên P1: khóa VNPay, mật khẩu Gmail, mật khẩu admin, khóa SSH do sinh viên tự đặt trong `.env` và GitHub Secrets |
 | A5 | Rà soát độc lập định kỳ | 01–03/11: tổng duyệt bằng 3 agent rà code và 1 agent đóng vai hội đồng; tìm 17 lỗi (#93–#106, #108, #109, #111), trong đó có lỗi rò rỉ nhãn khi đánh giá gợi ý (#99) |
@@ -72,3 +72,32 @@ Ngày 31/10, sinh viên cho phép Claude Code (chạy trên môi trường cloud
 | A7 | Cập nhật thư viện không tự động merge | PR Dependabot chỉ merge từng cái sau khi CI xanh trên bản đã gộp `main` mới nhất; PR làm đỏ CI thì đóng và ghi lý do (04/11: merge 8 PR, đóng #116 nâng Java 25 vì healthcheck backend báo unhealthy, chặn đề xuất Java lớn hơn 21 ở PR #128) |
 
 Rủi ro của giai đoạn này: sinh viên không đọc từng dòng trước khi merge, nên R1 được bù bằng A5, A6 và bộ câu hỏi ôn tập về các PR #68–#110. Các lỗi AI gây ra trong giai đoạn này và cách phát hiện ghi ở `AI_LOG.MD` Mục 2 (d) và (e).
+
+## 7. Tách phần sinh viên và phần AI
+
+Commit của AI mang tên "Ngoc Manh" nên không thể phân biệt bằng tên tác giả, nhưng phân biệt được bằng **số PR**: quyền ghi của AI bắt đầu đúng từ PR #68 (31/10/2026). Đếm trên `main` tại commit `5db77d6`:
+
+| Khoảng PR | Thời gian | Số PR đã merge | Ai viết mã | Ai commit, push, merge | Dòng trong `AI_LOG.MD` |
+|---|---|---:|---|---|---|
+| Trước #68 | đến 30/10 | 42 | AI đề xuất, sinh viên chạy thử, sửa và đưa vào repo | Sinh viên | 1–35 |
+| Từ #68, trừ Dependabot | 31/10–27/12 | 90 | AI | AI, sau khi đủ điều kiện ở Mục 6 | 36–96 |
+| Dependabot | 04/11–27/12 | 23 | Bot nâng phiên bản thư viện | AI merge từng PR sau khi CI xanh | 54, 66, 82 |
+
+Kiểm tra lại: `git log --merges --grep "Merge pull request #68 "` cho điểm bắt đầu; mọi commit trước đó do sinh viên đưa vào.
+
+Tách theo loại công việc:
+
+| Công việc | Sinh viên | AI |
+|---|---|---|
+| Đề tài, phạm vi, 21 chức năng, KPI | Chọn và chốt với GVHD, ký bản cam kết | Soạn văn bản theo ý sinh viên |
+| Khảo sát hiện trạng | Lập, gửi phiếu, thu 33 phiếu | Tổng hợp số liệu |
+| Quyết định lớn | Phân loại 2 tầng, bỏ giới hạn "thời trang", bỏ thử nghiệm A/B, đổi danh mục sang H&M, giữ câu thương hiệu trong khảo sát, đo thêm phần mua lại | Nêu phương án, ưu nhược điểm, khuyến nghị |
+| Mã nguồn và test đến PR #67 | Chạy trên máy, sửa, commit, merge | Viết đề xuất |
+| Mã nguồn và test từ PR #68 | Nêu yêu cầu, chọn phương án, dùng thử trên staging, báo lỗi (#124, #130, #132, #219 và các lỗi 3, 7, 9, 23, 24, 26, 44, 45, 57, 59 trong `AI_LOG.MD`) | Viết mã, test, mở và merge PR |
+| Hạ tầng | Tạo máy ảo Azure, tên miền, secret, tài khoản VNPay, UptimeRobot | Viết cấu hình, workflow, script |
+| Trình bày | Báo cáo trực tiếp với GVHD, bảo vệ, chịu trách nhiệm toàn bộ nội dung | Soạn nháp tài liệu |
+
+Hai điểm chưa đạt, ghi lại để minh bạch:
+
+- **Dòng 89, 90, 95 của `AI_LOG.MD` thiếu prompt nguyên văn.** Các buổi này làm ở nơi không lưu cùng dự án. Sinh viên không nhớ chính xác nên không viết lại theo trí nhớ.
+- **Dòng 83 vi phạm P1.** Mã kết nối của môi trường thử VNPay từng được gửi cho AI để ghi vào `.env` trên máy. Mã không có trong repo (gitleaks quét toàn bộ lịch sử, 0 secret) và chỉ dùng cho giao dịch thử, không có tiền thật. Theo P4, mã phải được thay bằng mã mới xin từ VNPay.

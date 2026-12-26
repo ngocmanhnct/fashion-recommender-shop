@@ -212,7 +212,11 @@
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/repository/RecommendationRepository.java">
 </file>
+<file name="backend/src/main/java/com/manhdn/fashionshop/repository/SearchTerm.java">
+</file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/repository/BrandRepository.java">
+</file>
+<file name="backend/src/main/java/com/manhdn/fashionshop/repository/ProductPopularityRepositoryImpl.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/repository/SurveyResultRepository.java">
 </file>
@@ -220,9 +224,13 @@
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/repository/VoucherRecipientRepository.java">
 </file>
+<file name="backend/src/main/java/com/manhdn/fashionshop/repository/ProductPopularityRepository.java">
+</file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/repository/ReviewRepository.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/repository/SegmentCampaignRepository.java">
+</file>
+<file name="backend/src/main/java/com/manhdn/fashionshop/repository/SearchDictionary.java">
 </file>
 <file name="backend/src/main/java/com/manhdn/fashionshop/repository/PasswordResetTokenRepository.java">
 </file>

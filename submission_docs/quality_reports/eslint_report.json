@@ -55,6 +55,61 @@
   "usedDeprecatedRules": []
  },
  {
+  "filePath": "frontend/e2e/password-reset.spec.js",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
+  "filePath": "frontend/e2e/review.spec.js",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
+  "filePath": "frontend/e2e/survey.spec.js",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
+  "filePath": "frontend/e2e/voucher.spec.js",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
+  "filePath": "frontend/e2e/wishlist.spec.js",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
   "filePath": "frontend/eslint.config.js",
   "messages": [],
   "suppressedMessages": [],
@@ -1331,6 +1386,17 @@
   "usedDeprecatedRules": []
  },
  {
+  "filePath": "frontend/src/services/pendingWish.js",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
   "filePath": "frontend/src/services/productAdminApi.js",
   "messages": [],
   "suppressedMessages": [],
@@ -1419,6 +1485,17 @@
   "usedDeprecatedRules": []
  },
  {
+  "filePath": "frontend/src/services/returnPath.js",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
   "filePath": "frontend/src/services/reviewApi.js",
   "messages": [],
   "suppressedMessages": [],
@@ -1430,7 +1507,29 @@
   "usedDeprecatedRules": []
  },
  {
+  "filePath": "frontend/src/services/segmentText.js",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
   "filePath": "frontend/src/services/surveyApi.js",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
+  "filePath": "frontend/src/services/surveyFlow.js",
   "messages": [],
   "suppressedMessages": [],
   "errorCount": 0,
@@ -2135,6 +2234,39 @@
  },
  {
   "filePath": "frontend/tests/services/recommendationSeen.test.js",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
+  "filePath": "frontend/tests/services/returnPath.test.js",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
+  "filePath": "frontend/tests/services/segmentText.test.js",
+  "messages": [],
+  "suppressedMessages": [],
+  "errorCount": 0,
+  "fatalErrorCount": 0,
+  "warningCount": 0,
+  "fixableErrorCount": 0,
+  "fixableWarningCount": 0,
+  "usedDeprecatedRules": []
+ },
+ {
+  "filePath": "frontend/tests/services/surveyFlow.test.js",
   "messages": [],
   "suppressedMessages": [],
   "errorCount": 0,

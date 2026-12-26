@@ -49,10 +49,10 @@ Số liệu tính trên commit `c415b14`, ngày 06/11/2026. Ngày 16/11/2026 b�
 | | pytest + TestClient | `ml-service/tests/test_health.py`, `test_recommendation_db.py::test_*_api` | API nội bộ của ml-service | (tính ở trên) |
 | **E2E** | Playwright (Chromium thật) trên cả cụm Docker Compose 4 container, kèm hộp thư thử Mailpit | `frontend/e2e/*.spec.js` | 9 luồng chính qua giao diện thật: <br>• đăng ký, đăng nhập <br>• gộp giỏ khi đăng nhập <br>• đặt đơn COD <br>• admin chuyển trạng thái đơn <br>• khảo sát rẽ nhánh (câu chi tiết quần áo) và gợi ý đúng loại <br>• admin tạo mã giảm giá, khách dùng, hủy đơn trả lượt <br>• đánh giá sau khi nhận hàng <br>• yêu thích trước khi đăng nhập <br>• quên mật khẩu qua email | 11 |
 
-**Tổng số test** (CI trên `main`, commit `d24d944`, 17/12/2026):
-- Backend: 225 lần chạy JUnit.
-- ml-service: 229 test.
-- Frontend: 413 test Vitest (56 file) và 6 test E2E.
+**Tổng số test** (CI trên `main`, commit `5db77d6`, 27/12/2026):
+- Backend: 241 lần chạy JUnit.
+- ml-service: 244 test.
+- Frontend: 435 test Vitest (59 file) và 11 test E2E.
 
 Bảng trên mô tả cách chia tầng; số trong cột "Số test" là số đếm ngày 06/11/2026 (sau khi trừ test A/B), từ đó mỗi PR thêm test cho phần mình sửa.
 
@@ -268,17 +268,17 @@ Các ca này cần dịch vụ bên ngoài, tài khoản thật hoặc mắt ng�
 
 ## 8. Kết quả kiểm thử
 
-### 8.1 Test tự động trên `main` (commit `d24d944`, 17/12/2026)
+### 8.1 Test tự động trên `main` (commit `5db77d6`, 27/12/2026)
 
 | Bộ test | Số test | Kết quả | Độ phủ dòng |
 |---|---:|---|---|
-| Backend (JUnit, JaCoCo) | 225 lần chạy | 225 pass, 0 lỗi | 93,1% (nhánh 83,6%) |
-| ml-service (pytest, pytest-cov) | 229 | 229 pass | 98,1% (nhánh 92,8%) |
-| Frontend (Vitest) | 413 (56 file) | 413 pass | 86,8% (nhánh 82,5%) |
-| E2E (Playwright, Chromium) | 6 | 6 pass | — |
+| Backend (JUnit, JaCoCo) | 241 lần chạy | 241 pass, 0 lỗi | 93,4% (nhánh 84,4%) |
+| ml-service (pytest, pytest-cov) | 244 | 244 pass | 98,0% (nhánh 92,7%) |
+| Frontend (Vitest) | 435 (59 file) | 435 pass | 87,2% (nhánh 83,0%) |
+| E2E (Playwright, Chromium) | 11 | 11 pass | — |
 
 - **CI:** các job Backend, Frontend, ML service, Docker images, SonarQube Cloud, gitleaks và Deploy staging đều xanh.
-- **Từ 22/10 đến 17/12/2026:** 94 lần deploy staging thành công (50 lần đến 06/11). Từ 16/12 máy ảo staging tắt nên job Deploy staging báo lỗi kết nối; các job kiểm tra vẫn xanh.
+- **Từ 22/10 đến 27/12/2026:** 105 lần deploy staging thành công. Từ 16/12 đến 21/12 máy ảo staging tắt nên job Deploy staging báo lỗi kết nối; các job kiểm tra vẫn xanh.
 - Báo cáo độ phủ, linter và quét secret của commit này ở `quality_reports/`.
 
 ### 8.2 Chỉ tiêu phi chức năng
@@ -293,6 +293,8 @@ Các ca này cần dịch vụ bên ngoài, tài khoản thật hoặc mắt ng�
 | P95 xác nhận đơn hàng | < 2.000 ms | 66 ms | Đạt |
 | Gợi ý đổi sau hành động rõ ý | ≤ 10 s | khoảng 5,6 s (P95) | Đạt |
 | Gợi ý đổi sau lượt xem | ≤ 1 phút | khoảng 33 s (P95) | Đạt |
+| Staging qua internet: P95 đọc dữ liệu (5.936 yêu cầu chỉ đọc, 50 khách, 120 giây, 0 lỗi) | < 1.000 ms | 530 ms (trước khi sửa 3.573 ms) | Đạt |
+| Staging qua internet: P95 gợi ý tính khi yêu cầu | < 1.500 ms | 262 ms (trước khi sửa 2.339 ms) | Đạt |
 | Tính lại gợi ý cho 100.000 khách mỗi đêm | < 30 phút | khoảng 21 phút (đo 12,4 ms mỗi khách) | Đạt |
 | Lighthouse Accessibility (KPI K8), 6 trang | ≥ 90 | 100 cả 6 trang | Đạt |
 
