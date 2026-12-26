@@ -1,0 +1,101 @@
+name: Đo staging
+
+# Đo staging qua mạng internet thật, từ máy chạy của GitHub (đặt ở ngoài Việt Nam và ngoài Azure
+# East Asia). Bấm Run workflow trên main khi cần số đo mới; perf/README.md ghi các lần đo.
+# Chỉ đọc: không đăng nhập, không tạo tài khoản hay đơn hàng.
+on:
+  workflow_dispatch:
+    inputs:
+      users:
+        description: Số khách đồng thời
+        default: "50"
+      duration:
+        description: Số giây đo
+        default: "120"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging # không đo trong lúc đang deploy
+  cancel-in-progress: false
+
+jobs:
+  do:
+    name: Đo tải và ghi lại trạng thái staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    env:
+      BASE: https://${{ vars.STAGING_DOMAIN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Nơi đo và độ trễ mạng
+        run: |
+          curl -fsS https://ipinfo.io/json | jq '{city, region, country, org}' || true
+          for _ in 1 2 3 4 5; do
+            curl -fsS -o /dev/null -w 'kết nối %{time_connect}s, TLS %{time_appconnect}s, byte đầu %{time_starttransfer}s\n' "$BASE/actuator/health"
+          done
+
+      - name: Đo tải (chỉ đọc)
+        env:
+          USERS: ${{ inputs.users }}
+          DURATION: ${{ inputs.duration }}
+        run: |
+          node perf/tai-dong-thoi.mjs --base "$BASE" --read-only --users "$USERS" \
+            --duration "$DURATION" --ramp 30 --out do-staging.json | tee do-staging.txt
+          { echo "### Staging ${GITHUB_SHA::7}, $USERS khách, $DURATION giây"; echo '```'; cat do-staging.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Chuẩn bị SSH
+        if: ${{ !cancelled() }}
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/staging
+          chmod 600 ~/.ssh/staging
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # Log của workflow ai cũng xem được: chỉ in số tổng hợp, không in email, đơn hàng hay secret.
+      - name: Trạng thái máy ảo
+        if: ${{ !cancelled() }}
+        env:
+          HOST: azureuser@${{ vars.STAGING_HOST }}
+        run: |
+          ssh -i ~/.ssh/staging "$HOST" bash -s <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          cd ~/fashionshop
+          echo '```'
+          uptime
+          free -m
+          docker compose ps --format 'table {{.Service}}\t{{.Image}}\t{{.Status}}'
+          docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}'
+          echo "Bản sao lưu CSDL:"; ls -1sh backup/ | tail -n 8
+          echo "Migration và dữ liệu:"
+          docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --default-character-set=utf8mb4 -uroot fashionshop -t' <<'SQL'
+          SELECT MAX(installed_rank) AS migration, (SELECT COUNT(*) FROM product WHERE deleted_at IS NULL) AS san_pham,
+            (SELECT COUNT(*) FROM orders) AS don_hang FROM flyway_schema_history WHERE success = 1;
+          SELECT payment_method, payment_status, COUNT(*) AS so_don, MAX(created_at) AS don_moi_nhat
+          FROM orders GROUP BY payment_method, payment_status;
+          SQL
+          echo "Log tập trung, số dòng 24 giờ qua theo service:"
+          curl -fsS http://127.0.0.1:9428/select/logsql/query --data-urlencode 'query=_time:24h | stats by (service, level) count() so_dong' || true
+          echo '```'
+          EOF
+
+      - name: Lưu số đo
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: do-staging
+          path: |
+            do-staging.json
+            do-staging.txt
+          if-no-files-found: ignore

@@ -1,0 +1,42 @@
+# Vector gom log của mọi container trong cụm staging (đọc qua Docker API) và đẩy sang
+# VictoriaLogs, nơi lưu và tìm kiếm tập trung. Cách xem: mục 4 của README.md trong thư mục này.
+data_dir: /tmp
+
+sources:
+  cum:
+    type: docker_logs
+    include_labels:
+      - com.docker.compose.project=fashionshop
+
+transforms:
+  gon:
+    type: remap
+    inputs: [cum]
+    source: |
+      service = to_string(.label."com.docker.compose.service") ?? "khac"
+      line = strip_ansi_escape_codes(to_string(.message) ?? "")
+      level = "INFO"
+      if match(line, r'\b(WARN|WARNING)\b') { level = "WARN" }
+      if match(line, r'\b(ERROR|CRITICAL|FATAL)\b') { level = "ERROR" }
+      . = {
+        "_msg": line,
+        "_time": .timestamp,
+        "service": service,
+        "container": .container_name,
+        "image": .image,
+        "level": level
+      }
+
+sinks:
+  kho:
+    type: elasticsearch
+    inputs: [gon]
+    endpoints: [http://victorialogs:9428/insert/elasticsearch/]
+    api_version: v8
+    compression: gzip
+    healthcheck:
+      enabled: false
+    query:
+      _msg_field: _msg
+      _time_field: _time
+      _stream_fields: service
