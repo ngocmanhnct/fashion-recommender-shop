@@ -2,8 +2,8 @@
 
 > Phục vụ TC2.1. Đề tài: Website bán hàng có tích hợp học máy trong gợi ý mua hàng và phân nhóm khách hàng. Sinh viên: Đoàn Ngọc Mạnh (23110124).
 
-- **Bản này đối chiếu với:** nhánh `main` tại commit `230c757` (07/11/2026, lần merge gần nhất tính đến 12/11/2026), lược đồ CSDL Flyway V1–V12. Từ lần đối chiếu đầy đủ trên commit `c415b14` (06/11/2026) đến nay không đổi API, route của frontend hay migration; mã chỉ đổi ở ml-service (thêm "đang bán chạy" vào gợi ý, ghi ở US-13) và script đánh giá trên dữ liệu H&M.
-- **Nguồn:** Mục 1–4 (trừ 1.10 và 4.7) chép nguyên văn từ `docs/dac-ta-yeu-cau.md` (bản đặc tả được cập nhật cùng từng PR). Ngày 06/11/2026 file đó được bổ sung tiêu chí chấp nhận của US-23 và BR-37 đến BR-42 (trước đó chỉ có trong báo cáo). Các sơ đồ ở Mục 5 được vẽ lại bằng Mermaid và PlantUML để đọc được ngay trên GitHub và sửa được bằng văn bản. Sơ đồ ERD sinh tự động từ CSDL sau khi chạy 12 migration. Mục 6 viết lại ngày 12/11/2026 theo bộ metric K1–K8 của bản cam kết, thay bản nháp KPI cũ.
+- **Bản này đối chiếu với:** nhánh `main` tại commit `240ecc4` (24/12/2026, sau PR #245), lược đồ CSDL Flyway V1–V17. Đối chiếu lại ngày 27/12/2026: Mục 1–3 chép lại từ `docs/dac-ta-yeu-cau.md`, từ điển dữ liệu và ERD so từng cột với `information_schema` sau khi chạy đủ 17 migration, API so với `@…Mapping` của controller. Các lần đối chiếu trước: 06/11/2026 (`c415b14`, V1–V12), 12/11/2026 (`230c757`), 16/11/2026 (V13).
+- **Nguồn:** Mục 1–4 (trừ 1.10 và 4.7) chép nguyên văn từ `docs/dac-ta-yeu-cau.md` (bản đặc tả được cập nhật cùng từng PR). Ngày 06/11/2026 file đó được bổ sung tiêu chí chấp nhận của US-23 và BR-37 đến BR-42 (trước đó chỉ có trong báo cáo). Các sơ đồ ở Mục 5 được vẽ lại bằng Mermaid và PlantUML để đọc được ngay trên GitHub và sửa được bằng văn bản. Sơ đồ ERD sinh tự động từ CSDL, cập nhật đến migration V17. Mục 6 viết lại ngày 12/11/2026 theo bộ metric K1–K8 của bản cam kết, thay bản nháp KPI cũ.
 - **Số mục trong phần chép:** khi phần chép nhắc "Mục 8", "Mục 10", "Mục 11" hay "Hình 6b", đó là số mục và số hình của `docs/dac-ta-yeu-cau.md`; sơ đồ tương ứng trong file này nằm ở Mục 5.
 - **Ký hiệu:** US = user story, AC = tiêu chí chấp nhận, BR = quy tắc nghiệp vụ, NFR = yêu cầu phi chức năng. **\[Giả định\]** đánh dấu chỗ chưa có căn cứ bên ngoài, sinh viên tự chọn.
 
@@ -13,10 +13,10 @@
 |---|---|---|
 | 100% use case có tiêu chí chấp nhận | Mục 1: US-01 đến US-26, mỗi US có danh sách "Tiêu chí chấp nhận"; Mục 1.10 nối từng US với API và test | 26/26 US có AC |
 | Quy tắc nghiệp vụ | Mục 2: BR-01 đến BR-49 (BR-46 đã bỏ ngày 16/11) | Đủ |
-| Từ điển dữ liệu | Mục 3: 30 bảng, khớp 30 bảng sau Flyway V1–V13 | Đã đối chiếu 06/11; 16/11 thêm V13 xóa 2 bảng thử nghiệm A/B |
-| ≥ 5 yêu cầu phi chức năng định lượng | Mục 4: NFR-01 đến NFR-06, kèm số đo ngày 04/11 | 6 NFR, đều có ngưỡng số |
+| Từ điển dữ liệu | Mục 3: 30 bảng, khớp 30 bảng sau Flyway V1–V17 | Đã đối chiếu từng cột ngày 27/12 |
+| ≥ 5 yêu cầu phi chức năng định lượng | Mục 4: NFR-01 đến NFR-06, kèm số đo ngày 27/12 | 6 NFR, đều có ngưỡng số |
 | ≥ 4 loại sơ đồ (Mermaid hoặc PlantUML) | Mục 5: use case, hoạt động, ERD, tuần tự (4 luồng), thành phần, triển khai, CI/CD | 7 loại |
-| Khớp mã nguồn | Mục 1.10 (US → API → test), Mục 5.3 (ERD sinh từ CSDL thật), Mục 7 | Đối chiếu đầy đủ 06/11, kiểm lại phần thay đổi 12/11 |
+| Khớp mã nguồn | Mục 1.10 (US → API → test), Mục 5.3 (ERD sinh từ CSDL thật), Mục 7 | Đối chiếu lại đầy đủ 27/12 (trước đó 06/11, 12/11) |
 
 ## 1. Use case và tiêu chí chấp nhận
 ### Epic 1 — Duyệt & tìm sản phẩm (không cần tài khoản)
@@ -209,6 +209,7 @@ Cài đặt (31/10/2026): trang quản trị "Mã giảm giá" (nhóm Bán hàng
 - Admin tặng mã bằng biểu mẫu mã giảm giá đã điền sẵn ưu đãi gợi ý, sửa được trước khi tặng; danh sách khách được tặng chốt lúc tặng
 - Mã tặng là mã riêng: chỉ khách được tặng dùng được (BR-43); khách thấy mã ở trang "Ưu đãi của bạn" và chọn mã bằng 1 lần bấm ở trang thanh toán
 - Kết quả mỗi lần tặng: số khách được tặng, số khách đã đặt đơn với mã và tỷ lệ, số đơn, doanh thu, tổng tiền đã giảm, doanh thu trên mỗi đồng giảm (chỉ tính đơn chưa hủy)
+- Admin chọn tỷ lệ khách giữ lại làm đối chứng (mặc định 10%) và nhập lãi gộp nếu biết; kết quả so tỷ lệ mua của khách nhận mã với khách giữ lại và tính lãi tăng thêm, âm là tặng mã lỗ (BR-43c, bổ sung 27/11/2026)
 
 *Tự tặng mã cho khách mới vào nhóm:*
 
@@ -217,6 +218,7 @@ Cài đặt (31/10/2026): trang quản trị "Mã giảm giá" (nhóm Bán hàng
 - Khách nhận mã chậm nhất khoảng 1 phút sau khi được xếp vào nhóm; mã hiện ở "Ưu đãi của bạn", ở trang thanh toán và ở dải báo trên trang chủ
 - Mỗi nhóm có tối đa 1 chương trình đang chạy; admin dừng được, khách đã nhận vẫn dùng được đến hạn riêng
 - Kết quả của chương trình hiện cùng bảng kết quả các lần tặng mã, số khách được tặng tăng dần theo thời gian
+- Admin đặt được số khách tối đa và tỷ lệ giữ lại; khách đổi nhóm chỉ vì huấn luyện lại mô hình không nhận mã (BR-43b, bổ sung 27/11/2026)
 
 **US-13 (mở rộng): Xem hiệu quả gợi ý** *(bổ sung 31/10/2026; bỏ phần thử nghiệm A/B ngày 16/11/2026)* Là admin, tôi muốn xem khách bấm vào gợi ý nhiều hay ít ở từng vị trí, để biết khối gợi ý nào được dùng. Tiêu chí chấp nhận:
 
@@ -243,7 +245,7 @@ Cài đặt (31/10/2026): trang quản trị "Mã giảm giá" (nhóm Bán hàng
 
 **Tổng cộng: 22 user story gốc, 100% có acceptance criteria. Bổ sung sau: US-23 (khảo sát lần đầu, tiêu chí chấp nhận ở Epic 6), US-24 (tặng mã theo nhóm khách hàng: tặng ngay và tự tặng cho khách mới vào nhóm), US-25 (hồ sơ nhóm khách hàng), US-26 (trang tổng quan của Quản trị viên); trang hiệu quả gợi ý là phần mở rộng của US-13, hồ sơ cá nhân, đổi mật khẩu và quên mật khẩu là phần mở rộng của US-04, US-05. Số US và BR khớp luận văn (Phụ lục B) và bản cam kết.**
 
-### 1.10 Truy vết use case → API → test (đối chiếu mã nguồn ngày 06/11/2026)
+### 1.10 Truy vết use case → API → test (đối chiếu mã nguồn ngày 27/12/2026)
 
 API lấy từ các lớp trong `backend/src/main/java/com/manhdn/fashionshop/controller/`; mã test (TC) là mã trong `TEST_PLAN_AND_CASES.MD` Mục 6.
 
@@ -279,7 +281,6 @@ API lấy từ các lớp trong `backend/src/main/java/com/manhdn/fashionshop/co
 API nội bộ của ml-service (backend gọi, trình duyệt không gọi): `GET /recommendations/related/{id}`, `POST /recommendations/survey`, `POST /recommendations/bought-together`, `GET /health`, `GET /recompute/status`.
 
 ## 2. Quy tắc nghiệp vụ
-
 Các rule dưới đây rút ra trực tiếp từ acceptance criteria ở Mục 1\. Mỗi rule ghi rõ US gốc; những con số/quyết định không hiển nhiên có kèm lý do và đánh dấu **\[Giả định\]** nếu chưa có căn cứ khảo sát/tài liệu thật.
 
 ### 2.1 Tài khoản & phân quyền
@@ -299,19 +300,19 @@ Các rule dưới đây rút ra trực tiếp từ acceptance criteria ở Mục
 
 - **BR-08 — Chính sách chống bán vượt tồn kho:** hệ thống không được bán vượt số lượng tồn kho thực tế dưới bất kỳ tình huống nào, **kể cả khi nhiều yêu cầu đặt hàng cho cùng 1 SKU đến gần như đồng thời**. Không giữ chỗ tồn kho khi thêm vào giỏ hàng; tồn kho chỉ bị trừ tại thời điểm xác nhận đơn hàng. *(US-06, US-10)*
 
-  *Cơ chế kỹ thuật:* trừ tồn kho bằng **một câu lệnh UPDATE có điều kiện, trong 1 transaction**, thay vì đọc rồi ghi riêng hai bước:
+  *Cơ chế kỹ thuật (đúng với mã nguồn, `OrderService.placeOrder` và `ProductVariantRepository.findAllForUpdate`):* **khóa bi quan** (`PESSIMISTIC_WRITE`) các biến thể trong đơn trước, rồi mới đọc, kiểm tra và trừ tồn kho, tất cả trong 1 transaction:
 
-  UPDATE product\_variant
+  SELECT ... FROM product\_variant WHERE id IN (:variantIds) ORDER BY id FOR UPDATE;
 
-  SET stock \= stock \- :qty
+  \-- đọc tồn kho sau khi đã giữ khóa; thiếu hàng ở bất kỳ dòng nào → 409, từ chối cả đơn (BR-09)
 
-  WHERE id \= :variantId AND stock \>= :qty;
+  UPDATE product\_variant SET stock \= :stockMới WHERE id \= :variantId;  \-- mỗi biến thể 1 lệnh, rồi COMMIT mới nhả khóa
 
-  \-- rowsAffected \= 0 → tồn kho không đủ tại thời điểm này, từ chối ngay
+  MySQL/InnoDB giữ khóa ghi trên các dòng này đến hết transaction: đơn đến sau cùng mua biến thể đó phải chờ ở câu SELECT ... FOR UPDATE, chờ xong thì đọc được tồn kho đã trừ của đơn trước, nên không thể có 2 đơn cùng trừ thành công 1 đơn vị tồn kho cuối cùng.
 
-  MySQL/InnoDB tự khóa (lock) dòng dữ liệu đang được UPDATE ở cấp storage engine — yêu cầu đến sau luôn phải đợi yêu cầu đến trước xử lý xong rồi mới đọc/ghi được, nên không thể có 2 yêu cầu cùng trừ thành công 1 đơn vị tồn kho cuối cùng, bất kể khoảng cách thời gian giữa chúng nhỏ đến đâu.
+  *Vì sao không dùng một câu UPDATE có điều kiện (`WHERE stock \>= :qty`) như bản thiết kế đầu:* một đơn có nhiều biến thể, và BR-09 đòi từ chối cả đơn kèm thông báo đủ mọi sản phẩm thiếu và số lượng còn lại. Khóa hết rồi mới kiểm tra thì có đủ danh sách trong một lần đọc, và giá, trạng thái ngừng bán cũng được đọc cùng lúc. UPDATE có điều kiện vẫn dùng cho lượt dùng mã giảm giá (BR-30), vì ở đó chỉ có 1 dòng và 1 bộ đếm.
 
-  Nếu một đơn hàng có nhiều SKU khác nhau, xử lý các lệnh trừ tồn kho theo **thứ tự cố định** (sắp xếp theo SKU id tăng dần) để tránh deadlock giữa 2 đơn hàng cùng chứa chung SKU nhưng theo thứ tự ngược nhau. Nếu deadlock hiếm khi vẫn xảy ra, hệ thống tự động thử lại giao dịch đó tối đa 1-2 lần trước khi báo lỗi cho khách.
+  Các biến thể luôn được khóa theo **thứ tự cố định** (mã tăng dần, đặt đơn và hủy đơn giống nhau) để tránh deadlock giữa 2 đơn chứa chung biến thể theo thứ tự ngược nhau. Nếu deadlock hoặc hết giờ chờ khóa (lỗi MySQL 1213, 1205) vẫn xảy ra, `TransactionRetry` chạy lại giao dịch, tối đa 3 lần kể cả lần đầu, trước khi báo lỗi cho khách.
 
 - **BR-09**: Nếu một phần sản phẩm trong đơn không đủ tồn kho tại thời điểm xác nhận, **từ chối toàn bộ đơn hàng** (không tạo đơn một phần). Báo rõ sản phẩm nào không đủ và số lượng còn lại. *(US-06, US-10)*
 
@@ -404,7 +405,7 @@ Các rule dưới đây rút ra trực tiếp từ acceptance criteria ở Mục
 
   Cơ chế: `UPDATE voucher SET used_count = used_count - 1 WHERE id = :voucherId`, thực hiện cùng lúc với hoàn tồn kho (BR-16), tại đúng thời điểm đơn chuyển "Đã hủy".
 
-- **BR-43 — Mã tặng theo nhóm khách hàng** *(bổ sung 31/10/2026, US-24)*: (a) **Mã riêng:** mã tạo từ chiến dịch theo nhóm (US-24) có `recipients_only = TRUE` và chỉ dùng được bởi các tài khoản trong `voucher_recipient` của mã đó; khách khác nhập mã thì bước xem trước báo "Mã này chỉ dành cho khách được tặng" và bước xác nhận từ chối như các điều kiện khác của BR-30. Danh sách người nhận chốt lúc tặng: khách vào nhóm sau đó không nhận được, khách rời nhóm sau đó vẫn dùng được. Mã riêng mặc định mỗi khách 1 lượt, không giới hạn tổng. (b) **Tự tặng khi khách mới vào nhóm:** mỗi nhóm có tối đa 1 chương trình tự tặng đang chạy. ml-service ghi đè `account_segment` mỗi lần xếp nhóm nên không giữ lúc khách vào nhóm; backend tự ghi nhóm hiện tại và lúc vào nhóm của mỗi khách vào `segment_entry` (khách mới được phân nhóm hoặc đổi sang nhóm khác thì lúc vào nhóm là thời điểm backend thấy thay đổi, khách vẫn ở nhóm cũ thì giữ nguyên). Mỗi phút, chương trình tự tặng đang chạy (mã còn bật và trong thời hạn) tặng mã cho khách đang thuộc nhóm có lúc vào nhóm **sau** lúc bật chương trình và chưa nhận mã đó; hạn dùng riêng của khách = min(lúc nhận + số ngày đã đặt, hạn của mã), tính theo giờ Việt Nam như BR-30. Khách rời nhóm rồi quay lại không nhận lần hai từ cùng chương trình. Mỗi khách nhận tối đa 1 mã tự tặng trong 30 ngày (tính theo lúc nhận), dù lượt xếp nhóm lại chuyển khách qua nhiều nhóm có chương trình đang chạy; khách vào nhóm trong thời gian đó được hoãn, đủ 30 ngày mà vẫn ở nhóm và chương trình còn chạy thì nhận mã của nhóm *(sửa 04/11/2026)*. **\[Giả định\]** quét mỗi phút là đủ gần thời gian thực vì khách chỉ đổi nhóm sau đơn Đã giao hoặc lần xếp nhóm mỗi đêm.
+- **BR-43 — Mã tặng theo nhóm khách hàng** *(bổ sung 31/10/2026, US-24)*: (a) **Mã riêng:** mã tạo từ chiến dịch theo nhóm (US-24) có `recipients_only = TRUE` và chỉ dùng được bởi các tài khoản trong `voucher_recipient` của mã đó; khách khác nhập mã thì bước xem trước báo "Mã này chỉ dành cho khách được tặng" và bước xác nhận từ chối như các điều kiện khác của BR-30. Danh sách người nhận chốt lúc tặng: khách vào nhóm sau đó không nhận được, khách rời nhóm sau đó vẫn dùng được. Mã riêng mặc định mỗi khách 1 lượt, không giới hạn tổng. (b) **Tự tặng khi khách mới vào nhóm:** mỗi nhóm có tối đa 1 chương trình tự tặng đang chạy. ml-service ghi đè `account_segment` mỗi lần xếp nhóm nên không giữ lúc khách vào nhóm; backend tự ghi nhóm hiện tại và lúc vào nhóm của mỗi khách vào `segment_entry` (khách mới được phân nhóm hoặc đổi sang nhóm khác thì lúc vào nhóm là thời điểm backend thấy thay đổi, khách vẫn ở nhóm cũ thì giữ nguyên). Mỗi phút, chương trình tự tặng đang chạy (mã còn bật và trong thời hạn) tặng mã cho khách đang thuộc nhóm có lúc vào nhóm **sau** lúc bật chương trình và chưa nhận mã đó; hạn dùng riêng của khách = min(lúc nhận + số ngày đã đặt, hạn của mã), tính theo giờ Việt Nam như BR-30. Khách rời nhóm rồi quay lại không nhận lần hai từ cùng chương trình. Mỗi khách nhận tối đa 1 mã tự tặng trong 30 ngày (tính theo lúc nhận), dù lượt xếp nhóm lại chuyển khách qua nhiều nhóm có chương trình đang chạy; khách vào nhóm trong thời gian đó được hoãn, đủ 30 ngày mà vẫn ở nhóm và chương trình còn chạy thì nhận mã của nhóm *(sửa 04/11/2026)*. **\[Giả định\]** quét mỗi phút là đủ gần thời gian thực vì khách chỉ đổi nhóm sau đơn Đã giao hoặc lần xếp nhóm mỗi đêm. Khách đổi nhóm chỉ vì mô hình phân nhóm được huấn luyện lại (mã mô hình đổi, số đơn F và tổng tiền M giữ nguyên) không tính là khách mới vào nhóm và không được tự tặng *(bổ sung 27/11/2026, migration V14)*. Chương trình có thể đặt số khách tối đa được tặng; đủ số thì ngừng tặng (kể cả khách giữ lại làm đối chứng). (c) **Nhóm đối chứng và lãi tăng thêm** *(bổ sung 27/11/2026, migration V14)*: mỗi lần tặng giữ lại ngẫu nhiên một tỷ lệ khách (0–50%, mặc định 10% trên giao diện) không nhận mã; với tự tặng, mỗi khách đủ điều kiện bị giữ lại với đúng xác suất đó và vẫn tính vào thời gian chờ 30 ngày. Khách giữ lại không thấy mã, không dùng được mã. Kết quả so tỷ lệ khách mua (đơn chưa hủy bất kỳ, trong thời hạn mã của từng khách) giữa 2 nhóm; nếu admin nhập lãi gộp (% trên tiền hàng) thì tính lãi tăng thêm = (tiền hàng nhóm nhận mã − tiền hàng nhóm đối chứng × số khách nhận mã / số khách đối chứng) × lãi gộp − tiền đã giảm. Số âm nghĩa là tặng mã lỗ. "Doanh thu / 1đ giảm" giữ nguyên nhưng là số gộp (gồm cả khách vốn sẽ mua).
 
 
 
@@ -431,7 +432,6 @@ Các rule dưới đây rút ra trực tiếp từ acceptance criteria ở Mục
 **Tổng cộng: 36 business rule gốc**, bao phủ toàn bộ 9 epic ở Mục 1\. Bổ sung sau: BR-37 đến BR-49. Trạng thái xử lý các điểm còn mở (nếu có) theo dõi ở `ho-so-du-an.md` Mục 6\.
 
 ## 3. Từ điển dữ liệu
-
 Từ điển dữ liệu dưới đây suy trực tiếp từ Mục 1-2 — mỗi bảng truy vết được về đúng US/BR đã sinh ra nó. Sơ đồ ERD hình vẽ chính thức ở Mục 8; ở đây chốt nội dung (bảng, trường, kiểu, ràng buộc). Quy ước chung:
 
 - Tên bảng/cột đặt bằng tiếng Anh, snake\_case, để khớp thẳng với mã nguồn.  
@@ -752,6 +752,7 @@ Index (event\_type, created\_at) để tính tỷ lệ bấm theo khoảng thờ
 
 Khóa chính (account\_id, task\_type): mỗi tài khoản có tối đa 1 yêu cầu đang chờ cho mỗi loại việc. Index trên due\_at cho vòng lấy việc mỗi 2 giây. Backend ghi bằng `INSERT … AS incoming ON DUPLICATE KEY UPDATE due_at = LEAST(recompute_request.due_at, incoming.due_at), version = recompute_request.version + 1`; dịch vụ học máy tính xong thì chỉ xóa dòng nếu `version` chưa đổi, tính lỗi thì tăng `attempts`, ghi `last_error` và lùi `due_at`. Mọi thời điểm của bảng này ghi bằng `UTC_TIMESTAMP(3)`, không dùng `NOW()` vì `NOW()` đổi theo múi giờ của từng kết nối.
 
+
 ### 3.16 Cây khảo sát và kết quả — `survey_question`, `survey_option`, `survey_option_category`, `survey_result`
 
 *Nguồn: US-23, BR-37, BR-38 (bổ sung 22/10/2026, migration V5; hỏi kỹ hơn từ 04/11/2026, migration V11; V12 thêm "Phụ kiện, vệ sinh giày" vào đáp án Phụ kiện của đồ nữ; V15, V16 đổi từ khóa và thêm quần áo theo danh mục H&M; V17 thêm câu chi tiết theo loại đồ). Câu hỏi rẽ nhánh theo câu trả lời trước, dựa trên thang kiểu người mua Sproles & Kendall (rút gọn). Cây câu hỏi là dữ liệu nạp sẵn trong migration, chưa có trang quản trị để sửa.*
@@ -823,6 +824,7 @@ Nhánh tìm quà (purpose GIFT) chỉ hiện gợi ý, không ghi `survey_result
 | voucher\_recipient | account\_id | BIGINT UNSIGNED | PK, FK → account.id, INDEX | Khách được tặng; chỉ những khách này dùng được mã (BR-43) |
 | voucher\_recipient | granted\_at | DATETIME | NULLABLE | Lúc nhận mã tự tặng (giờ Việt Nam, V8); NULL ở lần tặng tay |
 | voucher\_recipient | expires\_at | DATETIME | NULLABLE | Hạn dùng riêng của khách (BR-43, giờ Việt Nam, V8); NULL \= theo hạn của mã |
+| voucher\_recipient | held\_out | BOOLEAN | NOT NULL, DEFAULT FALSE | TRUE \= khách giữ lại làm đối chứng: không nhận, không dùng được mã, chỉ để so kết quả (BR-43c, V14) |
 | segment\_campaign | id | BIGINT UNSIGNED | PK |  |
 | segment\_campaign | segment\_code | VARCHAR(20) | NOT NULL, INDEX (cùng created\_at) | Mã nhóm lúc tặng (VIP, LOYAL...) |
 | segment\_campaign | segment\_name | VARCHAR(100) | NOT NULL | Tên nhóm lúc tặng: ml-service ghi đè `customer_segment` mỗi lần huấn luyện lại nên lưu bản sao, không dùng khóa ngoại |
@@ -830,13 +832,20 @@ Nhánh tìm quà (purpose GIFT) chỉ hiện gợi ý, không ghi `survey_result
 | segment\_campaign | valid\_days | INT | NULLABLE | AUTO: số ngày mỗi khách được dùng mã kể từ lúc nhận (V8) |
 | segment\_campaign | auto\_enabled | BOOLEAN | NOT NULL, DEFAULT FALSE | AUTO đang chạy; mỗi nhóm tối đa 1 (kiểm tra ở backend, V8) |
 | segment\_campaign | voucher\_id | BIGINT UNSIGNED | UNIQUE, NOT NULL, FK → voucher.id | Mỗi chiến dịch 1 mã riêng |
-| segment\_campaign | recipient\_count | INT | NOT NULL | Số khách được tặng |
+| segment\_campaign | recipient\_count | INT | NOT NULL | Số khách được tặng (không gồm khách giữ lại) |
+| segment\_campaign | holdout\_percent | INT | NOT NULL, DEFAULT 0 | Tỷ lệ khách giữ lại làm đối chứng, 0–50 (V14) |
+| segment\_campaign | holdout\_count | INT | NOT NULL, DEFAULT 0 | Số khách giữ lại (V14) |
+| segment\_campaign | max\_recipients | INT | NULLABLE | AUTO: số khách tối đa (kể cả giữ lại); NULL \= không giới hạn (V14) |
+| segment\_campaign | gross\_margin\_percent | INT | NULLABLE | Lãi gộp trên tiền hàng (%) admin nhập để tính lãi tăng thêm; NULL \= chưa biết (V14) |
 | segment\_campaign | created\_at | DATETIME | NOT NULL |  |
 | segment\_entry | account\_id | BIGINT UNSIGNED | PK, FK → account.id | Khách đã phân nhóm (V8, US-24) |
 | segment\_entry | segment\_code | VARCHAR(20) | NOT NULL, INDEX (cùng entered\_at) | Nhóm hiện tại, backend chép từ `account_segment` mỗi phút |
 | segment\_entry | entered\_at | DATETIME | NOT NULL | Lúc backend thấy khách vào nhóm này (BR-43) |
+| segment\_entry | model\_id | BIGINT UNSIGNED | NULLABLE | Lần huấn luyện đã xếp khách vào nhóm (chép từ `account_segment`, V14) |
+| segment\_entry | rfm\_frequency, rfm\_monetary | INT UNSIGNED, BIGINT UNSIGNED | NULLABLE | F và M lúc xếp, để biết khách đổi nhóm vì mua thêm hay vì huấn luyện lại (V14) |
+| segment\_entry | moved\_by\_model | BOOLEAN | NOT NULL, DEFAULT FALSE | TRUE \= vào nhóm chỉ vì mô hình đổi (F, M không đổi): không được tự tặng (BR-43b, V14) |
 
-Kết quả chiến dịch không lưu sẵn mà tính khi xem từ `orders` (các đơn chưa hủy có `voucher_id` của chiến dịch): số khách mua, số đơn, doanh thu (`total_amount`), tiền đã giảm (`discount_amount`).
+Kết quả chiến dịch không lưu sẵn mà tính khi xem từ `orders` (các đơn chưa hủy có `voucher_id` của chiến dịch): số khách mua, số đơn, doanh thu (`total_amount`), tiền đã giảm (`discount_amount`). Khi có khách giữ lại (V14), backend tính thêm cho cả 2 nhóm số khách có đơn chưa hủy bất kỳ và tổng tiền hàng (`subtotal_amount`) trong thời hạn mã của từng khách, rồi ra tỷ lệ mua, chênh lệch (điểm %) và lãi tăng thêm (BR-43c).
 
 ### 3.18 (đã bỏ) Thử nghiệm A/B gợi ý
 
@@ -877,7 +886,7 @@ Khác các mục khác (mô tả **hệ thống làm được gì**), NFR mô t�
 
 ### NFR-02 — Số người dùng đồng thời
 
-Hệ thống chịu được **≥50 người dùng đồng thời** mà thời gian phản hồi vẫn trong ngưỡng NFR-01. **\[Giả định\]** Phù hợp quy mô demo/bảo vệ trên 1 VPS giá rẻ (Mục 11), không phải mục tiêu vận hành thương mại thật. Đã đo ngày 04/11/2026 với 50 người dùng ảo đồng thời trong 180 giây: P95 đạt ngưỡng NFR-01 (`perf/README.md`).
+Hệ thống chịu được **≥50 người dùng đồng thời** mà thời gian phản hồi vẫn trong ngưỡng NFR-01. **\[Giả định\]** Phù hợp quy mô demo/bảo vệ trên 1 VPS giá rẻ (Mục 11), không phải mục tiêu vận hành thương mại thật. Đã đo ngày 04/11/2026 (danh mục 1.050 sản phẩm) và đo lại ngày 27/12/2026 (danh mục H&M 4.212 sản phẩm) với 50 người dùng ảo đồng thời trong 180 giây: P95 đạt ngưỡng NFR-01 (`perf/README.md`).
 
 ### NFR-03 — Bảo mật (định lượng)
 
@@ -904,22 +913,22 @@ Hệ thống chịu được **≥50 người dùng đồng thời** mà thời 
 
 Trong ngân sách 1,5 giây của NFR-01 (mức "gợi ý sản phẩm"), phần suy luận thuần trong FastAPI (Recommendation Module — Mục 10\) chiếm tối đa **300ms**; phần còn lại (\~1,2 giây) dành cho chặng gọi Spring Boot → FastAPI, đọc dữ liệu MySQL, và độ trễ mạng. **\[Giả định\]** Phân bổ minh họa dựa trên hiểu biết về kiến trúc đã vẽ ở Mục 10, không phải số đo thật — sẽ hiệu chỉnh lại khi có pipeline ML chạy thật ở Tuần 10\.
 
-### 4.7 Kết quả đo so với ngưỡng (đối chiếu 06/11/2026)
+### 4.7 Kết quả đo so với ngưỡng (đo lại 27/12/2026)
 
-Đo tải ngày 04/11/2026 bằng `perf/tai-dong-thoi.mjs`: 50 khách đồng thời, 180 giây, 12.933 yêu cầu (cách đo ở `perf/README.md`). Chi tiết ở `TEST_PLAN_AND_CASES.MD` Mục 8.2.
+Đo tải ngày 27/12/2026 bằng `perf/tai-dong-thoi.mjs` trên danh mục H&M 4.212 sản phẩm: 50 khách đồng thời, 180 giây, 13.304 yêu cầu, 0 lỗi (cách đo và lần đo 04/11 ở `perf/README.md`). Chi tiết ở `TEST_PLAN_AND_CASES.MD` Mục 8.2.
 
 | NFR | Ngưỡng | Kết quả đo | Đạt |
 |---|---|---|---|
-| NFR-01 đọc dữ liệu | P95 < 1 giây | 284 ms | Đạt |
-| NFR-01 ghi có giao dịch | P95 < 2 giây | 91 ms (đăng ký, địa chỉ, lượt xem, giỏ); xác nhận đơn 119 ms | Đạt |
-| NFR-01 gợi ý qua ml-service | P95 < 1,5 giây | 138 ms (liên quan, mua cùng) | Đạt |
+| NFR-01 đọc dữ liệu | P95 < 1 giây | 153 ms | Đạt |
+| NFR-01 ghi có giao dịch | P95 < 2 giây | 45 ms (đăng ký, địa chỉ, lượt xem, giỏ); xác nhận đơn 66 ms | Đạt |
+| NFR-01 gợi ý qua ml-service | P95 < 1,5 giây | 104 ms (liên quan, mua cùng) | Đạt |
 | NFR-02 người dùng đồng thời | ≥ 50 | 50 khách, mọi nhóm thao tác vẫn trong ngưỡng NFR-01 | Đạt |
 | NFR-03 bảo mật | JWT 24 giờ; BCrypt 10; khóa 15 phút sau 5 lần sai; link đặt lại mật khẩu 30 phút, 1 lần | Đúng như ngưỡng, có test tự động (TEST_PLAN Mục 6.2). Bộ đếm đăng nhập sai là bộ nhớ trong `LoginAttemptService`, không dùng Caffeine như giả định ban đầu | Đạt |
-| NFR-04 sẵn sàng | ≥ 99% | UptimeRobot kiểm tra mỗi 5 phút từ 29/10/2026. Chưa đủ 1 tháng và máy ảo staging được tắt khi không dùng (tiết kiệm credit), nên chưa có số uptime để kết luận | Chưa kết luận |
-| NFR-05 tính lại gợi ý mỗi đêm | < 30 phút | Khoảng 29 phút cho 100.000 khách (đo 17,5 ms mỗi khách, issue #58) | Đạt, sát ngưỡng |
+| NFR-04 sẵn sàng | ≥ 99% | UptimeRobot kiểm tra mỗi 5 phút từ 29/10/2026. Máy ảo staging được tắt có chủ đích từ 14/12 đến 21/12/2026 để tiết kiệm credit, nên không có số uptime liên tục 1 tháng để kết luận | Chưa kết luận |
+| NFR-05 tính lại gợi ý mỗi đêm | < 30 phút | Khoảng 21 phút cho 100.000 khách (đo 27/12/2026: 12,4 ms mỗi khách, lô 560 khách, danh mục 4.212 sản phẩm; lần đầu 17,5 ms, issue #58) | Đạt |
 | NFR-05 phân nhóm, quét đơn hết hạn | < 2 giờ; < 1 phút/lượt | Chưa đo riêng ở quy mô lớn | Chưa đo |
-| NFR-06 suy luận ml-service | ≤ 300 ms | 138 ms P95 cho cả chặng backend → ml-service → trả về | Đạt |
-| Độ trễ cập nhật gợi ý (BR-20) | ≤ 10 giây sau hành động rõ ý, ≤ 1 phút sau lượt xem | P95 khoảng 7,4 giây và 34 giây | Đạt |
+| NFR-06 suy luận ml-service | ≤ 300 ms | 104 ms P95 cho cả chặng backend → ml-service → trả về | Đạt |
+| Độ trễ cập nhật gợi ý (BR-20) | ≤ 10 giây sau hành động rõ ý, ≤ 1 phút sau lượt xem | P95 khoảng 5,6 giây và 33 giây (553 lượt tính lại trong lúc tải 50 khách) | Đạt |
 
 ## 5. Sơ đồ thiết kế (Mermaid, PlantUML)
 
@@ -1043,7 +1052,7 @@ flowchart TD
 
 ### 5.3 ERD (Mermaid, sinh tự động từ CSDL)
 
-Sinh ngày 06/11/2026 bằng cách chạy các file migration `backend/src/main/resources/db/migration/V1` đến `V12` trên MySQL 8.4 trống, rồi đọc `information_schema` (cột, khóa chính, khóa ngoại, khóa duy nhất). Ngày 16/11/2026 migration V13 xóa 2 bảng thử nghiệm A/B (`ab_experiment`, `ab_assignment`) nên sơ đồ bỏ 2 bảng này và 2 khóa ngoại của chúng. Kết quả: 30 bảng, 41 khóa ngoại, khớp số bảng ở Mục 3. Ký hiệu quan hệ: `||` bắt buộc, `|o` có thể NULL, `o{` nhiều, `o|` tối đa 1 (khóa ngoại cũng là khóa duy nhất). Bảng `orders` là thực thể "order" trong đặc tả (đổi tên vì `ORDER` là từ khóa của MySQL).
+Sinh bằng cách chạy các file migration `backend/src/main/resources/db/migration/V1` đến `V17` trên MySQL 8.4 trống, rồi đọc `information_schema` (cột, khóa chính, khóa ngoại, khóa duy nhất); lần đầu ngày 06/11/2026 (V1–V12), cập nhật ngày 27/12/2026 (V17). V13 xóa 2 bảng thử nghiệm A/B; V14 thêm nhóm đối chứng và giới hạn số khách cho chiến dịch tặng mã; V15, V16 chỉ đổi dữ liệu khảo sát; V17 thêm câu hỏi chi tiết (`survey_option.detail_question_id`). Kết quả: 30 bảng, 42 khóa ngoại, khớp số bảng ở Mục 3. Ký hiệu quan hệ: `||` bắt buộc, `|o` có thể NULL, `o{` nhiều, `o|` tối đa 1 (khóa ngoại cũng là khóa duy nhất). Bảng `orders` là thực thể "order" trong đặc tả (đổi tên vì `ORDER` là từ khóa của MySQL).
 
 ```mermaid
 erDiagram
@@ -1233,13 +1242,21 @@ erDiagram
         int valid_days
         tinyint auto_enabled
         bigint voucher_id FK,UK
+        int holdout_percent
+        int max_recipients
+        int gross_margin_percent
         int recipient_count
+        int holdout_count
         datetime created_at
     }
     segment_entry {
         bigint account_id PK,FK
         varchar segment_code
         datetime entered_at
+        bigint model_id
+        int rfm_frequency
+        bigint rfm_monetary
+        tinyint moved_by_model
     }
     segment_model {
         bigint id PK
@@ -1330,6 +1347,7 @@ erDiagram
         bigint account_id PK,FK
         datetime granted_at
         datetime expires_at
+        tinyint held_out
     }
     wishlist_item {
         bigint id PK
@@ -1559,7 +1577,7 @@ rectangle "ml-service FastAPI (Python 3.13)" as ML {
   rectangle "recompute\n(tiến trình lấy việc)" as WK
 }
 
-database "MySQL 8.4\n(Flyway V1–V12)" as DB
+database "MySQL 8.4\n(Flyway V1–V17)" as DB
 rectangle "VNPay sandbox" as VNP
 
 KH --> FE
@@ -1640,7 +1658,7 @@ UR --> CD : /actuator/health, trang chủ
 
 ### 5.7 Pipeline CI/CD (PlantUML)
 
-7 job trong `.github/workflows/ci.yml`; job Deploy staging chỉ chạy với commit trên `main` và cần 5 job kiểm tra xanh. Workflow `rollback.yml` chạy tay để quay về image của một commit cũ.
+7 job trong `.github/workflows/ci.yml`; job Deploy staging chỉ chạy với commit trên `main` và cần 5 job kiểm tra xanh. Workflow `rollback.yml` chạy tay để quay về image của một commit cũ; `do-staging.yml` chạy tay để đo tải staging qua internet từ máy chạy của GitHub.
 
 ```plantuml
 @startuml
@@ -1659,7 +1677,7 @@ rectangle "**Frontend**\nPrettier, ESLint,\nVitest + độ phủ, build" as fe
 rectangle "**ML service**\nRuff, pytest + độ phủ\n(MySQL 8.4 tạm)" as ml
 rectangle "**Docker images**\nbuild 3 image, chạy cả cụm,\ntest E2E Playwright" as dk
 rectangle "**gitleaks**\nquét secret\ntoàn lịch sử Git" as gl
-rectangle "**SonarQube Cloud**\nphân tích tĩnh,\nnhận 3 báo cáo độ phủ" as sq
+rectangle "**SonarQube Cloud**\nphân tích tĩnh, nhận 3 báo cáo\nđộ phủ, chờ cổng chất lượng" as sq
 rectangle "**Deploy staging** (chỉ commit trên main)\nbuild, đẩy image lên GHCR (tag mã commit),\nSSH vào máy ảo, pull, up -d, chờ health trả UP" as dep
 
 trig --> be
@@ -1682,7 +1700,7 @@ rb ..> dep : thay thế khi cần quay lại
 
 ## 6. KPI nghiệp vụ và bộ metric
 
-Bộ metric chính thức là bảng K1–K8 trong bản cam kết `COMMITMENT_STEP3` (bản cập nhật tháng 11/2026, chờ GVHD ký). Mục này chép lại để đối chiếu với use case; kết quả tính đến ngày chốt số liệu 17/11/2026 (nhánh main, commit 005c19c; K1 đo với mô hình xếp hạng học máy). Số liệu, ngưỡng và kết quả khớp bản cam kết (bản 18/11/2026); bản cam kết viết gọn hơn cho người đọc không chuyên trong 1 bảng, còn cột Cách đo và Ý nghĩa ở đây là bản đầy đủ. Cột Ngưỡng ghi điều kiện để KPI được tính là đạt; thuật ngữ (tỷ lệ trúng, khoảng tin cậy 95%, R, F, M, K-Means, điểm Silhouette, Lighthouse, máy thử) được giải thích ngay trong cột Cách đo hoặc Ý nghĩa; cách đo chi tiết ghi trong `data/hm/ket-qua-toan-bo.md` và `perf/README.md`.
+Bộ metric chính thức là bảng K1–K8 trong bản cam kết `COMMITMENT_STEP3` (bản cập nhật tháng 11/2026, đã ký ngày 27/11/2026). Mục này chép lại để đối chiếu với use case; kết quả tính đến ngày chốt số liệu 17/11/2026 (nhánh main, commit 005c19c; K1 đo với mô hình xếp hạng học máy). Số liệu, ngưỡng và kết quả khớp bản cam kết (bản 18/11/2026); bản cam kết viết gọn hơn cho người đọc không chuyên trong 1 bảng, còn cột Cách đo và Ý nghĩa ở đây là bản đầy đủ. Cột Ngưỡng ghi điều kiện để KPI được tính là đạt; thuật ngữ (tỷ lệ trúng, khoảng tin cậy 95%, R, F, M, K-Means, điểm Silhouette, Lighthouse, máy thử) được giải thích ngay trong cột Cách đo hoặc Ý nghĩa; cách đo chi tiết ghi trong `data/hm/ket-qua-toan-bo.md` và `perf/README.md`.
 
 | Mã | Metric | Ngưỡng | Kết quả | Cách đo | Ý nghĩa | Đo lường US |
 |---|---|---|---|---|---|---|
@@ -1695,20 +1713,22 @@ Bộ metric chính thức là bảng K1–K8 trong bản cam kết `COMMITMENT_S
 | K7 | Tự tặng mã giảm giá đúng người, kịp thời | 100% khách đủ điều kiện nhận đúng mã, chậm nhất khoảng 1 phút sau khi vào nhóm; khách không đủ điều kiện không nhận | **Đạt** 32/32 lần chạy test. Chạy thử trên máy: khách nhận mã khoảng 23 giây sau khi đơn chuyển sang Đã giao | Khi khách vừa vào một nhóm đang có chương trình tự tặng mã, website tự tặng mã của nhóm đó (chức năng 15: US-24, BR-43); việc tặng chạy mỗi phút. Khách đủ điều kiện là khách vào nhóm sau khi chương trình bắt đầu và chưa được tự tặng mã nào trong 30 ngày qua. Test tự động kiểm tra cả hai chiều: khách đủ điều kiện nhận đúng mã, khách không đủ điều kiện thì không nhận. Test có 6 tình huống (3 phải nhận, 3 không được nhận), chạy lại ở mọi lần CI; trên nhánh main, từ 04/11 (PR #110) đến 17/11 (commit 005c19c) test chạy 32 lần, đạt cả 32. | Khách vừa vào nhóm nhận ngay ưu đãi dành cho nhóm mình, còn khách vừa được tặng gần đây thì không bị tặng lặp lại. | US-24 |
 | K8 | Giao diện dễ đọc, dễ thao tác cho mọi người | Cả 4 trang chính đạt từ 90 điểm Accessibility trở lên (thang 0–100) | **Đạt.** Cả 4 trang đều 100 điểm | Lighthouse là công cụ miễn phí của Google chấm điểm trang web. Điểm Accessibility (khả năng tiếp cận) dò các lỗi làm trang khó đọc, khó thao tác, ví dụ chữ không đủ tương phản với nền, trang không cho phóng to trên điện thoại, nút hoặc ô nhập không có tên để trình đọc màn hình đọc. Đo ngày 04/11 trên 4 trang chính: trang chủ, chi tiết sản phẩm, giỏ hàng, thanh toán. | Lỗi loại này làm khó mọi người dùng, ví dụ chữ nhạt trên nền sáng thì ai đọc trên điện thoại ngoài nắng cũng thấy khó; người nhìn kém, người lớn tuổi và người dùng trình đọc màn hình bị ảnh hưởng nặng nhất nên chuẩn này lấy họ làm mốc. Website chưa có người dùng thật để thử, nên đây là cách kiểm tra chất lượng giao diện không cần người dùng. Theo thang của Lighthouse, từ 90 điểm là mức tốt; 100 điểm nghĩa là không còn lỗi nào trong các mục Lighthouse kiểm tra. | Toàn hệ thống |
 
+**Ghi chú về K3, K5, K8.** Bảng trên giữ nguyên số trong bản cam kết đã ký ngày 27/11/2026. Dữ liệu mô phỏng của K5 lúc đó dùng danh mục Tiki 1.050 sản phẩm (Silhouette 0,384, K = 4). Từ 04/12/2026 cửa hàng dùng danh mục H&M 4.212 sản phẩm, giá và đơn hàng mô phỏng đổi theo, nên chạy lại ra Silhouette 0,44, K = 3; đây là số ở Bảng 8.1 của báo cáo. Hai số đúng cho hai bộ dữ liệu khác nhau và đều trên ngưỡng 0,3; số trên dữ liệu H&M thật (0,375) không đổi. K3, K8 đo lại ngày 27/12/2026 vẫn đạt: tính lại gợi ý chậm nhất 6,9 giây (thêm giỏ, đặt hàng) và 33,9 giây (xem sản phẩm); Accessibility 100 điểm cả 6 trang với giao diện mới.
+
 **Ghi chú về K1.** Website chỉ dùng bộ xếp hạng học máy khi có từ 5.000 lượt mua trúng ứng viên trong 5 tuần; ít dữ liệu hơn thì bộ xếp hạng kém hoặc chỉ ngang công thức hybrid (đo trên H&M, `data/hm/ket-qua-luong-du-lieu.md`), nên cửa hàng nhỏ và dữ liệu mô phỏng dùng công thức. Trên cùng 10.000 khách, công thức hybrid trúng 11,6% (kết quả K1 trước ngày 17/11/2026). Trên riêng nhóm giày, túi, phụ kiện của H&M (cùng loại hàng với website, 7,4% lượt mua), bộ xếp hạng trúng 14,5% so với 12,9% của gợi ý bán chạy 7 ngày (khoảng tin cậy 95% của chênh lệch +0,8 đến +2,2 điểm); chi tiết trong `data/hm/ket-qua-giay-tui-phu-kien.md`. Bản nháp trước đo độ chính xác trên dữ liệu mô phỏng; con số 49,3% ở bản đó bị thổi phồng do rò rỉ nhãn (sửa 03/11), và dữ liệu mô phỏng không phải hành vi thật, nên K1, K2 chuyển sang dữ liệu H&M.
 
 **Các chỉ số của bản nháp cũ chưa có số liệu.** Hệ thống đã ghi lượt hiển thị và lượt bấm gợi ý; trang tổng quan quản trị tính tỷ lệ bấm gợi ý (CTR) theo vị trí, theo nguồn và doanh thu từ sản phẩm được gợi ý. Chức năng thử nghiệm A/B đã bỏ ngày 16/11/2026 vì website chưa có khách thật. Vì không tổ chức thực nghiệm người dùng (quyết định ngày 06/11/2026), CTR, chênh lệch A/B, tỷ lệ chuyển đổi, tỷ lệ bỏ giỏ, tỷ lệ khách quay lại, điểm SUS và tỷ lệ hoàn thành tác vụ (TC2.7) không có số liệu thật; luận văn ghi đây là hạn chế và hướng phát triển.
 
 ## 7. Đối chiếu với mã nguồn
 
-Đối chiếu đầy đủ ngày 06/11/2026 trên commit `c415b14`. Ngày 12/11/2026 kiểm lại trên commit `230c757`: `git diff c415b14..230c757` không đổi `@…Mapping` nào của controller, route trong `frontend/src/App.jsx` hay tệp migration, nên các dòng dưới vẫn đúng; phần mã đổi (điểm "đang bán chạy" của gợi ý) được ghi ở US-13. Ngày 16/11/2026 bỏ thử nghiệm A/B: xóa 4 API `/api/admin/ab-tests`, BR-46 và 2 bảng (migration V13); Mục 1.10, 2, 3 và 5.3 đã sửa theo.
+Đối chiếu đầy đủ ngày 27/12/2026 trên commit `240ecc4`, lược đồ V17. So với lần trước (`230c757`, 07/11/2026): bỏ 4 API `/api/admin/ab-tests` cùng BR-46 và 2 bảng (V13, 16/11/2026), không thêm hay đổi đường dẫn API nào khác; `frontend/src/App.jsx` không đổi route; lược đồ thêm các cột của V14 và V17. Lần đối chiếu này sửa 2 chỗ tài liệu lệch với mã nguồn: cơ chế chống bán vượt tồn kho ở BR-08 (mã nguồn dùng khóa bi quan `SELECT … FOR UPDATE`, đặc tả còn ghi bản thiết kế đầu là UPDATE có điều kiện) và các cột của V14 (nhóm đối chứng, giới hạn số khách, `moved_by_model`) chưa có trong file này.
 
 | Phần | Cách đối chiếu | Kết quả |
 |---|---|---|
 | Use case | Mỗi API ở Mục 1.10 được tìm thấy trong `@GetMapping`/`@PostMapping`/`@PutMapping`/`@DeleteMapping` của lớp controller; mỗi trang có route trong `frontend/src/App.jsx` | 26/26 US có API và trang |
 | Quy tắc nghiệp vụ | Tìm số BR trong ca kiểm thử của `TEST_PLAN_AND_CASES.MD` Mục 6 | 38/48 BR (không tính BR-46 đã bỏ) có ca kiểm thử ghi rõ số; BR-03, BR-21, BR-25 đến BR-28, BR-31, BR-32, BR-39, BR-40 chưa có ca nào ghi số BR |
-| Từ điển dữ liệu | Chạy V1–V12 trên MySQL 8.4 trống, đếm bảng trong `information_schema` (không tính `flyway_schema_history`) | 32 bảng (06/11); V13 (16/11) xóa 2 bảng thử nghiệm A/B nên còn 30, khớp 30 bảng ở Mục 3 |
-| ERD | Sinh tự động từ `information_schema` (Mục 5.3), không vẽ tay | 30 bảng, 41 khóa ngoại (đã bỏ 2 bảng thử nghiệm A/B) |
+| Từ điển dữ liệu | Chạy V1–V17 trên MySQL 8.4 trống, đếm bảng và so tên từng cột trong `information_schema` với Mục 3 (không tính `flyway_schema_history`) | 30 bảng, mọi cột đều có trong Mục 3 |
+| ERD | Sinh tự động từ `information_schema` (Mục 5.3), không vẽ tay | 30 bảng, 42 khóa ngoại (V17 thêm 1) |
 | Sơ đồ tuần tự | Mỗi luồng ghi tên lớp và phương thức thật | 4 luồng |
 | Thành phần, triển khai, CI/CD | Theo `docker-compose.yml`, `deploy/staging/docker-compose.yml`, `.github/workflows/ci.yml`, `rollback.yml` | Khớp |
 

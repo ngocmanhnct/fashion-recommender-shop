@@ -19,7 +19,7 @@ Theo layer, đúng kiến trúc layered đã chốt (`ho-so-du-an.md` Mục 3) �
 ```
 com.manhdn.fashionshop
 ├── controller/       # REST endpoints — @RestController, nhận request, gọi service, không chứa business logic
-├── service/          # Business logic — nơi các UPDATE có điều kiện (BR-08, BR-30...), transaction (@Transactional)
+├── service/          # Business logic — nơi khóa dòng tồn kho (BR-08), UPDATE có điều kiện (BR-30), transaction (@Transactional)
 ├── repository/        # Spring Data JPA — @Repository, interface extends JpaRepository
 ├── entity/            # @Entity — ánh xạ 1:1 bảng CSDL, khớp từ điển dữ liệu Mục 3 dac-ta-yeu-cau.md
 ├── dto/               # Request/Response object — không để entity "rò rỉ" thẳng ra API
@@ -224,7 +224,7 @@ npx vitest               # chế độ theo dõi: sửa file là chạy lại te
 
 ### 2.6 Test E2E — Playwright
 
-*Thêm 29/10/2026 (Tuần 9).* Test đầu-cuối chạy trình duyệt Chromium thật trên **cả hệ thống đang chạy** (frontend, backend, MySQL), không giả lập API như Mục 2.5. Cấu hình ở `frontend/playwright.config.js`, test ở `frontend/e2e/`, 4 luồng chính:
+*Thêm 29/10/2026 (Tuần 9).* Test đầu-cuối chạy trình duyệt Chromium thật trên **cả hệ thống đang chạy** (frontend, backend, MySQL), không giả lập API như Mục 2.5. Cấu hình ở `frontend/playwright.config.js`, test ở `frontend/e2e/`, 9 luồng chính (5 luồng sau thêm ngày 27/12/2026):
 
 | File | Luồng |
 | :---- | :---- |
@@ -232,20 +232,28 @@ npx vitest               # chế độ theo dõi: sửa file là chạy lại te
 | `cart.spec.js` | Khách chưa đăng nhập thêm vào giỏ, bấm "Mua hàng", đăng nhập thì giỏ được gộp vào tài khoản |
 | `order.spec.js` | Khách thêm vào giỏ, nhập địa chỉ, đặt đơn COD, thấy đơn trong "Đơn hàng của tôi" |
 | `admin-order.spec.js` | Admin tìm đơn của khách, chuyển sang trạng thái kế tiếp |
+| `survey.spec.js` | Khảo sát rẽ nhánh tới câu chi tiết quần áo (V17), gợi ý đúng loại đồ, lưu vào tài khoản |
+| `voucher.spec.js` | Admin tạo mã, khách dùng khi thanh toán, hủy đơn thì trả lại lượt |
+| `review.spec.js` | Chưa giao thì chưa đánh giá được; đã giao thì đánh giá ngay trong đơn, hiện ở trang sản phẩm |
+| `wishlist.spec.js` | Bấm yêu thích trước khi đăng nhập, đăng nhập xong được lưu, rồi bỏ |
+| `password-reset.spec.js` | Quên mật khẩu: mở liên kết trong email thật (Mailpit), đặt mật khẩu mới, liên kết dùng 1 lần |
 
 Chạy trên máy (Windows, cmd), ở gốc repo bật cả cụm rồi chạy trong `frontend/`:
 
 ```bat
-docker compose up -d --build --wait
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
 cd frontend
 npx playwright install chromium
 set E2E_ADMIN_EMAIL=<ADMIN_EMAIL trong .env>
 set E2E_ADMIN_PASSWORD=<ADMIN_PASSWORD trong .env>
+set E2E_MAIL_URL=http://localhost:8025
 npm run test:e2e
 ```
 
+- `docker-compose.e2e.yml` thêm hộp thư thử Mailpit (xem thư ở `http://localhost:8025`): backend gửi email qua SMTP tới đó, không gửi ra ngoài. Không bật file này thì bỏ biến `E2E_MAIL_URL`, test quên mật khẩu tự bỏ qua trên máy (trên CI thì không).
+
 - Mặc định frontend ở `http://localhost:3000` (Docker), backend ở `http://localhost:8080`; đổi bằng `E2E_BASE_URL`, `E2E_API_URL` (vd `set E2E_BASE_URL=http://localhost:5173` khi chạy `npm run dev`). `npx playwright install chromium` chỉ cần chạy 1 lần (tải trình duyệt).
-- Thiếu biến admin thì test admin bị bỏ qua trên máy; trên CI không bỏ qua.
+- Thiếu biến admin thì các test cần admin (đơn hàng, mã giảm giá, đánh giá) bị bỏ qua trên máy; trên CI không bỏ qua.
 - Mỗi test tự tạo tài khoản khách mới (email `@e2e.test`, mật khẩu ngẫu nhiên) và chuẩn bị dữ liệu qua REST API (`e2e/helpers.js`); chỉ bước đang kiểm tra mới đi qua giao diện. Nhờ vậy test chạy song song, chạy lại nhiều lần trên cùng CSDL vẫn đúng. Mỗi lần chạy đặt vài đơn COD thật nên tồn kho sản phẩm được chọn giảm dần: chạy trên CSDL dev chứ không trên dữ liệu cần giữ.
 - Tìm phần tử theo cách người dùng thấy như Mục 2.5; hộp `window.confirm` phải được chấp nhận bằng `page.once('dialog', (d) => d.accept())` (Playwright mặc định bấm Hủy).
 - Test đỏ: báo cáo ở `frontend/playwright-report/` (`npx playwright show-report`), ảnh chụp và trace ở `frontend/test-results/` (`npx playwright show-trace <file trace.zip>`). Trên CI, 2 thư mục này là artifact `playwright-report` của job "Docker images".
@@ -346,12 +354,12 @@ Các công cụ trên chạy trong pipeline GitHub Actions (`.github/workflows/c
 | Cả hệ thống — test E2E | Job "Docker images": `docker compose build`, `docker compose up -d --wait`, rồi `npx playwright test` trong `frontend/` (Mục 2.6) | Image không build được, cụm không lên healthy, hoặc test E2E hỏng |
 | Python — kiểm tra format | `uv run ruff format --check .` | Có file chưa format đúng |
 | Python — kiểm tra quy tắc | `uv run ruff check .` | Có lỗi Ruff |
-| Cả repo — phân tích tĩnh | SonarQube Cloud (cấu hình ở `sonar-project.properties`, Bước 7) | Lần quét bị lỗi (sai cấu hình, token hết hạn). Cổng chất lượng chưa chặn, xem đoạn dưới bảng |
+| Cả repo — phân tích tĩnh | SonarQube Cloud (cấu hình ở `sonar-project.properties`, Bước 7) | Cổng chất lượng không đạt (từ 27/12/2026), hoặc lần quét bị lỗi (sai cấu hình, token hết hạn), xem đoạn dưới bảng |
 | Cả repo — quét secret | `gitleaks git .` trên toàn bộ lịch sử Git (Bước 7) | Có token hoặc khóa mà bộ quy tắc mặc định của gitleaks nhận ra, trong bất kỳ commit nào (không bắt được mật khẩu người tự đặt, không quét .docx và ảnh) |
 
 CI gọi `sh ./mvnw` vì `mvnw` commit từ Windows không có quyền thực thi trên Linux. Test của backend khởi động cả Spring context nên CI bật kèm 1 MySQL 8.4 tạm. Trên máy (Windows), kiểm tra nhanh không cần MySQL: `.\mvnw.cmd spotless:check checkstyle:check`; muốn chạy giống hệt CI: bật MySQL rồi `.\mvnw.cmd verify`. Frontend còn chạy `npm run build`; CI có thêm 1 job build 3 Docker image, chạy cả cụm và test E2E trên đó.
 
-SonarQube Cloud (trước gọi là SonarCloud) dùng gói Free, nên cổng chất lượng là "Sonar way" cố định, trong đó có điều kiện coverage của code mới từ 80%. Coverage đến Tuần 11 mới đo, nên tới lúc đó cổng chỉ để báo cáo, không chặn merge. Trước khi merge, tự xem kết quả Sonar trên PR và chỉ merge khi: 0 bug mới, 0 lỗ hổng mới, mọi issue bảo mật mới đã được xử lý (sửa, hoặc đánh dấu False positive/Accept trên SonarQube Cloud kèm lý do), trùng lặp trên code mới không quá 3%. Coverage báo đỏ là chuyện đã biết cho tới Tuần 11.
+SonarQube Cloud (trước gọi là SonarCloud) dùng gói Free, nên cổng chất lượng là "Sonar way" cố định, trong đó có điều kiện coverage của code mới từ 80%. Từ 27/12/2026 cổng **chặn merge**: `sonar.qualitygate.wait=true` trong `sonar-project.properties` làm job SonarQube Cloud chờ kết quả, cổng không đạt thì job đỏ, mà job này là check bắt buộc của `main`. (Trước đó cổng chỉ để báo cáo vì chưa đo đủ coverage 3 service.) Ngoài cổng, trước khi merge vẫn tự xem kết quả Sonar trên PR và chỉ merge khi: 0 bug mới, 0 lỗ hổng mới, mọi issue bảo mật mới đã được xử lý (sửa, hoặc đánh dấu False positive/Accept trên SonarQube Cloud kèm lý do), trùng lặp trên code mới không quá 3%. Job còn lưu số đo và danh sách issue thành artifact `sonarqube-report`.
 
 *Cập nhật 14/10/2026:* SonarQube Cloud đã bỏ trang Security Hotspots; các phát hiện kiểu "hãy chắc chắn chỗ này an toàn" (vd tắt CSRF trong `SecurityConfig.java`) giờ hiện như issue bảo mật ở trang Issues. Đánh dấu ngay trên issue, không dùng `// NOSONAR` để ẩn: trạng thái và lý do được lưu lại trên SonarQube Cloud làm bằng chứng review. Ví dụ đầu tiên: PR #6, tắt CSRF đánh dấu False positive vì API stateless dùng JWT trong header `Authorization`, không có cookie phiên.
 

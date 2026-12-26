@@ -59,17 +59,19 @@ Hai nhóm dưới đây tổng hợp từ dữ liệu khảo sát, không phải
 
 | Giải pháp | Gợi ý cá nhân hóa | Phân nhóm khách hàng | Khoảng trống |
 |---|---|---|---|
-| Shopee | Tài liệu công khai có mô tả mục "Gợi ý cho bạn", nhưng tác giả tự kiểm tra trên tài khoản thật không thấy rõ | Shopee Rewards: hạng theo ngưỡng cố định (Bạc: 3 đơn + 1 triệu; Vàng: 20 đơn + 5 triệu; Kim Cương: 75 đơn + 15 triệu, tính trong 6 tháng) | Phân nhóm là luật cứng theo chi tiêu, không phân tích hành vi |
+| Shopee | Có, ở trang chủ ("Gợi ý hôm nay") và trang chi tiết ("Có thể bạn cũng thích"); không giải thích lý do gợi ý | Shopee Rewards: hạng theo ngưỡng cố định (Bạc: 3 đơn + 1 triệu; Vàng: 20 đơn + 5 triệu; Kim Cương: 75 đơn + 15 triệu, tính trong 6 tháng) | Phân nhóm là luật cứng theo chi tiêu, không phân tích hành vi |
 | TikTok Shop | Rất mạnh, nhưng dẫn dắt qua video ngắn | "TikTok Shop VIP", xét theo chiến dịch, không minh bạch | Cá nhân hóa dựa trên hành vi xem nội dung giải trí; cơ chế là hộp đen |
-| Coolmate | Không có, chỉ có danh mục tĩnh | CoolClub: ưu đãi thành viên, không phân hạng theo hành vi | Chưa có gợi ý cá nhân hóa |
-| YODY | Không có, chỉ có bộ sưu tập tĩnh | Chính sách khách thân thiết dạng trang tĩnh | Không dùng dữ liệu hành vi |
-| DEGREY | Có nhãn "Gợi ý cho bạn", nhiều khả năng chỉ là widget tĩnh của nền tảng dựng web | Không có | Không có cá nhân hóa thật, không có phân nhóm |
+| Coolmate | Không quan sát được | CoolClub: 4 hạng theo chi tiêu tích lũy 4 quý gần nhất, ngưỡng công khai | Chưa có gợi ý cá nhân hóa; phân hạng chỉ dựa trên chi tiêu |
+| Routine | Không quan sát được | Hạng thành viên theo điểm quy đổi từ chi tiêu (10.000đ = 1 điểm, hạn 12 tháng) | Chưa có gợi ý cá nhân hóa; chưa xét tần suất và lần mua gần nhất |
+| DEGREY | Không quan sát được | Không quan sát được | Không có cá nhân hóa thật, không có phân nhóm |
 | **Hệ thống của đề tài** | Gợi ý hybrid (theo nội dung, sản phẩm hay mua cùng, khảo sát, bán chạy) theo hành vi xem/mua trên chính website; cập nhật trong vài phút; khảo sát lần đầu cho người dùng mới | K-Means trên R, F, M, chọn K bằng Elbow và Silhouette, có diễn giải từng nhóm | Minh bạch, giải thích được, khả thi cho shop nhỏ/vừa |
+
+Bảng này khớp với mục 1.5 và Bảng 1.1 của báo cáo (5 nền tảng: Shopee, TikTok Shop, DEGREY, Routine, Coolmate). Bản trước ghi YODY là bản nháp đầu kỳ, đã thay bằng Routine khi khảo sát trực tiếp. "Không quan sát được" nghĩa là không thấy từ bên ngoài, không khẳng định hệ thống không có.
 
 **Nguồn:**
 - [Shopee Rewards](https://fptshop.com.vn/tin-tuc/danh-gia/shopee-rewards-162440)
 - [Coolmate](https://www.coolmate.me/)
-- [YODY](https://yody.vn/)
+- [Routine](https://routine.vn)
 - [TikTok và hành trình mua sắm của người Việt 2026](https://cafebiz.vn/84-nguoi-dung-viet-xuong-tien-chi-sau-vai-video-ngan-tiktok-dang-lam-gi-de-ha-be-cac-san-thuong-mai-dien-tu-truyen-thong-176260627095249557.chn)
 - [TikTok Shop VIP](https://riokupon.com/vn/blog/dang-ky-tiktok-shop-vip-nhan-ngay-voucher-va-uu-dai-doc-quyen/3830)
 - [DEGREY](https://degrey.vn)

@@ -47,7 +47,7 @@ Số liệu tính trên commit `c415b14`, ngày 06/11/2026. Ngày 16/11/2026 b�
 | **API** | MockMvc gọi REST API có JWT thật | cùng các lớp `*IntegrationTest` ở trên | • Mã trạng thái HTTP <br>• định dạng lỗi ProblemDetail <br>• phân quyền: không token trả 401, sai vai trò trả 403 <br>• kiểm tra dữ liệu đầu vào trả 400, xung đột trả 409 | (tính trong Integration) |
 | | Postman | `docs/postman/fashion-shop.postman_collection.json` | Chạy tay khi phát triển, các API chia theo nhóm (công khai, khách hàng, admin, nội bộ ml-service) | thủ công |
 | | pytest + TestClient | `ml-service/tests/test_health.py`, `test_recommendation_db.py::test_*_api` | API nội bộ của ml-service | (tính ở trên) |
-| **E2E** | Playwright (Chromium thật) trên cả cụm Docker Compose 4 container | `frontend/e2e/*.spec.js` | 4 luồng chính qua giao diện thật: <br>• đăng ký, đăng nhập <br>• gộp giỏ khi đăng nhập <br>• đặt đơn COD <br>• admin chuyển trạng thái đơn | 6 |
+| **E2E** | Playwright (Chromium thật) trên cả cụm Docker Compose 4 container, kèm hộp thư thử Mailpit | `frontend/e2e/*.spec.js` | 9 luồng chính qua giao diện thật: <br>• đăng ký, đăng nhập <br>• gộp giỏ khi đăng nhập <br>• đặt đơn COD <br>• admin chuyển trạng thái đơn <br>• khảo sát rẽ nhánh (câu chi tiết quần áo) và gợi ý đúng loại <br>• admin tạo mã giảm giá, khách dùng, hủy đơn trả lượt <br>• đánh giá sau khi nhận hàng <br>• yêu thích trước khi đăng nhập <br>• quên mật khẩu qua email | 11 |
 
 **Tổng số test** (CI trên `main`, commit `d24d944`, 17/12/2026):
 - Backend: 225 lần chạy JUnit.
@@ -94,7 +94,7 @@ node perf/tai-dong-thoi.mjs --users 50 --duration 180
 | Mốc | Tiêu chí |
 |---|---|
 | Bắt đầu kiểm thử một thay đổi | • Có nhánh và PR riêng. <br>• Code đã qua bộ định dạng và lint: Spotless/Checkstyle, Prettier/ESLint, Ruff. <br>• Mọi API mới đã có trong Postman collection. |
-| Được merge một PR | • Đủ 6 job CI bắt buộc xanh: Backend, Frontend, ML service, Docker images, SonarQube Cloud, gitleaks. <br>• SonarQube 0 issue mới. <br>• Độ phủ code mới ≥ 80% là mục tiêu: cổng chất lượng mới chỉ để báo cáo, PR thấp hơn phải ghi lý do. <br>• Lỗi tìm được trong PR đã có issue. |
+| Được merge một PR | • Đủ 6 job CI bắt buộc xanh: Backend, Frontend, ML service, Docker images, SonarQube Cloud, gitleaks. <br>• SonarQube 0 issue mới. <br>• Cổng chất lượng SonarQube đạt (độ phủ code mới ≥ 80%, trùng lặp ≤ 3%, không lỗi mới): từ 27/12/2026 không đạt là job đỏ, không merge được. <br>• Lỗi tìm được trong PR đã có issue. |
 | Hoàn tất một lỗi | • Issue mở theo mẫu "Báo lỗi" (mức độ, thành phần, ai phát hiện). <br>• PR sửa ghi `Fixes #n`. <br>• Có test hồi quy tái hiện lỗi, trừ lỗi cấu hình hay hạ tầng không viết test được. Các lỗi này ghi cách kiểm tra tay trong issue. |
 | Kết thúc kiểm thử trước khi nộp | • 100% test pass trên `main`. <br>• Không còn issue lỗi đang mở. <br>• Không có lỗi Critical. <br>• P95 và Lighthouse đạt chỉ tiêu. <br>• Các ca thủ công ở Mục 7 đã chạy lại trên bản cuối. |
 
@@ -283,17 +283,17 @@ Các ca này cần dịch vụ bên ngoài, tài khoản thật hoặc mắt ng�
 
 ### 8.2 Chỉ tiêu phi chức năng
 
-Đo ngày 04/11/2026: 50 khách đồng thời, 180 giây, 12.933 yêu cầu. Chi tiết môi trường đo ở `perf/README.md`.
+Đo ngày 27/12/2026 trên danh mục H&M 4.212 sản phẩm: 50 khách đồng thời, 180 giây, 13.304 yêu cầu, 0 lỗi. Lần đo này phát hiện trang danh sách chậm (P95 2.007 ms) sau khi đổi danh mục ngày 04/12; đã sửa rồi đo lại, bảng dưới là số sau khi sửa. Môi trường và lần đo 04/11 ở `perf/README.md`.
 
 | Chỉ tiêu (Bảng 3.9) | Ngưỡng | Kết quả | Đạt |
 |---|---|---|---|
-| P95 đọc dữ liệu (danh sách, tìm kiếm, chi tiết, gợi ý trang chủ) | < 1.000 ms | 284 ms | Đạt |
-| P95 gợi ý tính khi yêu cầu (liên quan, mua cùng) | < 1.500 ms | 138 ms | Đạt |
-| P95 ghi có giao dịch (đăng ký, địa chỉ, lượt xem, giỏ) | < 2.000 ms | 91 ms | Đạt |
-| P95 xác nhận đơn hàng | < 2.000 ms | 119 ms | Đạt |
-| Gợi ý đổi sau hành động rõ ý | ≤ 10 s | khoảng 7,4 s (P95) | Đạt |
-| Gợi ý đổi sau lượt xem | ≤ 1 phút | khoảng 34 s (P95) | Đạt |
-| Tính lại gợi ý cho 100.000 khách mỗi đêm | < 30 phút | khoảng 29 phút (đo 17,5 ms mỗi khách) | Đạt, sát ngưỡng |
+| P95 đọc dữ liệu (danh sách, tìm kiếm, chi tiết, gợi ý trang chủ) | < 1.000 ms | 153 ms | Đạt |
+| P95 gợi ý tính khi yêu cầu (liên quan, mua cùng) | < 1.500 ms | 104 ms | Đạt |
+| P95 ghi có giao dịch (đăng ký, địa chỉ, lượt xem, giỏ) | < 2.000 ms | 45 ms | Đạt |
+| P95 xác nhận đơn hàng | < 2.000 ms | 66 ms | Đạt |
+| Gợi ý đổi sau hành động rõ ý | ≤ 10 s | khoảng 5,6 s (P95) | Đạt |
+| Gợi ý đổi sau lượt xem | ≤ 1 phút | khoảng 33 s (P95) | Đạt |
+| Tính lại gợi ý cho 100.000 khách mỗi đêm | < 30 phút | khoảng 21 phút (đo 12,4 ms mỗi khách) | Đạt |
 | Lighthouse Accessibility (KPI K8), 6 trang | ≥ 90 | 100 cả 6 trang | Đạt |
 
 ### 8.3 Chất lượng mô hình học máy
@@ -312,7 +312,9 @@ Các ca này cần dịch vụ bên ngoài, tài khoản thật hoặc mắt ng�
 - Kết quả trên 3 seed: hybrid trúng 0,209–0,287, gấp 2,1–2,3 lần chỉ bán chạy.
 - Số liệu đầy đủ ở Bảng 5.1 và 5.4 của báo cáo.
 
-**Phân nhóm:** K = 4, Silhouette 0,384 (KPI ≥ 0,3), ARI 0,50 so với kiểu khách thật của dữ liệu mô phỏng.
+**Phân nhóm:** Silhouette 0,44, K = 3, ARI 0,39 trên dữ liệu mô phỏng với danh mục H&M hiện tại (chạy lại 27/12/2026, khớp Bảng 8.1 của báo cáo). Bản cam kết ghi 0,384 (K = 4, ARI 0,50) vì đo khi website còn dùng danh mục Tiki. Cả hai trên KPI 0,3; trên dữ liệu H&M thật là 0,375.
+
+Các số về **gợi ý** ở bảng trên cũng đo trên danh mục Tiki; kết quả chính của đề tài lấy trên dữ liệu H&M thật (K1, `data/hm/ket-qua-toan-bo.md`).
 
 ### 8.4 Lỗi
 
@@ -323,7 +325,7 @@ Các ca này cần dịch vụ bên ngoài, tài khoản thật hoặc mắt ng�
 - **Chưa thực nghiệm với người dùng thật:** chưa đo SUS.
   - Chức năng thử nghiệm A/B đã bỏ ngày 16/11/2026: website chưa có khách thật, muốn có kết luận cần khoảng 900 khách mỗi nhóm, nên thử nghiệm A/B để ở hướng phát triển.
 - **Số liệu học máy ở Mục 8.3 là dữ liệu mô phỏng:** chỉ cho biết mô hình chạy đúng hướng.
-- **E2E chỉ chạy Chromium bản desktop với 6 ca.** Các luồng VNPay, khảo sát, mã giảm giá, quản trị sản phẩm chỉ có test integration và Vitest, chưa có E2E.
+- **E2E chỉ chạy Chromium bản desktop với 11 ca.** Các luồng VNPay (cần cổng thanh toán ngoài), tặng mã theo nhóm khách và quản trị sản phẩm chỉ có test integration và Vitest, chưa có E2E.
 - **Postman collection chưa chạy tự động** (chưa dùng newman). Tầng API được phủ bằng MockMvc trong các lớp `*IntegrationTest`.
-- **Đo tải chạy trên máy thử đã giới hạn 2 vCPU** cho giống staging. Đo tải gọi thẳng backend, chưa đo staging thật qua internet. Lệnh đo chế độ chỉ đọc trên staging có ở `perf/README.md`.
-- **Cổng chất lượng SonarQube mới để báo cáo** (gói Free), chưa chặn merge. Bù lại, quy trình bắt buộc đọc kết quả SonarQube trước khi merge (`AI_REVIEW.MD`, R5).
+- **Đo tải chạy trên máy thử đã giới hạn 2 vCPU** cho giống staging. Đo tải đủ thao tác gọi thẳng backend vì có đặt đơn thật; staging đo riêng qua internet ở chế độ chỉ đọc bằng workflow "Đo staging" (`.github/workflows/do-staging.yml`), kết quả ở `perf/README.md`.
+- **Pull Request do sinh viên tự xem lại** (đề tài 1 người), không có người thứ hai duyệt. Bù lại, cổng SonarQube và 5 job CI khác là điều kiện bắt buộc, không đạt thì không merge được.
