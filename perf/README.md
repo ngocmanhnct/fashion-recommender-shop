@@ -40,6 +40,21 @@ CSDL gồm 4.212 sản phẩm và dữ liệu mô phỏng seed 2026.
 - **Tính lại gợi ý mỗi đêm:** lô 560 khách mất trung bình 12,4 ms mỗi khách, tức khoảng 21 phút cho
   100.000 khách (chỉ tiêu < 30 phút).
 
+### Staging qua internet (chỉ đọc)
+
+Workflow "Đo staging": `--read-only --users 50 --duration 120`, chạy từ máy của GitHub ở Iowa (Hoa Kỳ)
+tới máy ảo ở Hồng Kông, qua HTTPS và Caddy. Riêng mở kết nối TCP mất khoảng 180 ms, `/actuator/health`
+trả byte đầu sau khoảng 540 ms (gồm cả bắt tay TLS), nên số đo gồm cả đường truyền dài hơn nhiều so
+với khách ở Việt Nam.
+
+| Nhóm thao tác          | P95 trước khi sửa (`240ecc4`) | Số yêu cầu | Lỗi | P50 | P95 sau khi sửa (`5db77d6`) | P99 |   Max | Chỉ tiêu P95    |
+| ---------------------- | ----------------------------: | ---------: | --: | --: | --------------------------: | --: | ----: | --------------- |
+| Đọc dữ liệu            |             3.573 (không đạt) |      4.440 |   0 | 250 |                     **530** | 748 | 1.319 | < 1.000 ms: đạt |
+| Gợi ý tính khi yêu cầu |             2.339 (không đạt) |      1.496 |   0 | 207 |                     **262** | 348 |   817 | < 1.500 ms: đạt |
+
+Số yêu cầu xử lý được tăng từ 16,4 lên 47,8 mỗi giây. Ngay sau khi đo, máy ảo 4 GB dùng 1,9 GB RAM và
+chưa dùng swap. Nhật ký đầy đủ: lần chạy 51995646417 (trước) và 51996071036 (sau) trên GitHub Actions.
+
 ### Lighthouse Accessibility (giao diện Bento)
 
 Trang chủ, danh sách, chi tiết sản phẩm, giỏ hàng, thanh toán, đăng nhập: **100 điểm cả 6 trang**

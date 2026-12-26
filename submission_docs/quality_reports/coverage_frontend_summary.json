@@ -1,28 +1,28 @@
 {
  "total": {
   "lines": {
-   "total": 2294,
-   "covered": 1992,
+   "total": 2365,
+   "covered": 2063,
    "skipped": 0,
-   "pct": 86.83
+   "pct": 87.23
   },
   "statements": {
-   "total": 2629,
-   "covered": 2282,
+   "total": 2711,
+   "covered": 2362,
    "skipped": 0,
-   "pct": 86.8
+   "pct": 87.12
   },
   "functions": {
-   "total": 955,
-   "covered": 824,
+   "total": 970,
+   "covered": 838,
    "skipped": 0,
-   "pct": 86.28
+   "pct": 86.39
   },
   "branches": {
-   "total": 1997,
-   "covered": 1646,
+   "total": 2049,
+   "covered": 1700,
    "skipped": 0,
-   "pct": 82.42
+   "pct": 82.96
   },
   "branchesTrue": {
    "total": 0,
@@ -293,20 +293,20 @@
  },
  "frontend/src/components/Layout.jsx": {
   "lines": {
-   "total": 40,
-   "covered": 40,
+   "total": 44,
+   "covered": 44,
    "skipped": 0,
    "pct": 100
   },
   "functions": {
-   "total": 15,
-   "covered": 15,
+   "total": 16,
+   "covered": 16,
    "skipped": 0,
    "pct": 100
   },
   "statements": {
-   "total": 44,
-   "covered": 44,
+   "total": 48,
+   "covered": 48,
    "skipped": 0,
    "pct": 100
   },
@@ -1359,26 +1359,26 @@
  },
  "frontend/src/components/WishlistButton.jsx": {
   "lines": {
-   "total": 21,
-   "covered": 21,
+   "total": 26,
+   "covered": 26,
    "skipped": 0,
    "pct": 100
   },
   "functions": {
-   "total": 2,
-   "covered": 2,
+   "total": 4,
+   "covered": 4,
    "skipped": 0,
    "pct": 100
   },
   "statements": {
-   "total": 22,
-   "covered": 22,
+   "total": 28,
+   "covered": 28,
    "skipped": 0,
    "pct": 100
   },
   "branches": {
-   "total": 29,
-   "covered": 29,
+   "total": 34,
+   "covered": 34,
    "skipped": 0,
    "pct": 100
   }
@@ -1697,8 +1697,8 @@
  },
  "frontend/src/pages/ForgotPasswordPage.jsx": {
   "lines": {
-   "total": 22,
-   "covered": 22,
+   "total": 25,
+   "covered": 25,
    "skipped": 0,
    "pct": 100
   },
@@ -1709,8 +1709,8 @@
    "pct": 100
   },
   "statements": {
-   "total": 22,
-   "covered": 22,
+   "total": 25,
+   "covered": 25,
    "skipped": 0,
    "pct": 100
   },
@@ -1775,8 +1775,8 @@
  },
  "frontend/src/pages/LoginPage.jsx": {
   "lines": {
-   "total": 23,
-   "covered": 23,
+   "total": 22,
+   "covered": 22,
    "skipped": 0,
    "pct": 100
   },
@@ -1787,14 +1787,14 @@
    "pct": 100
   },
   "statements": {
-   "total": 23,
-   "covered": 23,
+   "total": 22,
+   "covered": 22,
    "skipped": 0,
    "pct": 100
   },
   "branches": {
-   "total": 12,
-   "covered": 12,
+   "total": 8,
+   "covered": 8,
    "skipped": 0,
    "pct": 100
   }
@@ -2001,16 +2001,16 @@
    "pct": 100
   },
   "branches": {
-   "total": 14,
-   "covered": 14,
+   "total": 12,
+   "covered": 12,
    "skipped": 0,
    "pct": 100
   }
  },
  "frontend/src/pages/ResetPasswordPage.jsx": {
   "lines": {
-   "total": 26,
-   "covered": 26,
+   "total": 29,
+   "covered": 29,
    "skipped": 0,
    "pct": 100
   },
@@ -2021,42 +2021,42 @@
    "pct": 100
   },
   "statements": {
-   "total": 28,
-   "covered": 28,
+   "total": 32,
+   "covered": 32,
    "skipped": 0,
    "pct": 100
   },
   "branches": {
-   "total": 12,
-   "covered": 12,
+   "total": 18,
+   "covered": 18,
    "skipped": 0,
    "pct": 100
   }
  },
  "frontend/src/pages/SurveyPage.jsx": {
   "lines": {
-   "total": 98,
-   "covered": 95,
+   "total": 94,
+   "covered": 92,
    "skipped": 0,
-   "pct": 96.93
+   "pct": 97.87
   },
   "functions": {
-   "total": 28,
-   "covered": 27,
+   "total": 27,
+   "covered": 25,
    "skipped": 0,
-   "pct": 96.42
+   "pct": 92.59
   },
   "statements": {
-   "total": 114,
-   "covered": 109,
+   "total": 109,
+   "covered": 104,
    "skipped": 0,
-   "pct": 95.61
+   "pct": 95.41
   },
   "branches": {
-   "total": 72,
-   "covered": 63,
+   "total": 64,
+   "covered": 58,
    "skipped": 0,
-   "pct": 87.5
+   "pct": 90.62
   }
  },
  "frontend/src/pages/VnPayReturnPage.jsx": {
@@ -2969,6 +2969,32 @@
    "pct": 100
   }
  },
+ "frontend/src/services/pendingWish.js": {
+  "lines": {
+   "total": 8,
+   "covered": 7,
+   "skipped": 0,
+   "pct": 87.5
+  },
+  "functions": {
+   "total": 2,
+   "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  },
+  "statements": {
+   "total": 8,
+   "covered": 7,
+   "skipped": 0,
+   "pct": 87.5
+  },
+  "branches": {
+   "total": 0,
+   "covered": 0,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
  "frontend/src/services/productAdminApi.js": {
   "lines": {
    "total": 13,
@@ -3177,6 +3203,32 @@
    "pct": 100
   }
  },
+ "frontend/src/services/returnPath.js": {
+  "lines": {
+   "total": 25,
+   "covered": 25,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  },
+  "statements": {
+   "total": 28,
+   "covered": 28,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 29,
+   "covered": 29,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
  "frontend/src/services/reviewApi.js": {
   "lines": {
    "total": 5,
@@ -3199,6 +3251,32 @@
   "branches": {
    "total": 2,
    "covered": 2,
+   "skipped": 0,
+   "pct": 100
+  }
+ },
+ "frontend/src/services/segmentText.js": {
+  "lines": {
+   "total": 3,
+   "covered": 3,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 1,
+   "covered": 1,
+   "skipped": 0,
+   "pct": 100
+  },
+  "statements": {
+   "total": 4,
+   "covered": 4,
+   "skipped": 0,
+   "pct": 100
+  },
+  "branches": {
+   "total": 4,
+   "covered": 4,
    "skipped": 0,
    "pct": 100
   }
@@ -3227,6 +3305,32 @@
    "covered": 0,
    "skipped": 0,
    "pct": 100
+  }
+ },
+ "frontend/src/services/surveyFlow.js": {
+  "lines": {
+   "total": 25,
+   "covered": 25,
+   "skipped": 0,
+   "pct": 100
+  },
+  "functions": {
+   "total": 5,
+   "covered": 5,
+   "skipped": 0,
+   "pct": 100
+  },
+  "statements": {
+   "total": 31,
+   "covered": 30,
+   "skipped": 0,
+   "pct": 96.77
+  },
+  "branches": {
+   "total": 22,
+   "covered": 21,
+   "skipped": 0,
+   "pct": 95.45
   }
  },
  "frontend/src/services/surveyStorage.js": {

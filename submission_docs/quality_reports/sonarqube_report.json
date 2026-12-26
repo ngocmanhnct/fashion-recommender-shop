@@ -1,0 +1,91 @@
+{
+  "project": "ngocmanhnct_fashion-recommender-shop",
+  "branch": "main",
+  "commit": "5db77d695ff36b59a5083d72aa8cb4f92ccbd1d6",
+  "exportedAt": "2026-12-26T19:20:20.407Z",
+  "qualityGate": {
+    "status": "OK",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_reliability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_maintainability_rating",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "1",
+        "actualValue": "1"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_coverage",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "80",
+        "actualValue": "91.4"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "periodIndex": 1,
+        "errorThreshold": "3",
+        "actualValue": "0.2"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_security_hotspots_reviewed",
+        "comparator": "LT",
+        "periodIndex": 1,
+        "errorThreshold": "100",
+        "actualValue": "100.0"
+      }
+    ]
+  },
+  "measures": {
+    "coverage": "91.3",
+    "reliability_rating": "1.0",
+    "duplicated_lines_density": "0.2",
+    "code_smells": "0",
+    "security_rating": "1.0",
+    "new_coverage": "91.35104219623793",
+    "sqale_index": "0",
+    "sqale_rating": "1.0",
+    "bugs": "0",
+    "branch_coverage": "85.5",
+    "ncloc": "32056",
+    "vulnerabilities": "0",
+    "line_coverage": "93.6",
+    "new_duplicated_lines_density": "0.17014173127237123"
+  },
+  "openIssues": {
+    "total": 0,
+    "bySeverity": {
+      "INFO": 0,
+      "MINOR": 0,
+      "MAJOR": 0,
+      "CRITICAL": 0,
+      "BLOCKER": 0
+    },
+    "byType": {
+      "CODE_SMELL": 0,
+      "BUG": 0,
+      "VULNERABILITY": 0
+    },
+    "list": []
+  }
+}

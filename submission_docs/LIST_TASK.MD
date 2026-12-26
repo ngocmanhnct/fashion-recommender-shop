@@ -46,7 +46,7 @@
 | 18 | Gợi ý sản phẩm: liên quan và cá nhân hóa | US-12, 13 | 10 | Mạnh | Xong (PR #52, #53); đo tỷ lệ bấm gợi ý (PR #54); ưu tiên tương tác gần đây, hàng "Vì bạn vừa xem" (PR #68) |
 | 19 | Kiểm thử toàn diện, coverage, hoàn thiện pipeline có deploy | | 11 | Mạnh | Phần lớn đã xong: độ phủ và deploy staging (PR #22), giám sát UptimeRobot (PR #61), test frontend (PR #62), test đầu cuối (PR #64), tổng duyệt toàn hệ thống sửa 14 lỗi (PR #107), sao lưu CSDL và rollback staging, đo tải 50 người dùng (P95 đạt) và Lighthouse (PR #114), kế hoạch và ca kiểm thử `TEST_PLAN_AND_CASES.MD` (PR #112) |
 | 20 | Triển khai và thực nghiệm ≥ 10 người dùng (SUS) | | 12-13 | Mạnh | Staging đã chạy từ 22/10. Không làm thực nghiệm người dùng: không tìm được người tham gia, 06/11 sinh viên quyết định bỏ (hạn chế ghi ở luận văn mục 7.6) |
-| 21 | Luận văn, slide, video demo | | 13-15 | Mạnh | Luận văn xong: `REPORT.PDF` bản cuối 23/12, 168 trang, 8 chương theo Mẫu 5 mới của Khoa; slide bảo vệ 21 trang đã soạn. Còn lại: quay video demo, xuất slide PDF |
+| 21 | Luận văn, slide, video demo | | 13-15 | Mạnh | Luận văn xong: `REPORT.PDF` bản cuối 27/12, 168 trang, 8 chương theo Mẫu 5 mới của Khoa; slide bảo vệ 21 trang đã soạn. Còn lại: quay video demo, xuất slide PDF |
 | 22 | Yêu thích, đánh giá sản phẩm | US-14, 15 | 9 | Mạnh | Xong (PR #75, #76) |
 | 23 | "Thường được mua cùng" ở giỏ hàng | | 9 | Mạnh | Xong (PR #74) |
 | 24 | Mã giảm giá; tặng mã theo nhóm; tự tặng mã khi vào nhóm | US-21, 22, 24, 26 | 9 | Mạnh | Xong (PR #82, #83, #84, #110) |

@@ -3,7 +3,7 @@
 - **Môn học:** Tiểu luận chuyên ngành, HCMUTE, ngành Công nghệ phần mềm
 - **Sinh viên:** Đoàn Ngọc Mạnh (23110124)
 - **GVHD:** ThS. Nguyễn Minh Đạo
-- **Báo cáo tiểu luận:** [23110124_TLCN.pdf](23110124_TLCN.pdf) (bản cuối 23/12/2026, 168 trang, cùng nội dung với `submission_docs/REPORT.PDF`); hồ sơ nộp Khoa ở [submission_docs/](submission_docs/)
+- **Báo cáo tiểu luận:** [23110124_TLCN.pdf](23110124_TLCN.pdf) (bản cuối 27/12/2026, 168 trang, cùng nội dung với `submission_docs/REPORT.PDF`); hồ sơ nộp Khoa ở [submission_docs/](submission_docs/)
 - **Mã nguồn:** GitHub https://github.com/ngocmanhnct/fashion-recommender-shop (nơi làm việc chính, CI/CD), bản sao trên GitLab của Khoa https://gitlab.com/kltl-ute/271k/tl-04 (nhánh `main`)
 
 Website thương mại điện tử (danh mục sản phẩm H&M, trước 04/12/2026 là Tiki) tích hợp học máy cho hai bài toán:
@@ -22,9 +22,9 @@ Website thương mại điện tử (danh mục sản phẩm H&M, trước 04/12
 
 ## 1. Môi trường triển khai thực tế
 
-- **Staging:** https://fashionshop-staging.eastasia.cloudapp.azure.com. Mỗi lần merge vào `main`, CI tự build và deploy lên đây. Từ 14/12/2026 máy ảo chỉ bật khi demo để giữ credit Azure, nên lúc máy tắt trang không mở được và job "Deploy staging" báo lỗi kết nối SSH (xem bảng nợ kỹ thuật).
+- **Staging:** https://fashionshop-staging.eastasia.cloudapp.azure.com. Mỗi lần merge vào `main`, CI tự build và deploy lên đây. Máy ảo tạm tắt từ 14/12 đến 21/12/2026 để giữ credit Azure, từ tối 21/12 bật lại và chạy liên tục. Khi máy tắt, trang không mở được và job "Deploy staging" báo lỗi kết nối SSH (xem bảng nợ kỹ thuật).
 - **Giám sát:** UptimeRobot (gói miễn phí) kiểm tra `/actuator/health` (phải có `"status":"UP"`) và trang chủ staging mỗi 5 phút, gửi email khi lỗi. Trang trạng thái công khai: https://stats.uptimerobot.com/hOhfzy7MHT.
-- **Sao lưu và rollback:** staging tự sao lưu CSDL mỗi đêm (giữ 7 bản); quay về bản cũ bằng workflow "Rollback staging" trong tab Actions. Hướng dẫn khôi phục: [deploy/staging/README.md](deploy/staging/README.md).
+- **Sao lưu và rollback:** staging tự sao lưu CSDL mỗi đêm (giữ 7 bản), script `tai-ban-sao-luu.ps1` tải bản mới nhất ra ngoài máy ảo; quay về bản cũ bằng workflow "Rollback staging" trong tab Actions. Hướng dẫn khôi phục: [deploy/staging/README.md](deploy/staging/README.md).
 - **Cập nhật thư viện:** Dependabot (`.github/dependabot.yml`) mở PR nâng phiên bản mỗi thứ Hai.
 - **Tài khoản test:** tài khoản quản trị viên và tài khoản khách hàng mẫu được gửi riêng cho hội đồng. Mật khẩu không ghi trong repository để đảm bảo 0 secret bị lộ.
 - **Thanh toán:** VNPay môi trường test (từ 17/12/2026 là `sandbox.vnpaytest.vn`, PR #216; thẻ test của VNPay, không trừ tiền thật).
