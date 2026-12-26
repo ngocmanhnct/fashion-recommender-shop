@@ -12,12 +12,14 @@ import org.springframework.data.repository.query.Param;
 
 /**
  * Truy cập bảng product. Trang người dùng lọc bằng {@link ProductSpecifications}; gợi ý khi tìm
- * không thấy dùng truy vấn riêng ở {@link ProductSuggestionRepository}.
+ * không thấy dùng truy vấn riêng ở {@link ProductSuggestionRepository}, thứ tự "phổ biến" ở {@link
+ * ProductPopularityRepository}.
  */
 public interface ProductRepository
     extends JpaRepository<Product, Long>,
         JpaSpecificationExecutor<Product>,
-        ProductSuggestionRepository {
+        ProductSuggestionRepository,
+        ProductPopularityRepository {
 
   /** Còn sản phẩm nào (kể cả đã xóa mềm) thuộc danh mục này không. */
   boolean existsByCategoryId(Long categoryId);

@@ -221,7 +221,7 @@ public class ProductService {
   /**
    * Sửa biến thể: giá trị phân loại, giá, tồn kho, mã SKU.
    *
-   * <p>Tồn kho đặt bằng giá trị admin nhập (kiểm kê). Đơn hàng trừ kho bằng UPDATE có điều kiện
+   * <p>Tồn kho đặt bằng giá trị admin nhập (kiểm kê). Đơn hàng khóa dòng biến thể rồi mới trừ kho
    * (BR-08) nên không bao giờ âm, nhưng nếu admin lưu đúng lúc có đơn vừa trừ kho thì giá trị admin
    * nhập sẽ ghi đè; chấp nhận được với quy mô cửa hàng một người quản trị.
    *

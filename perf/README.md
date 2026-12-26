@@ -9,13 +9,45 @@ và KPI K8 của bản cam kết. Cả hai chỉ cần Node 22 trở lên.
 | `lighthouse-truy-cap.mjs` | Điểm Accessibility của Lighthouse trên 6 trang   | xem đầu file (cần cài `lighthouse` tạm)                 |
 
 `tai-dong-thoi.mjs` ở chế độ thường **đặt đơn COD thật và trừ tồn kho**: chỉ chạy trên CSDL thử.
-Trên staging dùng `--read-only` (chỉ đọc, không đăng nhập).
+Trên staging dùng `--read-only` (chỉ đọc, không đăng nhập), chạy bằng workflow "Đo staging"
+(`.github/workflows/do-staging.yml`) từ máy chạy của GitHub qua internet.
 
-## Kết quả đo ngày 04/11/2026
+## Kết quả đo ngày 27/12/2026 (danh mục H&M, giao diện Bento)
 
-Đây là lần đo duy nhất, trước 2 thay đổi lớn: danh mục mẫu H&M 4.212 sản phẩm (04/12/2026, thay
-bộ Tiki 1.050 sản phẩm) và giao diện "Bento" (10/12/2026). Chưa đo lại sau 2 thay đổi này, nên số
-dưới đây chỉ đúng cho bản code lúc đó; các mục đã sửa về Lighthouse nói về giao diện cũ.
+Đo lại vì từ lần đo 04/11 có 2 thay đổi lớn: danh mục H&M 4.212 sản phẩm (04/12, thay bộ Tiki 1.050
+sản phẩm) và giao diện "Bento" (10/12). Cùng cách đo, cùng giới hạn 2 vCPU như lần 04/11 bên dưới;
+CSDL gồm 4.212 sản phẩm và dữ liệu mô phỏng seed 2026.
+
+### Tải 50 khách đồng thời
+
+`node perf/tai-dong-thoi.mjs --users 50 --duration 180 --ramp 30`, gọi thẳng backend.
+
+| Nhóm thao tác                                                | P95 trước khi sửa (`240ecc4`) | Số yêu cầu |               Lỗi | TB (ms) | P50 | P95 sau khi sửa | P99 | Max | Chỉ tiêu P95    |
+| ------------------------------------------------------------ | ----------------------------: | ---------: | ----------------: | ------: | --: | --------------: | --: | --: | --------------- |
+| Đọc dữ liệu (danh sách, tìm kiếm, chi tiết, gợi ý trang chủ) |             2.007 (không đạt) |      8.083 |                 0 |      51 |  36 |         **153** | 275 | 697 | < 1.000 ms: đạt |
+| Gợi ý tính khi yêu cầu (liên quan, mua cùng)                 |                         1.246 |      2.377 |                 0 |      35 |  21 |         **104** | 292 | 677 | < 1.500 ms: đạt |
+| Ghi có giao dịch (đăng ký, địa chỉ, lượt xem, giỏ hàng)      |                         1.177 |      2.376 |                 0 |      17 |  12 |          **45** |  85 | 236 | < 2.000 ms: đạt |
+| Xác nhận đơn hàng (`POST /api/orders`)                       |                         1.269 |        468 | 0 (1 từ chối 409) |      26 |  19 |          **66** |  97 | 144 | < 2.000 ms: đạt |
+
+- **Lỗi tìm thấy nhờ đo lại:** với danh mục lớn gấp 4, trang danh sách sắp theo "phổ biến" chạy lại
+  truy vấn con đếm số đã bán và vị trí trong danh mục cho từng sản phẩm, đọc hơn 430.000 dòng mỗi
+  lần mở. MySQL dùng hết CPU nên mọi thao tác khác chậm theo.
+- **Cách sửa:** tính thứ tự phổ biến của cả danh mục một lần bằng `GROUP BY` và hàm cửa sổ, rồi chỉ
+  nạp đầy đủ các sản phẩm của trang cần trả (`ProductPopularityRepositoryImpl`). Thứ tự sản phẩm
+  không đổi, có test so với cách sắp cũ. Tổng số yêu cầu xử lý được tăng từ 36,9 lên 71,4 mỗi giây.
+- **Tính lại gợi ý trong lúc tải:** 553 lượt, xong sau hạn hẹn P50 1,2 s, P95 2,6 s, lâu nhất 3,9 s.
+  Cộng hạn hẹn 3 s hoặc 30 s: khoảng 5,6 s sau thao tác rõ ý và 33 s sau lượt xem (P95).
+- **Tính lại gợi ý mỗi đêm:** lô 560 khách mất trung bình 12,4 ms mỗi khách, tức khoảng 21 phút cho
+  100.000 khách (chỉ tiêu < 30 phút).
+
+### Lighthouse Accessibility (giao diện Bento)
+
+Trang chủ, danh sách, chi tiết sản phẩm, giỏ hàng, thanh toán, đăng nhập: **100 điểm cả 6 trang**
+(Lighthouse 13.6.0, bản build production, chế độ desktop).
+
+## Kết quả đo ngày 04/11/2026 (danh mục Tiki, giao diện cũ)
+
+Giữ lại để so sánh; bản cam kết và KPI K3, K8 dùng số của lần đo này.
 
 ### Môi trường
 
@@ -49,10 +81,6 @@ khách nghỉ 0,5–1,5 giây giữa 2 thao tác. Số đo lấy trong 180 giây
   P95 2,3 s, lâu nhất 4,4 s. Hạn hẹn là 3 s sau giỏ hàng/đặt đơn và 30 s sau lượt xem. Như vậy
   gợi ý đổi trong khoảng 7,4 s sau thao tác rõ ý (chỉ tiêu ≤ 10 s) và khoảng 34 s sau lượt xem
   (chỉ tiêu ≤ 1 phút).
-
-Chưa đo: staging thật qua internet. Có thể chạy chế độ chỉ đọc từ máy cá nhân khi máy ảo staging
-đang bật (tốn vài MB dữ liệu, không tạo đơn):
-`node perf/tai-dong-thoi.mjs --base https://fashionshop-staging.eastasia.cloudapp.azure.com --read-only --users 50 --duration 120`
 
 ### Lighthouse Accessibility (KPI K8: ≥ 90 mỗi trang)
 

@@ -694,7 +694,9 @@ public class SurveyService {
         skip.addAll(rejected);
         Specification<Product> spec = filter.and(idNotIn(skip));
         List<Product> found =
-            productRepository.findBy(spec, q -> q.sortBy(order).limit(fetch).all());
+            order.equals(ProductCatalogService.POPULAR_ORDER)
+                ? productRepository.findPopular(spec, fetch)
+                : productRepository.findBy(spec, q -> q.sortBy(order).limit(fetch).all());
         for (Product p : found) {
           if (result.size() >= RECOMMENDATION_LIMIT) {
             return;
