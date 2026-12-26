@@ -7,10 +7,18 @@
 # File .env cùng thư mục chỉ nằm trên máy ảo (tạo tay, không commit), mẫu ở .env.example.
 name: fashionshop
 
+# Log trên đĩa của mỗi container tối đa 3 file 10 MB; bản đầy đủ nằm ở VictoriaLogs (dưới).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   caddy:
     image: caddy:2.11-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       STAGING_DOMAIN: ${STAGING_DOMAIN:?Thiếu STAGING_DOMAIN trong .env}
     ports:
@@ -28,6 +36,7 @@ services:
   mysql:
     image: mysql:8.4
     restart: unless-stopped
+    logging: *logging
     environment:
       MYSQL_DATABASE: fashionshop
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Thiếu MYSQL_ROOT_PASSWORD trong .env}
@@ -45,6 +54,7 @@ services:
   backup:
     image: mysql:8.4
     restart: unless-stopped
+    logging: *logging
     entrypoint: ["bash", "/sao-luu.sh"]
     environment:
       TZ: Asia/Ho_Chi_Minh
@@ -65,6 +75,7 @@ services:
   ml-service:
     image: ghcr.io/ngocmanhnct/fashion-recommender-shop/ml-service:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    logging: *logging
     expose:
       - "8000"
     deploy:
@@ -92,6 +103,7 @@ services:
   backend:
     image: ghcr.io/ngocmanhnct/fashion-recommender-shop/backend:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    logging: *logging
     environment:
       # Giờ Việt Nam như máy dev: backend lưu LocalDateTime theo giờ JVM, trang web hiện nguyên giá trị đó.
       TZ: Asia/Ho_Chi_Minh
@@ -138,10 +150,47 @@ services:
   frontend:
     image: ghcr.io/ngocmanhnct/fashion-recommender-shop/frontend:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    logging: *logging
     expose:
       - "80"
+
+  # Log tập trung (27/12/2026): Vector đọc log mọi container rồi đẩy sang VictoriaLogs, giữ 30 ngày,
+  # tối đa 1 GB. Log cũ vẫn còn sau khi deploy tạo lại container. Trang tìm kiếm chỉ mở ở
+  # 127.0.0.1 của máy ảo, xem qua đường hầm SSH (README.md mục 4).
+  victorialogs:
+    image: victoriametrics/victoria-logs:v1.36.1
+    restart: unless-stopped
+    logging: *logging
+    command:
+      - -storageDataPath=/logs
+      - -retentionPeriod=30d
+      - -retention.maxDiskSpaceUsageBytes=1GiB
+    ports:
+      - "127.0.0.1:9428:9428"
+    volumes:
+      - logs_data:/logs
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  vector:
+    image: timberio/vector:0.50.0-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: ["--config", "/etc/vector/vector.yaml"]
+    volumes:
+      - ./vector.yaml:/etc/vector/vector.yaml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    deploy:
+      resources:
+        limits:
+          memory: 192m
+    depends_on:
+      - victorialogs
 
 volumes:
   mysql_data:
   caddy_data:
   caddy_config:
+  logs_data:

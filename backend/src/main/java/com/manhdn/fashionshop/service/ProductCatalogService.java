@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Sort.Order;
@@ -117,8 +118,12 @@ public class ProductCatalogService {
     validate(criteria);
     PageRequest pageable =
         PageRequest.of(criteria.page(), criteria.size(), sortOf(criteria.sort()));
-    return PageResponse.from(
-        productRepository.findAll(toSpecification(criteria), pageable), ProductCardResponse::from);
+    Specification<Product> filter = toSpecification(criteria);
+    Page<Product> page =
+        criteria.sort() == ProductSort.POPULAR
+            ? productRepository.findPopular(filter, pageable)
+            : productRepository.findAll(filter, pageable);
+    return PageResponse.from(page, ProductCardResponse::from);
   }
 
   /**
@@ -298,7 +303,7 @@ public class ProductCatalogService {
       Set<Long> excludedIds, Specification<Product> filter, int limit) {
     Specification<Product> spec =
         forSale().and(inStock()).and(idNotIn(Set.copyOf(excludedIds))).and(filter);
-    return productRepository.findBy(spec, q -> q.sortBy(POPULAR_ORDER).limit(limit).all());
+    return productRepository.findPopular(spec, limit);
   }
 
   private Product getForSale(Long id) {

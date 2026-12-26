@@ -85,7 +85,7 @@ jobs:
           IMAGE_TAG: ${{ steps.target.outputs.sha }}
         run: |
           scp -i ~/.ssh/staging deploy/staging/docker-compose.yml deploy/staging/Caddyfile \
-            deploy/staging/sao-luu.sh "$HOST:fashionshop/"
+            deploy/staging/sao-luu.sh deploy/staging/vector.yaml "$HOST:fashionshop/"
           echo "$TOKEN" | ssh -i ~/.ssh/staging "$HOST" docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           status=0
           ssh -i ~/.ssh/staging "$HOST" "cd fashionshop && export IMAGE_TAG=$IMAGE_TAG \

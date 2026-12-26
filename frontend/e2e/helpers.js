@@ -31,7 +31,8 @@ export function newPassword() {
   return `E2e-${crypto.randomUUID()}`;
 }
 
-async function callApi(request, method, path, { token, data } = {}) {
+/** Gọi REST API của backend, đỏ ngay nếu phản hồi không phải 2xx. */
+export async function callApi(request, method, path, { token, data } = {}) {
   const response = await request.fetch(`${API_URL}${path}`, {
     method,
     data,
@@ -122,4 +123,23 @@ export async function login(page, account) {
   await page.goto('/login');
   await fillLoginForm(page, account.email, account.password);
   await expect(page.getByText(`Xin chào, ${account.fullName}`)).toBeVisible();
+}
+
+/** Đăng nhập admin qua API, trả về token (dùng cho bước chuẩn bị dữ liệu). */
+export async function adminToken(request) {
+  const auth = await callApi(request, 'POST', '/api/auth/login', {
+    data: { email: ADMIN.email, password: ADMIN.password },
+  });
+  return auth.accessToken;
+}
+
+/** Admin chuyển đơn qua từng trạng thái cho tới khi Đã giao (để khách được đánh giá). */
+export async function deliverOrder(request, orderId) {
+  const token = await adminToken(request);
+  for (const status of ['PROCESSING', 'SHIPPING', 'DELIVERED']) {
+    await callApi(request, 'PUT', `/api/admin/orders/${orderId}/status`, {
+      token,
+      data: { status },
+    });
+  }
 }

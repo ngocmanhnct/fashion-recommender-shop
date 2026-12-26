@@ -255,19 +255,19 @@ Các rule dưới đây rút ra trực tiếp từ acceptance criteria ở Mục
 
 - **BR-08 — Chính sách chống bán vượt tồn kho:** hệ thống không được bán vượt số lượng tồn kho thực tế dưới bất kỳ tình huống nào, **kể cả khi nhiều yêu cầu đặt hàng cho cùng 1 SKU đến gần như đồng thời**. Không giữ chỗ tồn kho khi thêm vào giỏ hàng; tồn kho chỉ bị trừ tại thời điểm xác nhận đơn hàng. *(US-06, US-10)*
 
-  *Cơ chế kỹ thuật:* trừ tồn kho bằng **một câu lệnh UPDATE có điều kiện, trong 1 transaction**, thay vì đọc rồi ghi riêng hai bước:
+  *Cơ chế kỹ thuật (đúng với mã nguồn, `OrderService.placeOrder` và `ProductVariantRepository.findAllForUpdate`):* **khóa bi quan** (`PESSIMISTIC_WRITE`) các biến thể trong đơn trước, rồi mới đọc, kiểm tra và trừ tồn kho, tất cả trong 1 transaction:
 
-  UPDATE product\_variant
+  SELECT ... FROM product\_variant WHERE id IN (:variantIds) ORDER BY id FOR UPDATE;
 
-  SET stock \= stock \- :qty
+  \-- đọc tồn kho sau khi đã giữ khóa; thiếu hàng ở bất kỳ dòng nào → 409, từ chối cả đơn (BR-09)
 
-  WHERE id \= :variantId AND stock \>= :qty;
+  UPDATE product\_variant SET stock \= :stockMới WHERE id \= :variantId;  \-- mỗi biến thể 1 lệnh, rồi COMMIT mới nhả khóa
 
-  \-- rowsAffected \= 0 → tồn kho không đủ tại thời điểm này, từ chối ngay
+  MySQL/InnoDB giữ khóa ghi trên các dòng này đến hết transaction: đơn đến sau cùng mua biến thể đó phải chờ ở câu SELECT ... FOR UPDATE, chờ xong thì đọc được tồn kho đã trừ của đơn trước, nên không thể có 2 đơn cùng trừ thành công 1 đơn vị tồn kho cuối cùng.
 
-  MySQL/InnoDB tự khóa (lock) dòng dữ liệu đang được UPDATE ở cấp storage engine — yêu cầu đến sau luôn phải đợi yêu cầu đến trước xử lý xong rồi mới đọc/ghi được, nên không thể có 2 yêu cầu cùng trừ thành công 1 đơn vị tồn kho cuối cùng, bất kể khoảng cách thời gian giữa chúng nhỏ đến đâu.
+  *Vì sao không dùng một câu UPDATE có điều kiện (`WHERE stock \>= :qty`) như bản thiết kế đầu:* một đơn có nhiều biến thể, và BR-09 đòi từ chối cả đơn kèm thông báo đủ mọi sản phẩm thiếu và số lượng còn lại. Khóa hết rồi mới kiểm tra thì có đủ danh sách trong một lần đọc, và giá, trạng thái ngừng bán cũng được đọc cùng lúc. UPDATE có điều kiện vẫn dùng cho lượt dùng mã giảm giá (BR-30), vì ở đó chỉ có 1 dòng và 1 bộ đếm.
 
-  Nếu một đơn hàng có nhiều SKU khác nhau, xử lý các lệnh trừ tồn kho theo **thứ tự cố định** (sắp xếp theo SKU id tăng dần) để tránh deadlock giữa 2 đơn hàng cùng chứa chung SKU nhưng theo thứ tự ngược nhau. Nếu deadlock hiếm khi vẫn xảy ra, hệ thống tự động thử lại giao dịch đó tối đa 1-2 lần trước khi báo lỗi cho khách.
+  Các biến thể luôn được khóa theo **thứ tự cố định** (mã tăng dần, đặt đơn và hủy đơn giống nhau) để tránh deadlock giữa 2 đơn chứa chung biến thể theo thứ tự ngược nhau. Nếu deadlock hoặc hết giờ chờ khóa (lỗi MySQL 1213, 1205) vẫn xảy ra, `TransactionRetry` chạy lại giao dịch, tối đa 3 lần kể cả lần đầu, trước khi báo lỗi cho khách.
 
 - **BR-09**: Nếu một phần sản phẩm trong đơn không đủ tồn kho tại thời điểm xác nhận, **từ chối toàn bộ đơn hàng** (không tạo đơn một phần). Báo rõ sản phẩm nào không đủ và số lượng còn lại. *(US-06, US-10)*
 

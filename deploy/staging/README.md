@@ -1,7 +1,7 @@
-# Staging: sao lưu, khôi phục, quay về bản cũ
+# Staging: sao lưu, khôi phục, quay về bản cũ, xem log
 
 Cấu hình trong thư mục này chạy trên máy ảo Azure (`~/fashionshop/`). Job CI `Deploy staging`
-chép `docker-compose.yml`, `Caddyfile`, `sao-luu.sh` sang máy ảo sau mỗi lần merge vào `main`.
+chép `docker-compose.yml`, `Caddyfile`, `sao-luu.sh`, `vector.yaml` sang máy ảo sau mỗi lần merge vào `main`.
 Các lệnh dưới đây chạy trên máy ảo, trong thư mục `~/fashionshop`.
 
 ## 1. Sao lưu CSDL
@@ -20,12 +20,19 @@ docker compose logs backup                     # giờ sao lưu, lỗi nếu có
 docker compose exec backup bash /sao-luu.sh now   # sao lưu ngay (vd trước khi demo)
 ```
 
-Bản sao lưu nằm trên cùng máy ảo: mất máy ảo là mất luôn. Trước buổi demo hay bảo vệ, chép 1 bản
-về máy mình (chạy trên máy Windows, cmd):
+### Bản sao ngoài máy ảo
+
+Bản trên máy ảo mất theo máy ảo, nên script `tai-ban-sao-luu.ps1` tải bản mới nhất về máy cá nhân
+(Windows, mặc định `D:\fashionshop-sao-luu`, giữ 14 bản), so mã SHA-256 với bản gốc. Chạy ở gốc
+repo:
 
 ```bat
-scp -i "%USERPROFILE%\.ssh\fashionshop-staging_key.pem" azureuser@<IP>:fashionshop/backup/<tên file>.sql.gz .
+powershell -ExecutionPolicy Bypass -File deploy\staging\tai-ban-sao-luu.ps1
+powershell -ExecutionPolicy Bypass -File deploy\staging\tai-ban-sao-luu.ps1 -DangKyLich
 ```
+
+Lệnh thứ 2 đăng ký Task Scheduler tự tải lúc 12:00 mỗi ngày (máy tắt lúc đó thì chạy bù khi bật
+lại). File có dữ liệu khách hàng: không commit, không đưa lên nơi công khai.
 
 ## 2. Khôi phục CSDL từ bản sao lưu
 
@@ -74,3 +81,28 @@ docker compose pull -q && docker compose up -d
 ```
 
 (Máy ảo cần đăng nhập GHCR trước: `docker login ghcr.io` bằng token có quyền `read:packages`.)
+
+## 4. Xem log tập trung
+
+Vector đọc log của mọi container rồi đẩy sang VictoriaLogs (giữ 30 ngày, tối đa 1 GB). Log cũ vẫn
+còn sau mỗi lần deploy, khác `docker compose logs` (mất khi container được tạo lại). Cổng 9428 chỉ
+mở ở `127.0.0.1` của máy ảo, nên mở đường hầm SSH từ máy mình (cmd):
+
+```bat
+ssh -i "%USERPROFILE%\.ssh\fashionshop-staging_key.pem" -N -L 9428:127.0.0.1:9428 azureuser@<IP>
+```
+
+Rồi mở http://localhost:9428/select/vmui. Vài câu tìm hay dùng:
+
+| Câu tìm                                         | Ý nghĩa                      |
+| ----------------------------------------------- | ---------------------------- |
+| `_time:1h level:ERROR`                          | Mọi lỗi trong 1 giờ qua      |
+| `_time:1d service:backend "Nhận IPN VNPay"`     | Các lần VNPay gọi IPN        |
+| `_time:1d service:ml-service WARN`              | Cảnh báo của dịch vụ học máy |
+| `_time:1d \| stats by (service, level) count()` | Số dòng theo service và mức  |
+
+## 5. Đo staging qua internet
+
+Tab **Actions**, workflow **Đo staging**, **Run workflow**: máy chạy của GitHub tạo 50 khách ảo chỉ
+đọc dữ liệu qua HTTPS, in P95 và trạng thái máy ảo (bản đang chạy, RAM, sao lưu) vào trang tóm tắt
+của lần chạy. Các lần đo ghi ở `perf/README.md`.

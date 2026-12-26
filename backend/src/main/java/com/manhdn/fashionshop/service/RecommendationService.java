@@ -185,11 +185,7 @@ public class RecommendationService {
 
   /** Sản phẩm bán chạy đang bán, còn hàng. */
   private List<RelatedProductResponse> bestSellers() {
-    return productRepository
-        .findBy(
-            forSale().and(inStock()),
-            q -> q.sortBy(ProductCatalogService.POPULAR_ORDER).limit(HOME_LIMIT).all())
-        .stream()
+    return productRepository.findPopular(forSale().and(inStock()), HOME_LIMIT).stream()
         .map(p ->
             new RelatedProductResponse(
                 ProductCardResponse.from(p),

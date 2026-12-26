@@ -1,0 +1,25 @@
+# Phần thêm cho test E2E: hộp thư thử Mailpit nhận email backend gửi qua SMTP, để test luồng quên
+# mật khẩu mở đúng liên kết trong email mà không gửi thư ra ngoài. Không dùng cho staging.
+#   docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
+# Xem thư: http://localhost:8025. CI bật bằng biến COMPOSE_FILE của job "Docker images".
+services:
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: fashionshop-mailpit
+    environment:
+      # Backend luôn đăng nhập SMTP (như Gmail): nhận mọi tài khoản, không cần TLS trong mạng nội bộ.
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    ports:
+      - "8025:8025"
+
+  backend:
+    environment:
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_USERNAME: e2e
+      MAIL_PASSWORD: e2e
+      MAIL_FROM: Fashion Shop <shop@e2e.test>
+    depends_on:
+      mailpit:
+        condition: service_started

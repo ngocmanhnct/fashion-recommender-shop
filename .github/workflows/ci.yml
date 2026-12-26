@@ -209,11 +209,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Build 3 image, rồi (Tuần 9) chạy thử cả cụm bằng docker-compose.yml và chạy test E2E
-    # Playwright (frontend/e2e) cho 4 luồng chính trên cụm đó. Tên job giữ "Docker images" vì
+    # Playwright (frontend/e2e) cho các luồng chính trên cụm đó. Tên job giữ "Docker images" vì
     # là check bắt buộc của main.
     # docker-compose.yml đọc biến từ .env (không có trên CI): đặt ở đây, chỉ dùng cho cụm tạm
     # trong job này. ADMIN_EMAIL, ADMIN_PASSWORD: backend tạo admin lúc khởi động, test đọc lại.
+    # COMPOSE_FILE: mọi lệnh docker compose trong job dùng thêm docker-compose.e2e.yml (hộp thư
+    # thử Mailpit cho test quên mật khẩu).
     env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.e2e.yml
       MYSQL_ROOT_PASSWORD: ci_only_password
       ADMIN_EMAIL: admin@e2e.test
       ADMIN_PASSWORD: ci_only_admin_2026
@@ -314,12 +317,31 @@ jobs:
 
       # Khóa project và thư mục cần phân tích nằm ở sonar-project.properties (gốc repo).
       # SONAR_TOKEN là secret của repo (Settings -> Secrets and variables -> Actions),
-      # không bao giờ ghi vào file nào. Job chỉ gửi kết quả lên SonarQube Cloud, không chờ
-      # cổng chất lượng: kết quả cổng hiện thành check riêng "SonarCloud Code Analysis" trên PR.
-      - name: Phân tích SonarQube Cloud
+      # không bao giờ ghi vào file nào. Từ 27/12/2026 bước này chờ cổng chất lượng
+      # (sonar.qualitygate.wait): cổng không đạt thì job đỏ, mà job là check bắt buộc của main
+      # nên PR không merge được.
+      - name: Phân tích SonarQube Cloud và chờ cổng chất lượng
+        id: scan
         uses: SonarSource/sonarqube-scan-action@v8
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+      # Lưu kết quả cổng, số đo và số issue thành file, kể cả khi cổng không đạt. Bản của main
+      # được chép vào submission_docs/quality_reports/sonarqube_report.json trước khi nộp.
+      - name: Xuất báo cáo SonarQube Cloud
+        if: ${{ !cancelled() && steps.scan.outcome != 'skipped' }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: node .github/scripts/bao-cao-sonar.mjs sonarqube_report.json
+
+      - name: Lưu báo cáo SonarQube Cloud
+        if: ${{ !cancelled() && steps.scan.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: sonarqube-report
+          path: sonarqube_report.json
+          if-no-files-found: ignore
 
   gitleaks:
     name: Secret scan (gitleaks)
@@ -430,7 +452,7 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           scp -i ~/.ssh/staging deploy/staging/docker-compose.yml deploy/staging/Caddyfile \
-            deploy/staging/sao-luu.sh "$HOST:fashionshop/"
+            deploy/staging/sao-luu.sh deploy/staging/vector.yaml "$HOST:fashionshop/"
           echo "$TOKEN" | ssh -i ~/.ssh/staging "$HOST" docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           status=0
           ssh -i ~/.ssh/staging "$HOST" "cd fashionshop && export IMAGE_TAG=$IMAGE_TAG \
