@@ -322,7 +322,7 @@ jobs:
       # nên PR không merge được.
       - name: Phân tích SonarQube Cloud và chờ cổng chất lượng
         id: scan
-        uses: SonarSource/sonarqube-scan-action@v8
+        uses: SonarSource/sonarqube-scan-action@v9
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
