@@ -24,6 +24,15 @@ describe('tokenStorage', () => {
     expect(getToken()).toBeNull();
   });
 
+  it('ghi hạn trước token để tab khác không thấy token thiếu hạn rồi xóa mất', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    saveToken('abc', 60);
+    expect(setItem.mock.calls.map(([key]) => key)).toEqual([
+      'fashionshop.tokenExpiresAt',
+      'fashionshop.token',
+    ]);
+  });
+
   it('clearToken xóa cả token và hạn', () => {
     saveToken('abc', 60);
     clearToken();

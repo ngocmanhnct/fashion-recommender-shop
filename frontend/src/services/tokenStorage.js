@@ -8,8 +8,10 @@ const EXPIRES_AT_KEY = 'fashionshop.tokenExpiresAt';
 export const UNAUTHORIZED_EVENT = 'fashionshop:unauthorized';
 
 export function saveToken(token, expiresInSeconds) {
-  localStorage.setItem(TOKEN_KEY, token);
+  // Ghi hạn trước, token sau: tab khác cùng mở web nhận sự kiện storage ngay khi có token mới. Nếu
+  // lúc đó chưa có hạn, tab kia coi token là sai rồi xóa luôn, đăng nhập xong lại bị đăng xuất.
   localStorage.setItem(EXPIRES_AT_KEY, String(Date.now() + expiresInSeconds * 1000));
+  localStorage.setItem(TOKEN_KEY, token);
 }
 
 export function getToken() {
